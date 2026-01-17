@@ -1,0 +1,323 @@
+/* Dashboard Styles */
+
+/* Dashboard Grid Layout */
+.dashboard {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: var(--spacing-lg);
+}
+
+.dashboard-col-4 {
+  grid-column: span 4;
+}
+
+.dashboard-col-6 {
+  grid-column: span 6;
+}
+
+.dashboard-col-8 {
+  grid-column: span 8;
+}
+
+.dashboard-col-12 {
+  grid-column: span 12;
+}
+
+/* Quick Stats Section */
+.quick-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--spacing-md);
+}
+
+.quick-stat-card {
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-lg);
+  transition: all var(--transition-fast);
+}
+
+.quick-stat-card:hover {
+  border-color: var(--text-muted);
+}
+
+.quick-stat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--spacing-sm);
+}
+
+.quick-stat-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--bg-tertiary);
+}
+
+.quick-stat-icon.green {
+  background-color: rgba(63, 185, 80, 0.15);
+  color: var(--accent-success);
+}
+
+.quick-stat-icon.blue {
+  background-color: rgba(88, 166, 255, 0.15);
+  color: var(--accent-primary);
+}
+
+.quick-stat-icon.purple {
+  background-color: rgba(163, 113, 247, 0.15);
+  color: var(--accent-purple);
+}
+
+.quick-stat-icon.orange {
+  background-color: rgba(210, 153, 34, 0.15);
+  color: var(--accent-warning);
+}
+
+/* Market Overview Section */
+.market-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--spacing-md);
+}
+
+.market-item {
+  background-color: var(--bg-tertiary);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-md);
+  transition: all var(--transition-fast);
+  cursor: pointer;
+}
+
+.market-item:hover {
+  background-color: var(--bg-hover);
+}
+
+.market-item-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--spacing-sm);
+}
+
+.market-item-symbol {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.market-item-name {
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+}
+
+.market-item-price {
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: var(--spacing-sm) 0;
+}
+
+.market-item-change {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+/* Watchlist Styles */
+.watchlist-table {
+  width: 100%;
+}
+
+.watchlist-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr 40px;
+  align-items: center;
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-bottom: 1px solid var(--border-color);
+  transition: background-color var(--transition-fast);
+}
+
+.watchlist-row:hover {
+  background-color: var(--bg-tertiary);
+}
+
+.watchlist-row:last-child {
+  border-bottom: none;
+}
+
+.watchlist-header {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  background-color: var(--bg-tertiary);
+}
+
+.watchlist-header:hover {
+  background-color: var(--bg-tertiary);
+}
+
+.watchlist-symbol {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+}
+
+.watchlist-symbol-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-tertiary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: var(--font-size-sm);
+  color: var(--accent-primary);
+}
+
+.watchlist-symbol-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.watchlist-symbol-name {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.watchlist-symbol-full {
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+}
+
+.watchlist-price {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.watchlist-change {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.watchlist-chart {
+  height: 30px;
+}
+
+.watchlist-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* News Section */
+.news-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.news-item {
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-bottom: 1px solid var(--border-color);
+  transition: background-color var(--transition-fast);
+  cursor: pointer;
+}
+
+.news-item:hover {
+  background-color: var(--bg-tertiary);
+}
+
+.news-item:last-child {
+  border-bottom: none;
+}
+
+.news-item-header {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-xs);
+}
+
+.news-item-source {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--accent-primary);
+}
+
+.news-item-time {
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+}
+
+.news-item-title {
+  font-size: var(--font-size-md);
+  font-weight: 500;
+  color: var(--text-primary);
+  margin-bottom: var(--spacing-xs);
+  line-height: 1.4;
+}
+
+.news-item-summary {
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.news-item-tags {
+  display: flex;
+  gap: var(--spacing-xs);
+  margin-top: var(--spacing-sm);
+}
+
+.news-tag {
+  font-size: var(--font-size-xs);
+  padding: 2px 6px;
+  background-color: var(--bg-tertiary);
+  color: var(--text-secondary);
+  border-radius: var(--radius-sm);
+}
+
+/* Responsive */
+@media (max-width: 1400px) {
+  .quick-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .market-overview-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .dashboard-col-4 {
+    grid-column: span 6;
+  }
+
+  .dashboard-col-8 {
+    grid-column: span 12;
+  }
+}
+
+@media (max-width: 1024px) {
+  .dashboard-col-4,
+  .dashboard-col-6,
+  .dashboard-col-8 {
+    grid-column: span 12;
+  }
+
+  .watchlist-row {
+    grid-template-columns: 2fr 1fr 1fr 40px;
+  }
+
+  .watchlist-chart {
+    display: none;
+  }
+}
