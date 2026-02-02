@@ -13,7 +13,7 @@ import { requireAuthAndSupabaseAsync } from '../../utils/authGuards'
 export const VISIBILITY = {
   PUBLIC: 'public',
   PRIVATE: 'private',
-  FOLLOWERS: 'followers'
+  FOLLOWERS: 'followers',
 }
 
 /**
@@ -29,7 +29,7 @@ export const CATEGORIES = {
   OPTIONS: 'options',
   QUANTITATIVE: 'quantitative',
   FUNDAMENTAL: 'fundamental',
-  TECHNICAL: 'technical'
+  TECHNICAL: 'technical',
 }
 
 /**
@@ -48,7 +48,7 @@ export async function publishStrategy(strategy) {
     category,
     visibility = VISIBILITY.PUBLIC,
     tags = [],
-    backtestResults = null
+    backtestResults = null,
   } = strategy
 
   const { data, error } = await supabase
@@ -65,7 +65,7 @@ export async function publishStrategy(strategy) {
       backtest_results: backtestResults,
       is_active: true,
       created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
+      updated_at: new Date().toISOString(),
     })
     .select()
     .single()
@@ -95,7 +95,16 @@ export async function updateStrategy(strategyId, updates) {
   }
 
   // Whitelist allowed update fields to prevent privilege escalation
-  const ALLOWED_FIELDS = ['name', 'description', 'strategy_code', 'language', 'category', 'visibility', 'tags', 'backtest_results']
+  const ALLOWED_FIELDS = [
+    'name',
+    'description',
+    'strategy_code',
+    'language',
+    'category',
+    'visibility',
+    'tags',
+    'backtest_results',
+  ]
   const safeUpdates = {}
   for (const field of ALLOWED_FIELDS) {
     if (field in updates) {
@@ -107,7 +116,7 @@ export async function updateStrategy(strategyId, updates) {
     .from('shared_strategies')
     .update({
       ...safeUpdates,
-      updated_at: new Date().toISOString()
+      updated_at: new Date().toISOString(),
     })
     .eq('id', strategyId)
     .select()
@@ -144,13 +153,13 @@ export async function getStrategy(strategyId) {
 
   // Return null if Supabase not configured
   if (!supabase) {
-    console.log('[StrategySharing] Supabase not configured, cannot fetch strategy')
     return null
   }
 
   const { data, error } = await supabase
     .from('shared_strategies')
-    .select(`
+    .select(
+      `
       *,
       user:users(id, username, avatar_url),
       stats:strategy_stats(
@@ -159,7 +168,8 @@ export async function getStrategy(strategyId) {
         avg_rating,
         total_ratings
       )
-    `)
+    `
+    )
     .eq('id', strategyId)
     .single()
 
@@ -179,20 +189,20 @@ export async function discoverStrategies(filters = {}) {
     sortBy = 'popularity', // popularity, rating, newest, returns
     limit = 20,
     offset = 0,
-    search = ''
+    search = '',
   } = filters
 
   const supabase = await getSupabaseClientAsync()
 
   // Return empty array if Supabase not configured
   if (!supabase) {
-    console.log('[StrategySharing] Supabase not configured, returning empty strategies')
     return []
   }
 
   let query = supabase
     .from('shared_strategies')
-    .select(`
+    .select(
+      `
       *,
       user:users(id, username, avatar_url),
       stats:strategy_stats(
@@ -203,7 +213,8 @@ export async function discoverStrategies(filters = {}) {
         monthly_return,
         total_return
       )
-    `)
+    `
+    )
     .eq('visibility', VISIBILITY.PUBLIC)
     .eq('is_active', true)
 
@@ -220,7 +231,7 @@ export async function discoverStrategies(filters = {}) {
   // Apply search (sanitize to prevent PostgREST filter injection)
   if (search) {
     // Remove special PostgREST filter characters that could manipulate the query
-    const sanitizedSearch = search.replace(/[%,.()\[\]]/g, '').trim()
+    const sanitizedSearch = search.replace(/[%,.()[\]]/g, '').trim()
     if (sanitizedSearch) {
       query = query.or(`name.ilike.%${sanitizedSearch}%,description.ilike.%${sanitizedSearch}%`)
     }
@@ -285,7 +296,8 @@ export async function getUserStrategies(userId, includePrivate = false) {
 
   let query = supabase
     .from('shared_strategies')
-    .select(`
+    .select(
+      `
       *,
       stats:strategy_stats(
         total_followers,
@@ -293,7 +305,8 @@ export async function getUserStrategies(userId, includePrivate = false) {
         avg_rating,
         total_ratings
       )
-    `)
+    `
+    )
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
 
@@ -338,7 +351,7 @@ export async function forkStrategy(strategyId) {
       forked_from: strategyId,
       is_active: true,
       created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
+      updated_at: new Date().toISOString(),
     })
     .select()
     .single()
@@ -367,15 +380,18 @@ export async function rateStrategy(strategyId, rating, review = '') {
 
   const { data, error } = await supabase
     .from('strategy_ratings')
-    .upsert({
-      strategy_id: strategyId,
-      user_id: user.id,
-      rating,
-      review,
-      updated_at: new Date().toISOString()
-    }, {
-      onConflict: 'strategy_id,user_id'
-    })
+    .upsert(
+      {
+        strategy_id: strategyId,
+        user_id: user.id,
+        rating,
+        review,
+        updated_at: new Date().toISOString(),
+      },
+      {
+        onConflict: 'strategy_id,user_id',
+      }
+    )
     .select()
     .single()
 
@@ -399,10 +415,12 @@ export async function getStrategyRatings(strategyId, limit = 10) {
 
   const { data, error } = await supabase
     .from('strategy_ratings')
-    .select(`
+    .select(
+      `
       *,
       user:users(id, username, avatar_url)
-    `)
+    `
+    )
     .eq('strategy_id', strategyId)
     .order('created_at', { ascending: false })
     .limit(limit)
@@ -422,5 +440,5 @@ export default {
   rateStrategy,
   getStrategyRatings,
   VISIBILITY,
-  CATEGORIES
+  CATEGORIES,
 }

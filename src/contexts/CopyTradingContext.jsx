@@ -21,8 +21,8 @@ function loadFromStorage() {
     if (saved) {
       return JSON.parse(saved)
     }
-  } catch (err) {
-    console.warn('[CopyTradingContext] Failed to load from storage:', err)
+  } catch {
+    // Failed to load from storage - using defaults
   }
   return { copies: [], performance: {} }
 }
@@ -33,13 +33,13 @@ function loadFromStorage() {
 function saveToStorage(data) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
-  } catch (err) {
-    console.warn('[CopyTradingContext] Failed to save to storage:', err)
+  } catch {
+    // Failed to save to storage - silently ignore
   }
 }
 
 export function CopyTradingProvider({ children }) {
-  const { user, isAuthenticated, isOnline } = useAuth()
+  const { isAuthenticated, isOnline } = useAuth()
   const [copies, setCopies] = useState([])
   const [performance, setPerformance] = useState({})
   const [loading, setLoading] = useState(true)
@@ -76,7 +76,7 @@ export function CopyTradingProvider({ children }) {
         startDate: new Date().toISOString(),
         status: 'active',
         totalPnL: 0,
-        tradesExecuted: 0
+        tradesExecuted: 0,
       }
 
       setCopies(prev => [...prev, newCopy])
@@ -88,31 +88,31 @@ export function CopyTradingProvider({ children }) {
           dailyReturns: [],
           totalReturn: 0,
           winRate: 0,
-          trades: []
-        }
+          trades: [],
+        },
       }))
 
       // TODO: If authenticated, sync to Supabase
       return newCopy
     } catch (err) {
-      console.error('[CopyTradingContext] Failed to start copy:', err)
+      // Failed to start copy
       setError(err.message)
       throw err
     }
   }, [])
 
   // Stop copying a trader
-  const stopCopy = useCallback(async (copyId) => {
+  const stopCopy = useCallback(async copyId => {
     try {
-      setCopies(prev => prev.map(c =>
-        c.id === copyId
-          ? { ...c, status: 'stopped', endDate: new Date().toISOString() }
-          : c
-      ))
+      setCopies(prev =>
+        prev.map(c =>
+          c.id === copyId ? { ...c, status: 'stopped', endDate: new Date().toISOString() } : c
+        )
+      )
 
       // TODO: If authenticated, sync to Supabase
     } catch (err) {
-      console.error('[CopyTradingContext] Failed to stop copy:', err)
+      // Failed to stop copy
       setError(err.message)
       throw err
     }
@@ -120,28 +120,21 @@ export function CopyTradingProvider({ children }) {
 
   // Update allocation for a copy
   const updateAllocation = useCallback(async (copyId, newAllocation) => {
-    try {
-      setCopies(prev => prev.map(c =>
-        c.id === copyId
-          ? { ...c, allocation: newAllocation }
-          : c
-      ))
-    } catch (err) {
-      console.error('[CopyTradingContext] Failed to update allocation:', err)
-      throw err
-    }
+    setCopies(prev => prev.map(c => (c.id === copyId ? { ...c, allocation: newAllocation } : c)))
   }, [])
 
   // Record a copied trade (called by paper trading engine)
   const recordCopiedTrade = useCallback((copyId, trade) => {
-    setCopies(prev => prev.map(c => {
-      if (c.id !== copyId) return c
-      return {
-        ...c,
-        totalPnL: c.totalPnL + (trade.pnl || 0),
-        tradesExecuted: c.tradesExecuted + 1
-      }
-    }))
+    setCopies(prev =>
+      prev.map(c => {
+        if (c.id !== copyId) return c
+        return {
+          ...c,
+          totalPnL: c.totalPnL + (trade.pnl || 0),
+          tradesExecuted: c.tradesExecuted + 1,
+        }
+      })
+    )
 
     setPerformance(prev => {
       const current = prev[copyId] || { dailyReturns: [], totalReturn: 0, winRate: 0, trades: [] }
@@ -156,8 +149,8 @@ export function CopyTradingProvider({ children }) {
           ...current,
           trades,
           winRate,
-          totalReturn
-        }
+          totalReturn,
+        },
       }
     })
   }, [])
@@ -168,9 +161,12 @@ export function CopyTradingProvider({ children }) {
   }, [copies])
 
   // Get copy performance
-  const getCopyPerformance = useCallback((copyId) => {
-    return performance[copyId] || null
-  }, [performance])
+  const getCopyPerformance = useCallback(
+    copyId => {
+      return performance[copyId] || null
+    },
+    [performance]
+  )
 
   // Get total allocated amount
   const getTotalAllocation = useCallback(() => {
@@ -197,14 +193,10 @@ export function CopyTradingProvider({ children }) {
     recordCopiedTrade,
     getActiveCopies,
     getCopyPerformance,
-    getTotalAllocation
+    getTotalAllocation,
   }
 
-  return (
-    <CopyTradingContext.Provider value={value}>
-      {children}
-    </CopyTradingContext.Provider>
-  )
+  return <CopyTradingContext.Provider value={value}>{children}</CopyTradingContext.Provider>
 }
 
 /**

@@ -19,7 +19,7 @@ export const NOTIFICATION_TYPE = {
   COPY_TRADE: 'copy_trade',
   SESSION_STATUS: 'session_status',
   SYSTEM: 'system',
-  ERROR: 'error'
+  ERROR: 'error',
 }
 
 /**
@@ -29,7 +29,7 @@ export const NOTIFICATION_PRIORITY = {
   LOW: 'low',
   MEDIUM: 'medium',
   HIGH: 'high',
-  URGENT: 'urgent'
+  URGENT: 'urgent',
 }
 
 /**
@@ -38,7 +38,7 @@ export const NOTIFICATION_PRIORITY = {
 export const NOTIFICATION_CHANNEL = {
   IN_APP: 'in_app',
   BROWSER_PUSH: 'browser_push',
-  SOUND: 'sound'
+  SOUND: 'sound',
 }
 
 const STORAGE_KEY = 'northstar_notifications'
@@ -88,7 +88,7 @@ export function createNotification({
   message,
   data = {},
   priority = NOTIFICATION_PRIORITY.MEDIUM,
-  channels = [NOTIFICATION_CHANNEL.IN_APP]
+  channels = [NOTIFICATION_CHANNEL.IN_APP],
 }) {
   const notification = {
     id: `notif_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
@@ -99,7 +99,7 @@ export function createNotification({
     priority,
     channels,
     read: false,
-    createdAt: new Date().toISOString()
+    createdAt: new Date().toISOString(),
   }
 
   // Save to storage
@@ -173,7 +173,9 @@ export function markAsRead(notificationId) {
  */
 export function markAllAsRead() {
   const notifications = loadNotifications()
-  notifications.forEach(n => { n.read = true })
+  notifications.forEach(n => {
+    n.read = true
+  })
   saveNotifications(notifications)
   notifyListeners()
 }
@@ -223,7 +225,7 @@ export function notifyTradeExecuted({ symbol, side, quantity, price, pnl }) {
     message: `${side === 'buy' ? 'Bought' : 'Sold'} ${quantity} shares at $${price.toFixed(2)}${pnl !== undefined ? `. P&L: ${isProfitable ? '+' : ''}$${pnl.toFixed(2)}` : ''}`,
     data: { symbol, side, quantity, price, pnl },
     priority: NOTIFICATION_PRIORITY.MEDIUM,
-    channels: [NOTIFICATION_CHANNEL.IN_APP, NOTIFICATION_CHANNEL.SOUND]
+    channels: [NOTIFICATION_CHANNEL.IN_APP, NOTIFICATION_CHANNEL.SOUND],
   })
 }
 
@@ -237,7 +239,11 @@ export function notifyAlertTriggered({ symbol, alertType, targetPrice, currentPr
     message: `${symbol} has ${alertType === 'above' ? 'risen above' : 'fallen below'} $${targetPrice.toFixed(2)} (Current: $${currentPrice.toFixed(2)})`,
     data: { symbol, alertType, targetPrice, currentPrice },
     priority: NOTIFICATION_PRIORITY.HIGH,
-    channels: [NOTIFICATION_CHANNEL.IN_APP, NOTIFICATION_CHANNEL.BROWSER_PUSH, NOTIFICATION_CHANNEL.SOUND]
+    channels: [
+      NOTIFICATION_CHANNEL.IN_APP,
+      NOTIFICATION_CHANNEL.BROWSER_PUSH,
+      NOTIFICATION_CHANNEL.SOUND,
+    ],
   })
 }
 
@@ -251,7 +257,7 @@ export function notifyStrategySignal({ strategyName, symbol, signal, reason }) {
     message: reason || `Strategy suggests to ${signal} ${symbol}`,
     data: { strategyName, symbol, signal, reason },
     priority: NOTIFICATION_PRIORITY.MEDIUM,
-    channels: [NOTIFICATION_CHANNEL.IN_APP]
+    channels: [NOTIFICATION_CHANNEL.IN_APP],
   })
 }
 
@@ -265,7 +271,7 @@ export function notifyCopyTrade({ strategyName, symbol, side, quantity, price })
     message: `Copied ${strategyName}: ${side} ${quantity} ${symbol} at $${price.toFixed(2)}`,
     data: { strategyName, symbol, side, quantity, price },
     priority: NOTIFICATION_PRIORITY.MEDIUM,
-    channels: [NOTIFICATION_CHANNEL.IN_APP, NOTIFICATION_CHANNEL.SOUND]
+    channels: [NOTIFICATION_CHANNEL.IN_APP, NOTIFICATION_CHANNEL.SOUND],
   })
 }
 
@@ -277,7 +283,7 @@ export function notifySessionStatus({ sessionName, status, message }) {
     started: 'Session Started',
     paused: 'Session Paused',
     stopped: 'Session Stopped',
-    error: 'Session Error'
+    error: 'Session Error',
   }
 
   return createNotification({
@@ -286,7 +292,7 @@ export function notifySessionStatus({ sessionName, status, message }) {
     message: message || `Paper trading session "${sessionName}" is now ${status}`,
     data: { sessionName, status },
     priority: status === 'error' ? NOTIFICATION_PRIORITY.HIGH : NOTIFICATION_PRIORITY.LOW,
-    channels: [NOTIFICATION_CHANNEL.IN_APP]
+    channels: [NOTIFICATION_CHANNEL.IN_APP],
   })
 }
 
@@ -299,7 +305,7 @@ export function notifySystem({ title, message, priority = NOTIFICATION_PRIORITY.
     title,
     message,
     priority,
-    channels: [NOTIFICATION_CHANNEL.IN_APP]
+    channels: [NOTIFICATION_CHANNEL.IN_APP],
   })
 }
 
@@ -312,7 +318,7 @@ export function notifyError({ title, message }) {
     title: title || 'Error',
     message,
     priority: NOTIFICATION_PRIORITY.HIGH,
-    channels: [NOTIFICATION_CHANNEL.IN_APP]
+    channels: [NOTIFICATION_CHANNEL.IN_APP],
   })
 }
 
@@ -355,7 +361,7 @@ function showBrowserNotification(notification) {
     icon: '/icons/icon-192.png',
     badge: '/icons/icon-72.png',
     tag: notification.id,
-    requireInteraction: notification.priority === NOTIFICATION_PRIORITY.URGENT
+    requireInteraction: notification.priority === NOTIFICATION_PRIORITY.URGENT,
   })
 
   browserNotif.onclick = () => {
@@ -401,7 +407,7 @@ function playNotificationSound(priority) {
 
     oscillator.start(audioContext.currentTime)
     oscillator.stop(audioContext.currentTime + 0.3)
-  } catch (error) {
+  } catch {
     // Audio not available, silently fail
   }
 }

@@ -8,7 +8,7 @@ function WatchlistCard({ title, icon: Icon, data, isCrypto = false }) {
   const navigate = useNavigate()
   const { removeStock, removeCrypto } = useWatchlist()
 
-  const handleRemove = (symbol) => {
+  const handleRemove = symbol => {
     if (isCrypto) {
       removeCrypto(symbol)
     } else {
@@ -39,7 +39,7 @@ function WatchlistCard({ title, icon: Icon, data, isCrypto = false }) {
           </div>
 
           {/* Data rows - show top 5 */}
-          {data.slice(0, 5).map((item) => {
+          {data.slice(0, 5).map(item => {
             const changePercent = item.changePercent || 0
             const isPositive = changePercent >= 0
             const handleRowClick = () => {
@@ -48,11 +48,21 @@ function WatchlistCard({ title, icon: Icon, data, isCrypto = false }) {
             }
 
             return (
-              <div key={item.symbol} className="watchlist-row clickable" onClick={handleRowClick}>
+              <div
+                key={item.symbol}
+                className="watchlist-row clickable"
+                role="button"
+                tabIndex={0}
+                onClick={handleRowClick}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    handleRowClick()
+                  }
+                }}
+              >
                 <div className="watchlist-symbol">
-                  <div className="watchlist-symbol-icon">
-                    {item.symbol.slice(0, 2)}
-                  </div>
+                  <div className="watchlist-symbol-icon">{item.symbol.slice(0, 2)}</div>
                   <div className="watchlist-symbol-info">
                     <span className="watchlist-symbol-name">{item.symbol}</span>
                     <span className="watchlist-symbol-full">{item.name}</span>
@@ -60,13 +70,13 @@ function WatchlistCard({ title, icon: Icon, data, isCrypto = false }) {
                 </div>
 
                 <span className="watchlist-price">
-                  {item.price == null ? '--' :
-                    isCrypto && item.price >= 1
+                  {item.price == null
+                    ? '--'
+                    : isCrypto && item.price >= 1
                       ? formatCurrency(item.price, { maximumFractionDigits: 2 })
                       : isCrypto && item.price < 1
-                      ? `$${item.price.toFixed(4)}`
-                      : formatCurrency(item.price)
-                  }
+                        ? `$${item.price.toFixed(4)}`
+                        : formatCurrency(item.price)}
                 </span>
 
                 <div className={`watchlist-change price-change ${isPositive ? 'up' : 'down'}`}>
@@ -82,7 +92,7 @@ function WatchlistCard({ title, icon: Icon, data, isCrypto = false }) {
                   <button
                     className="icon-btn"
                     title="Remove from watchlist"
-                    onClick={(e) => {
+                    onClick={e => {
                       e.stopPropagation()
                       handleRemove(item.symbol)
                     }}

@@ -6,16 +6,7 @@
  */
 
 import { useState, useEffect, useCallback } from 'react'
-import {
-  Search,
-  Filter,
-  SortDesc,
-  Code,
-  Sliders,
-  Loader2,
-  Inbox,
-  RefreshCw
-} from 'lucide-react'
+import { Search, Filter, Loader2, Inbox, RefreshCw } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { getPublicStrategies, copyPublicStrategy } from '../../services/storage/hybridStorage'
 import { likeStrategy, unlikeStrategy, hasLikedStrategy } from '../../services/supabase/strategies'
@@ -25,13 +16,13 @@ const SORT_OPTIONS = [
   { value: 'copy_count', label: 'Most Copied' },
   { value: 'like_count', label: 'Most Liked' },
   { value: 'created_at', label: 'Newest' },
-  { value: 'updated_at', label: 'Recently Updated' }
+  { value: 'updated_at', label: 'Recently Updated' },
 ]
 
 const TYPE_OPTIONS = [
   { value: null, label: 'All Types' },
   { value: 'visual', label: 'Visual' },
-  { value: 'code', label: 'Code' }
+  { value: 'code', label: 'Code' },
 ]
 
 export default function StrategyBrowser({ onStrategyUse }) {
@@ -60,7 +51,7 @@ export default function StrategyBrowser({ onStrategyUse }) {
         sortBy,
         strategyType: typeFilter,
         searchQuery: searchQuery || null,
-        limit: 50
+        limit: 50,
       })
       setStrategies(data)
 
@@ -68,7 +59,7 @@ export default function StrategyBrowser({ onStrategyUse }) {
       if (isAuthenticated && user && data.length > 0) {
         const likedSet = new Set()
         await Promise.all(
-          data.map(async (strategy) => {
+          data.map(async strategy => {
             if (strategy.supabaseId) {
               const liked = await hasLikedStrategy(user.id, strategy.supabaseId)
               if (liked) likedSet.add(strategy.supabaseId)
@@ -77,8 +68,7 @@ export default function StrategyBrowser({ onStrategyUse }) {
         )
         setLikedStrategies(likedSet)
       }
-    } catch (err) {
-      console.error('Failed to load strategies:', err)
+    } catch {
       setError('Failed to load strategies. Please try again.')
     } finally {
       setLoading(false)
@@ -90,7 +80,7 @@ export default function StrategyBrowser({ onStrategyUse }) {
   }, [loadStrategies])
 
   // Handle copy
-  const handleCopy = async (strategy) => {
+  const handleCopy = async strategy => {
     if (!isAuthenticated || !user) {
       setError('Please sign in to copy strategies')
       return
@@ -114,8 +104,7 @@ export default function StrategyBrowser({ onStrategyUse }) {
             : s
         )
       )
-    } catch (err) {
-      console.error('Failed to copy strategy:', err)
+    } catch {
       setError('Failed to copy strategy. Please try again.')
     } finally {
       setCopyingId(null)
@@ -129,26 +118,21 @@ export default function StrategyBrowser({ onStrategyUse }) {
       return
     }
 
-    try {
-      if (shouldLike) {
-        await likeStrategy(user.id, strategy.supabaseId)
-        setLikedStrategies(prev => new Set([...prev, strategy.supabaseId]))
-      } else {
-        await unlikeStrategy(user.id, strategy.supabaseId)
-        setLikedStrategies(prev => {
-          const next = new Set(prev)
-          next.delete(strategy.supabaseId)
-          return next
-        })
-      }
-    } catch (err) {
-      console.error('Failed to update like:', err)
-      throw err // Re-throw for optimistic update revert
+    if (shouldLike) {
+      await likeStrategy(user.id, strategy.supabaseId)
+      setLikedStrategies(prev => new Set([...prev, strategy.supabaseId]))
+    } else {
+      await unlikeStrategy(user.id, strategy.supabaseId)
+      setLikedStrategies(prev => {
+        const next = new Set(prev)
+        next.delete(strategy.supabaseId)
+        return next
+      })
     }
   }
 
   // Handle search with debounce
-  const handleSearchChange = (e) => {
+  const handleSearchChange = e => {
     setSearchQuery(e.target.value)
   }
 
@@ -175,11 +159,7 @@ export default function StrategyBrowser({ onStrategyUse }) {
             Filters
           </button>
 
-          <button
-            className="btn btn-ghost btn-sm"
-            onClick={loadStrategies}
-            disabled={loading}
-          >
+          <button className="btn btn-ghost btn-sm" onClick={loadStrategies} disabled={loading}>
             <RefreshCw size={14} className={loading ? 'spin' : ''} />
           </button>
         </div>
@@ -189,19 +169,22 @@ export default function StrategyBrowser({ onStrategyUse }) {
       {showFilters && (
         <div className="filter-panel">
           <div className="filter-group">
-            <label>Sort By</label>
-            <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+            <label htmlFor="sort-by-select">Sort By</label>
+            <select id="sort-by-select" value={sortBy} onChange={e => setSortBy(e.target.value)}>
               {SORT_OPTIONS.map(opt => (
-                <option key={opt.value} value={opt.value}>{opt.label}</option>
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
               ))}
             </select>
           </div>
 
           <div className="filter-group">
-            <label>Strategy Type</label>
+            <label htmlFor="type-filter-select">Strategy Type</label>
             <select
+              id="type-filter-select"
               value={typeFilter || ''}
-              onChange={(e) => setTypeFilter(e.target.value || null)}
+              onChange={e => setTypeFilter(e.target.value || null)}
             >
               {TYPE_OPTIONS.map(opt => (
                 <option key={opt.value || 'all'} value={opt.value || ''}>

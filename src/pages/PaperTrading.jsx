@@ -11,17 +11,12 @@ import {
   DollarSign,
   Target,
   AlertTriangle,
-  RefreshCcw,
   Clock,
   BarChart2,
   List,
-  Settings,
-  ChevronRight,
-  Zap,
   Link,
-  CheckCircle,
   Wifi,
-  Info
+  Info,
 } from 'lucide-react'
 import Card from '../components/common/Card'
 import { formatCurrency } from '../utils/formatters'
@@ -46,7 +41,7 @@ export default function PaperTrading() {
   const [brokerConnection, setBrokerConnection] = useState(null)
 
   // Access saved strategies
-  const { userStrategies, loading: strategiesLoading } = useStrategies()
+  const { userStrategies } = useStrategies()
 
   // New session form state
   const [newSessionName, setNewSessionName] = useState('Paper Trading Session')
@@ -128,33 +123,47 @@ export default function PaperTrading() {
   }, [engine]) // Only depends on engine, not selectedSession
 
   // Session controls
-  const handleStart = useCallback((sessionId) => {
-    engine.start(sessionId)
-  }, [engine])
+  const handleStart = useCallback(
+    sessionId => {
+      engine.start(sessionId)
+    },
+    [engine]
+  )
 
-  const handlePause = useCallback((sessionId) => {
-    engine.pause(sessionId)
-  }, [engine])
+  const handlePause = useCallback(
+    sessionId => {
+      engine.pause(sessionId)
+    },
+    [engine]
+  )
 
-  const handleStop = useCallback((sessionId) => {
-    if (window.confirm('Are you sure you want to stop this session? All positions will be closed.')) {
-      engine.stop(sessionId)
-    }
-  }, [engine])
+  const handleStop = useCallback(
+    sessionId => {
+      if (
+        window.confirm('Are you sure you want to stop this session? All positions will be closed.')
+      ) {
+        engine.stop(sessionId)
+      }
+    },
+    [engine]
+  )
 
-  const handleDelete = useCallback((sessionId) => {
-    if (window.confirm('Are you sure you want to delete this session? This cannot be undone.')) {
-      engine.delete(sessionId)
-    }
-  }, [engine])
+  const handleDelete = useCallback(
+    sessionId => {
+      if (window.confirm('Are you sure you want to delete this session? This cannot be undone.')) {
+        engine.delete(sessionId)
+      }
+    },
+    [engine]
+  )
 
-  const handleSelectSession = useCallback((session) => {
+  const handleSelectSession = useCallback(session => {
     setSelectedSession(session)
     setActiveTab('overview')
   }, [])
 
   // Handle broker connection
-  const handleBrokerConnect = useCallback((connectionData) => {
+  const handleBrokerConnect = useCallback(connectionData => {
     setBrokerConnection(connectionData)
     setShowBrokerModal(false)
   }, [])
@@ -190,7 +199,7 @@ export default function PaperTrading() {
       // Create simple momentum strategy for quick start
       strategy = {
         name: 'Simple Momentum',
-        generateSignal: (bar, indicators, position, portfolio) => {
+        generateSignal: (_bar, indicators, position, _portfolio) => {
           if (!indicators.rsi14) return { action: 'hold' }
 
           // Buy when RSI < 30 (oversold)
@@ -202,7 +211,7 @@ export default function PaperTrading() {
             return { action: 'sell', size: 'all' }
           }
           return { action: 'hold' }
-        }
+        },
       }
     } else {
       // Use a saved strategy
@@ -219,11 +228,11 @@ export default function PaperTrading() {
           strategy = {
             name: savedStrategy.name,
             code: savedStrategy.code,
-            generateSignal: (bar, indicators, position, portfolio) => {
+            generateSignal: (_bar, _indicators, _position, _portfolio) => {
               // Code strategies need to be evaluated - this is a simplified version
               // For full functionality, use the strategy compiler
               return { action: 'hold' }
-            }
+            },
           }
         } else {
           // For visual strategies, compile them
@@ -231,11 +240,11 @@ export default function PaperTrading() {
           strategy = {
             name: savedStrategy.name,
             sourceStrategy: savedStrategy,
-            generateSignal: compiled.generateSignal
+            generateSignal: compiled.generateSignal,
           }
         }
       } catch (error) {
-        console.error('Failed to compile strategy:', error)
+        // Failed to compile strategy
         alert(`Failed to load strategy: ${error.message}`)
         return
       }
@@ -246,7 +255,7 @@ export default function PaperTrading() {
       symbols,
       initialCapital: capital,
       strategy,
-      broker: useBrokerForSession && brokerConnection ? brokerConnection.adapter : null
+      broker: useBrokerForSession && brokerConnection ? brokerConnection.adapter : null,
     })
 
     // Reset form and close modal
@@ -262,15 +271,24 @@ export default function PaperTrading() {
     if (newSession) {
       setSelectedSession(newSession)
     }
-  }, [engine, newSessionName, newSessionCapital, newSessionSymbols, useBrokerForSession, brokerConnection, selectedStrategyId, userStrategies])
+  }, [
+    engine,
+    newSessionName,
+    newSessionCapital,
+    newSessionSymbols,
+    useBrokerForSession,
+    brokerConnection,
+    selectedStrategyId,
+    userStrategies,
+  ])
 
   // Format status badge
-  const getStatusBadge = (status) => {
+  const getStatusBadge = status => {
     const statusConfig = {
       [SESSION_STATUS.RUNNING]: { color: 'green', label: 'Running', icon: Activity },
       [SESSION_STATUS.PAUSED]: { color: 'yellow', label: 'Paused', icon: PauseCircle },
       [SESSION_STATUS.STOPPED]: { color: 'gray', label: 'Stopped', icon: StopCircle },
-      [SESSION_STATUS.ERROR]: { color: 'red', label: 'Error', icon: AlertTriangle }
+      [SESSION_STATUS.ERROR]: { color: 'red', label: 'Error', icon: AlertTriangle },
     }
 
     const config = statusConfig[status] || statusConfig[SESSION_STATUS.PAUSED]
@@ -296,18 +314,12 @@ export default function PaperTrading() {
         </div>
         <div className="page-actions">
           {!brokerConnection && (
-            <button
-              className="btn btn-secondary"
-              onClick={() => setShowBrokerModal(true)}
-            >
+            <button className="btn btn-secondary" onClick={() => setShowBrokerModal(true)}>
               <Link size={16} />
               Connect Broker
             </button>
           )}
-          <button
-            className="btn btn-primary"
-            onClick={() => setShowNewSessionModal(true)}
-          >
+          <button className="btn btn-primary" onClick={() => setShowNewSessionModal(true)}>
             <Plus size={16} />
             New Session
           </button>
@@ -353,6 +365,14 @@ export default function PaperTrading() {
                   key={session.id}
                   className={`session-card ${selectedSession?.id === session.id ? 'selected' : ''}`}
                   onClick={() => handleSelectSession(session)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      handleSelectSession(session)
+                    }
+                  }}
+                  role="button"
+                  tabIndex={0}
                 >
                   <div className="session-card-header">
                     <span className="session-name">{session.name}</span>
@@ -361,10 +381,18 @@ export default function PaperTrading() {
                   <div className="session-card-stats">
                     <div className="session-stat">
                       <DollarSign size={12} />
-                      <span>{formatCurrency(session.portfolio?.equity || session.initialCapital)}</span>
+                      <span>
+                        {formatCurrency(session.portfolio?.equity || session.initialCapital)}
+                      </span>
                     </div>
-                    <div className={`session-stat ${session.metrics?.totalReturn >= 0 ? 'positive' : 'negative'}`}>
-                      {session.metrics?.totalReturn >= 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
+                    <div
+                      className={`session-stat ${session.metrics?.totalReturn >= 0 ? 'positive' : 'negative'}`}
+                    >
+                      {session.metrics?.totalReturn >= 0 ? (
+                        <TrendingUp size={12} />
+                      ) : (
+                        <TrendingDown size={12} />
+                      )}
                       <span>{session.metrics?.totalReturnPercent?.toFixed(2) || '0.00'}%</span>
                     </div>
                   </div>
@@ -442,12 +470,16 @@ export default function PaperTrading() {
                 <Card className="summary-card">
                   <div className="summary-label">Portfolio Value</div>
                   <div className="summary-value">
-                    {formatCurrency(selectedSession.portfolio?.equity || selectedSession.initialCapital)}
+                    {formatCurrency(
+                      selectedSession.portfolio?.equity || selectedSession.initialCapital
+                    )}
                   </div>
                 </Card>
                 <Card className="summary-card">
                   <div className="summary-label">Total Return</div>
-                  <div className={`summary-value ${selectedSession.metrics?.totalReturn >= 0 ? 'positive' : 'negative'}`}>
+                  <div
+                    className={`summary-value ${selectedSession.metrics?.totalReturn >= 0 ? 'positive' : 'negative'}`}
+                  >
                     {selectedSession.metrics?.totalReturn >= 0 ? '+' : ''}
                     {formatCurrency(selectedSession.metrics?.totalReturn || 0)}
                     <span className="summary-percent">
@@ -458,7 +490,9 @@ export default function PaperTrading() {
                 <Card className="summary-card">
                   <div className="summary-label">Cash</div>
                   <div className="summary-value">
-                    {formatCurrency(selectedSession.portfolio?.cash || selectedSession.initialCapital)}
+                    {formatCurrency(
+                      selectedSession.portfolio?.cash || selectedSession.initialCapital
+                    )}
                   </div>
                 </Card>
                 <Card className="summary-card">
@@ -508,16 +542,26 @@ export default function PaperTrading() {
                             <svg viewBox="0 0 100 50" preserveAspectRatio="none">
                               <polyline
                                 fill="none"
-                                stroke={selectedSession.metrics?.totalReturn >= 0 ? 'var(--accent-green)' : 'var(--accent-red)'}
+                                stroke={
+                                  selectedSession.metrics?.totalReturn >= 0
+                                    ? 'var(--accent-green)'
+                                    : 'var(--accent-red)'
+                                }
                                 strokeWidth="1"
-                                points={selectedSession.equityCurve.map((p, i) => {
-                                  const x = (i / (selectedSession.equityCurve.length - 1)) * 100
-                                  const minVal = Math.min(...selectedSession.equityCurve.map(e => e.value))
-                                  const maxVal = Math.max(...selectedSession.equityCurve.map(e => e.value))
-                                  const range = maxVal - minVal || 1
-                                  const y = 50 - ((p.value - minVal) / range) * 45
-                                  return `${x},${y}`
-                                }).join(' ')}
+                                points={selectedSession.equityCurve
+                                  .map((p, i) => {
+                                    const x = (i / (selectedSession.equityCurve.length - 1)) * 100
+                                    const minVal = Math.min(
+                                      ...selectedSession.equityCurve.map(e => e.value)
+                                    )
+                                    const maxVal = Math.max(
+                                      ...selectedSession.equityCurve.map(e => e.value)
+                                    )
+                                    const range = maxVal - minVal || 1
+                                    const y = 50 - ((p.value - minVal) / range) * 45
+                                    return `${x},${y}`
+                                  })
+                                  .join(' ')}
                               />
                             </svg>
                           </div>
@@ -537,16 +581,16 @@ export default function PaperTrading() {
                       </Card>
                       <Card className="metric-card">
                         <div className="metric-label">Total Trades</div>
-                        <div className="metric-value">
-                          {selectedSession.trades?.length || 0}
-                        </div>
+                        <div className="metric-value">{selectedSession.trades?.length || 0}</div>
                       </Card>
                       <Card className="metric-card">
                         <div className="metric-label">Wins / Losses</div>
                         <div className="metric-value">
                           <span className="positive">{selectedSession.metrics?.winCount || 0}</span>
                           {' / '}
-                          <span className="negative">{selectedSession.metrics?.lossCount || 0}</span>
+                          <span className="negative">
+                            {selectedSession.metrics?.lossCount || 0}
+                          </span>
                         </div>
                       </Card>
                       <Card className="metric-card">
@@ -561,7 +605,8 @@ export default function PaperTrading() {
 
                 {activeTab === 'positions' && (
                   <div className="positions-tab">
-                    {(!selectedSession.portfolio?.positions || selectedSession.portfolio.positions.size === 0) ? (
+                    {!selectedSession.portfolio?.positions ||
+                    selectedSession.portfolio.positions.size === 0 ? (
                       <div className="empty-state">
                         <Target size={32} />
                         <p>No open positions</p>
@@ -575,25 +620,31 @@ export default function PaperTrading() {
                           <span>Current</span>
                           <span>P&L</span>
                         </div>
-                        {Array.from(selectedSession.portfolio.positions.entries()).map(([symbol, pos]) => {
-                          const history = selectedSession.priceHistory?.get(symbol)
-                          const currentPrice = history?.[history.length - 1]?.price || pos.avgCost
-                          const pnl = (currentPrice - pos.avgCost) * pos.quantity
-                          const pnlPercent = ((currentPrice - pos.avgCost) / pos.avgCost) * 100
+                        {Array.from(selectedSession.portfolio.positions.entries()).map(
+                          ([symbol, pos]) => {
+                            const history = selectedSession.priceHistory?.get(symbol)
+                            const currentPrice = history?.[history.length - 1]?.price || pos.avgCost
+                            const pnl = (currentPrice - pos.avgCost) * pos.quantity
+                            const pnlPercent = ((currentPrice - pos.avgCost) / pos.avgCost) * 100
 
-                          return (
-                            <div key={symbol} className="table-row">
-                              <span className="symbol">{symbol}</span>
-                              <span>{pos.quantity}</span>
-                              <span>{formatCurrency(pos.avgCost)}</span>
-                              <span>{formatCurrency(currentPrice)}</span>
-                              <span className={pnl >= 0 ? 'positive' : 'negative'}>
-                                {pnl >= 0 ? '+' : ''}{formatCurrency(pnl)}
-                                <small>({pnlPercent >= 0 ? '+' : ''}{pnlPercent.toFixed(2)}%)</small>
-                              </span>
-                            </div>
-                          )
-                        })}
+                            return (
+                              <div key={symbol} className="table-row">
+                                <span className="symbol">{symbol}</span>
+                                <span>{pos.quantity}</span>
+                                <span>{formatCurrency(pos.avgCost)}</span>
+                                <span>{formatCurrency(currentPrice)}</span>
+                                <span className={pnl >= 0 ? 'positive' : 'negative'}>
+                                  {pnl >= 0 ? '+' : ''}
+                                  {formatCurrency(pnl)}
+                                  <small>
+                                    ({pnlPercent >= 0 ? '+' : ''}
+                                    {pnlPercent.toFixed(2)}%)
+                                  </small>
+                                </span>
+                              </div>
+                            )
+                          }
+                        )}
                       </div>
                     )}
                   </div>
@@ -601,7 +652,7 @@ export default function PaperTrading() {
 
                 {activeTab === 'trades' && (
                   <div className="trades-tab">
-                    {(!selectedSession.trades || selectedSession.trades.length === 0) ? (
+                    {!selectedSession.trades || selectedSession.trades.length === 0 ? (
                       <div className="empty-state">
                         <List size={32} />
                         <p>No trades executed yet</p>
@@ -616,26 +667,36 @@ export default function PaperTrading() {
                           <span>Price</span>
                           <span>P&L</span>
                         </div>
-                        {[...selectedSession.trades].reverse().slice(0, 50).map(trade => (
-                          <div key={trade.id} className="table-row">
-                            <span className="time">
-                              {new Date(trade.timestamp).toLocaleString()}
-                            </span>
-                            <span className="symbol">{trade.symbol}</span>
-                            <span className={`type ${trade.type.toLowerCase()}`}>
-                              {trade.type}
-                            </span>
-                            <span>{trade.quantity}</span>
-                            <span>{formatCurrency(trade.price)}</span>
-                            <span className={trade.pnl >= 0 ? 'positive' : trade.pnl < 0 ? 'negative' : ''}>
-                              {trade.pnl !== undefined ? (
-                                <>
-                                  {trade.pnl >= 0 ? '+' : ''}{formatCurrency(trade.pnl)}
-                                </>
-                              ) : '-'}
-                            </span>
-                          </div>
-                        ))}
+                        {[...selectedSession.trades]
+                          .reverse()
+                          .slice(0, 50)
+                          .map(trade => (
+                            <div key={trade.id} className="table-row">
+                              <span className="time">
+                                {new Date(trade.timestamp).toLocaleString()}
+                              </span>
+                              <span className="symbol">{trade.symbol}</span>
+                              <span className={`type ${trade.type.toLowerCase()}`}>
+                                {trade.type}
+                              </span>
+                              <span>{trade.quantity}</span>
+                              <span>{formatCurrency(trade.price)}</span>
+                              <span
+                                className={
+                                  trade.pnl >= 0 ? 'positive' : trade.pnl < 0 ? 'negative' : ''
+                                }
+                              >
+                                {trade.pnl !== undefined ? (
+                                  <>
+                                    {trade.pnl >= 0 ? '+' : ''}
+                                    {formatCurrency(trade.pnl)}
+                                  </>
+                                ) : (
+                                  '-'
+                                )}
+                              </span>
+                            </div>
+                          ))}
                       </div>
                     )}
                   </div>
@@ -654,16 +715,37 @@ export default function PaperTrading() {
 
       {/* New Session Modal */}
       {showNewSessionModal && (
-        <div className="modal-overlay" onClick={() => setShowNewSessionModal(false)}>
-          <div className="modal-content" onClick={e => e.stopPropagation()}>
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
+        <div
+          className="modal-overlay"
+          onClick={() => setShowNewSessionModal(false)}
+          onKeyDown={e => e.key === 'Escape' && setShowNewSessionModal(false)}
+          role="dialog"
+          tabIndex={-1}
+          aria-modal="true"
+        >
+          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events */}
+          <div
+            className="modal-content"
+            onClick={e => e.stopPropagation()}
+            role="document"
+            aria-labelledby="new-session-title"
+          >
             <div className="modal-header">
-              <h3>New Paper Trading Session</h3>
-              <button className="modal-close" onClick={() => setShowNewSessionModal(false)}>×</button>
+              <h3 id="new-session-title">New Paper Trading Session</h3>
+              <button
+                className="modal-close"
+                onClick={() => setShowNewSessionModal(false)}
+                aria-label="Close modal"
+              >
+                ×
+              </button>
             </div>
             <div className="modal-body">
               <div className="form-group">
-                <label>Session Name</label>
+                <label htmlFor="session-name">Session Name</label>
                 <input
+                  id="session-name"
                   type="text"
                   className="form-input"
                   value={newSessionName}
@@ -673,8 +755,9 @@ export default function PaperTrading() {
               </div>
 
               <div className="form-group">
-                <label>Symbols (comma-separated)</label>
+                <label htmlFor="session-symbols">Symbols (comma-separated)</label>
                 <input
+                  id="session-symbols"
                   type="text"
                   className="form-input"
                   value={newSessionSymbols}
@@ -685,8 +768,9 @@ export default function PaperTrading() {
               </div>
 
               <div className="form-group">
-                <label>Initial Capital</label>
+                <label htmlFor="initial-capital">Initial Capital</label>
                 <input
+                  id="initial-capital"
                   type="number"
                   className="form-input"
                   value={newSessionCapital}
@@ -698,8 +782,9 @@ export default function PaperTrading() {
               </div>
 
               <div className="form-group">
-                <label>Trading Strategy</label>
+                <label htmlFor="trading-strategy">Trading Strategy</label>
                 <select
+                  id="trading-strategy"
                   className="form-select"
                   value={selectedStrategyId}
                   onChange={e => setSelectedStrategyId(e.target.value)}
@@ -730,11 +815,13 @@ export default function PaperTrading() {
                       checked={useBrokerForSession}
                       onChange={e => setUseBrokerForSession(e.target.checked)}
                     />
-                    <span>Execute via {brokerConnection.brokerType || 'Alpaca'} (Paper Account)</span>
+                    <span>
+                      Execute via {brokerConnection.brokerType || 'Alpaca'} (Paper Account)
+                    </span>
                   </label>
                   <span className="form-hint">
                     {useBrokerForSession
-                      ? 'Trades will be sent to your broker\'s paper trading account'
+                      ? "Trades will be sent to your broker's paper trading account"
                       : 'Trades will be simulated locally'}
                   </span>
                 </div>
@@ -744,22 +831,17 @@ export default function PaperTrading() {
                 <div className="info-box">
                   <Info size={14} />
                   <span>
-                    No saved strategies found. Create strategies in the Backtest page to use them here.
+                    No saved strategies found. Create strategies in the Backtest page to use them
+                    here.
                   </span>
                 </div>
               )}
             </div>
             <div className="modal-footer">
-              <button
-                className="btn btn-secondary"
-                onClick={() => setShowNewSessionModal(false)}
-              >
+              <button className="btn btn-secondary" onClick={() => setShowNewSessionModal(false)}>
                 Cancel
               </button>
-              <button
-                className="btn btn-primary"
-                onClick={handleCreateSession}
-              >
+              <button className="btn btn-primary" onClick={handleCreateSession}>
                 <Plus size={14} />
                 Create Session
               </button>

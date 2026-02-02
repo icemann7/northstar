@@ -12,7 +12,7 @@ export const REGIME_TYPES = {
   BEAR: 'bear',
   SIDEWAYS: 'sideways',
   HIGH_VOLATILITY: 'high_volatility',
-  LOW_VOLATILITY: 'low_volatility'
+  LOW_VOLATILITY: 'low_volatility',
 }
 
 /**
@@ -23,7 +23,7 @@ export const REGIME_COLORS = {
   [REGIME_TYPES.BEAR]: 'var(--accent-red)',
   [REGIME_TYPES.SIDEWAYS]: 'var(--accent-yellow)',
   [REGIME_TYPES.HIGH_VOLATILITY]: 'var(--accent-orange)',
-  [REGIME_TYPES.LOW_VOLATILITY]: 'var(--accent-primary)'
+  [REGIME_TYPES.LOW_VOLATILITY]: 'var(--accent-primary)',
 }
 
 /**
@@ -58,17 +58,12 @@ function calculateATR(priceData, period) {
     const current = priceData[i]
     const high = current.high || current.close
     const low = current.low || current.close
-    const close = current.close
 
     if (i === 0) {
       trueRanges.push(high - low)
     } else {
       const prevClose = priceData[i - 1].close
-      const tr = Math.max(
-        high - low,
-        Math.abs(high - prevClose),
-        Math.abs(low - prevClose)
-      )
+      const tr = Math.max(high - low, Math.abs(high - prevClose), Math.abs(low - prevClose))
       trueRanges.push(tr)
     }
   }
@@ -134,7 +129,7 @@ export function detectMarketRegimes(priceData, options = {}) {
     volatilityPeriod = 20,
     slopeLookback = 10,
     trendThreshold = 0.002,
-    volatilityThreshold = 1.5
+    volatilityThreshold = 1.5,
   } = options
 
   if (!priceData || priceData.length < trendPeriod + slopeLookback) {
@@ -162,7 +157,7 @@ export function detectMarketRegimes(priceData, options = {}) {
         date: priceData[i].date || priceData[i].timestamp,
         trend: null,
         volatility: null,
-        combined: null
+        combined: null,
       })
       continue
     }
@@ -194,7 +189,7 @@ export function detectMarketRegimes(priceData, options = {}) {
       volatility: volatilityRegime,
       combined: `${trendRegime}_${volatilityRegime}`,
       smaSlope: Number((slope * 100).toFixed(3)),
-      volatilityRatio: Number(volatilityRatio.toFixed(2))
+      volatilityRatio: Number(volatilityRatio.toFixed(2)),
     })
   }
 
@@ -223,7 +218,7 @@ export function generateRegimeTimeline(regimes) {
         type: regime.trend,
         startDate: regime.date,
         endDate: regime.date,
-        days: 1
+        days: 1,
       }
     } else {
       currentSegment.endDate = regime.date
@@ -252,7 +247,7 @@ function calculateRegimeMetrics(trades) {
       totalReturn: 0,
       profitFactor: 0,
       avgWin: 0,
-      avgLoss: 0
+      avgLoss: 0,
     }
   }
 
@@ -270,9 +265,14 @@ function calculateRegimeMetrics(trades) {
     winRate: Number(((wins.length / trades.length) * 100).toFixed(1)),
     avgReturn: Number(avgPnlPercent.toFixed(2)),
     totalReturn: Number(totalPnl.toFixed(2)),
-    profitFactor: grossLoss === 0 ? (grossProfit > 0 ? Infinity : 0) : Number((grossProfit / grossLoss).toFixed(2)),
+    profitFactor:
+      grossLoss === 0
+        ? grossProfit > 0
+          ? Infinity
+          : 0
+        : Number((grossProfit / grossLoss).toFixed(2)),
     avgWin: wins.length > 0 ? Number((grossProfit / wins.length).toFixed(2)) : 0,
-    avgLoss: losses.length > 0 ? Number((grossLoss / losses.length).toFixed(2)) : 0
+    avgLoss: losses.length > 0 ? Number((grossLoss / losses.length).toFixed(2)) : 0,
   }
 }
 
@@ -300,7 +300,7 @@ export function segmentPerformanceByRegime(trades, regimes) {
   const tradesByRegime = {
     [REGIME_TYPES.BULL]: [],
     [REGIME_TYPES.BEAR]: [],
-    [REGIME_TYPES.SIDEWAYS]: []
+    [REGIME_TYPES.SIDEWAYS]: [],
   }
 
   for (const trade of trades) {
@@ -339,7 +339,7 @@ export function calculateRegimeStatistics(regimes) {
       lowVolDays: 0,
       bullPercentage: 0,
       bearPercentage: 0,
-      sidewaysPercentage: 0
+      sidewaysPercentage: 0,
     }
   }
 
@@ -363,7 +363,7 @@ export function calculateRegimeStatistics(regimes) {
     bearPercentage: Number(((bearDays / totalDays) * 100).toFixed(1)),
     sidewaysPercentage: Number(((sidewaysDays / totalDays) * 100).toFixed(1)),
     highVolPercentage: Number(((highVolDays / totalDays) * 100).toFixed(1)),
-    lowVolPercentage: Number(((lowVolDays / totalDays) * 100).toFixed(1))
+    lowVolPercentage: Number(((lowVolDays / totalDays) * 100).toFixed(1)),
   }
 }
 
@@ -411,7 +411,8 @@ export function runRegimeAnalysis(priceData, trades, options = {}) {
     const bullReturn = performance[REGIME_TYPES.BULL].avgReturn
     const bearReturn = performance[REGIME_TYPES.BEAR].avgReturn
     // Simple directional correlation: positive if performs well in bull, poorly in bear
-    marketCorrelation = (bullReturn - bearReturn) / (Math.abs(bullReturn) + Math.abs(bearReturn) + 0.001)
+    marketCorrelation =
+      (bullReturn - bearReturn) / (Math.abs(bullReturn) + Math.abs(bearReturn) + 0.001)
   }
 
   return {
@@ -426,7 +427,7 @@ export function runRegimeAnalysis(priceData, trades, options = {}) {
     marketCorrelation: Number(marketCorrelation.toFixed(2)),
     // Helper for UI
     regimeTypes: REGIME_TYPES,
-    regimeColors: REGIME_COLORS
+    regimeColors: REGIME_COLORS,
   }
 }
 
@@ -441,7 +442,7 @@ export function formatRegimeName(regime) {
     [REGIME_TYPES.BEAR]: 'Bear Market',
     [REGIME_TYPES.SIDEWAYS]: 'Sideways',
     [REGIME_TYPES.HIGH_VOLATILITY]: 'High Volatility',
-    [REGIME_TYPES.LOW_VOLATILITY]: 'Low Volatility'
+    [REGIME_TYPES.LOW_VOLATILITY]: 'Low Volatility',
   }
   return names[regime] || regime
 }

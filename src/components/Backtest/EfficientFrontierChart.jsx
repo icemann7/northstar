@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useRef } from 'react'
+import { useState, useMemo, useCallback } from 'react'
 import { Target, TrendingUp, Minimize2, Info, AlertCircle } from 'lucide-react'
 
 /**
@@ -8,38 +8,42 @@ import { Target, TrendingUp, Minimize2, Info, AlertCircle } from 'lucide-react'
 export default function EfficientFrontierChart({
   frontierData,
   assetNames = [],
-  currentWeights = null,
+  // currentWeights kept for API compatibility
+  currentWeights: _currentWeights = null,
   height = 400,
-  onPortfolioSelect = null
+  onPortfolioSelect = null,
 }) {
   const [hoveredPoint, setHoveredPoint] = useState(null)
   const [selectedPortfolio, setSelectedPortfolio] = useState(null)
   const [showCML, setShowCML] = useState(true)
-  const svgRef = useRef(null)
 
-  // Validate data
-  if (!frontierData || !frontierData.frontier || frontierData.frontier.length === 0) {
-    return (
-      <div className="efficient-frontier-chart empty">
-        <AlertCircle size={24} />
-        <p>Insufficient data for efficient frontier calculation</p>
-        <p className="hint">Run a multi-asset backtest with at least 2 symbols</p>
-      </div>
-    )
-  }
+  // Extract data (may be empty)
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- frontier/assets are derived from frontierData which is already a dep
+  const frontier = frontierData?.frontier || []
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- assets are derived from frontierData which is already a dep
+  const assets = frontierData?.assets || []
+  const tangencyPortfolio = frontierData?.tangencyPortfolio
+  const minimumVariancePortfolio = frontierData?.minimumVariancePortfolio
+  const capitalMarketLine = frontierData?.capitalMarketLine
 
-  const { frontier, assets, tangencyPortfolio, minimumVariancePortfolio, capitalMarketLine } = frontierData
+  // SVG dimensions - defined before hooks that need them
+  const svgWidth = 700
+  const svgHeight = height
+  const paddingLeft = 60
+  const paddingTop = 30
+  const paddingRight = 40
+  const paddingBottom = 50
+  const chartWidth = svgWidth - paddingLeft - paddingRight
+  const chartHeight = svgHeight - paddingTop - paddingBottom
 
   // Calculate chart bounds with padding
   const chartBounds = useMemo(() => {
-    const allVols = [
-      ...frontier.map(p => p.volatility),
-      ...assets.map(a => a.volatility)
-    ]
-    const allReturns = [
-      ...frontier.map(p => p.return),
-      ...assets.map(a => a.return)
-    ]
+    if (frontier.length === 0 || assets.length === 0) {
+      return { minVol: 0, maxVol: 100, minReturn: -10, maxReturn: 50 }
+    }
+
+    const allVols = [...frontier.map(p => p.volatility), ...assets.map(a => a.volatility)]
+    const allReturns = [...frontier.map(p => p.return), ...assets.map(a => a.return)]
 
     // Include CML if shown
     if (showCML && capitalMarketLine?.points) {
@@ -59,42 +63,52 @@ export default function EfficientFrontierChart({
       minVol: Math.max(0, minVol - volPadding),
       maxVol: maxVol + volPadding,
       minReturn: minReturn - returnPadding,
-      maxReturn: maxReturn + returnPadding
+      maxReturn: maxReturn + returnPadding,
     }
   }, [frontier, assets, capitalMarketLine, showCML])
 
-  // SVG dimensions
-  const svgWidth = 700
-  const svgHeight = height
-  const padding = { top: 30, right: 40, bottom: 50, left: 60 }
-  const chartWidth = svgWidth - padding.left - padding.right
-  const chartHeight = svgHeight - padding.top - padding.bottom
-
   // Coordinate transformations
-  const toSvgX = useCallback((volatility) => {
-    if (chartBounds.maxVol === chartBounds.minVol) return padding.left + chartWidth / 2
-    return padding.left + ((volatility - chartBounds.minVol) / (chartBounds.maxVol - chartBounds.minVol)) * chartWidth
-  }, [chartBounds, chartWidth])
+  const toSvgX = useCallback(
+    volatility => {
+      if (chartBounds.maxVol === chartBounds.minVol) return paddingLeft + chartWidth / 2
+      return (
+        paddingLeft +
+        ((volatility - chartBounds.minVol) / (chartBounds.maxVol - chartBounds.minVol)) * chartWidth
+      )
+    },
+    [chartBounds, chartWidth, paddingLeft]
+  )
 
-  const toSvgY = useCallback((returnVal) => {
-    if (chartBounds.maxReturn === chartBounds.minReturn) return padding.top + chartHeight / 2
-    return padding.top + ((chartBounds.maxReturn - returnVal) / (chartBounds.maxReturn - chartBounds.minReturn)) * chartHeight
-  }, [chartBounds, chartHeight])
+  const toSvgY = useCallback(
+    returnVal => {
+      if (chartBounds.maxReturn === chartBounds.minReturn) return paddingTop + chartHeight / 2
+      return (
+        paddingTop +
+        ((chartBounds.maxReturn - returnVal) / (chartBounds.maxReturn - chartBounds.minReturn)) *
+          chartHeight
+      )
+    },
+    [chartBounds, chartHeight, paddingTop]
+  )
 
   // Generate frontier curve path
   const frontierPath = useMemo(() => {
     if (frontier.length === 0) return ''
-    return frontier.map((point, i) =>
-      `${i === 0 ? 'M' : 'L'} ${toSvgX(point.volatility)} ${toSvgY(point.return)}`
-    ).join(' ')
+    return frontier
+      .map(
+        (point, i) => `${i === 0 ? 'M' : 'L'} ${toSvgX(point.volatility)} ${toSvgY(point.return)}`
+      )
+      .join(' ')
   }, [frontier, toSvgX, toSvgY])
 
   // Generate CML path
   const cmlPath = useMemo(() => {
     if (!showCML || !capitalMarketLine?.points) return ''
-    return capitalMarketLine.points.map((point, i) =>
-      `${i === 0 ? 'M' : 'L'} ${toSvgX(point.volatility)} ${toSvgY(point.return)}`
-    ).join(' ')
+    return capitalMarketLine.points
+      .map(
+        (point, i) => `${i === 0 ? 'M' : 'L'} ${toSvgX(point.volatility)} ${toSvgY(point.return)}`
+      )
+      .join(' ')
   }, [showCML, capitalMarketLine, toSvgX, toSvgY])
 
   // Handle point hover
@@ -103,12 +117,15 @@ export default function EfficientFrontierChart({
   }, [])
 
   // Handle portfolio selection
-  const handlePortfolioClick = useCallback((portfolio, type) => {
-    setSelectedPortfolio({ ...portfolio, type })
-    if (onPortfolioSelect) {
-      onPortfolioSelect({ ...portfolio, type })
-    }
-  }, [onPortfolioSelect])
+  const handlePortfolioClick = useCallback(
+    (portfolio, type) => {
+      setSelectedPortfolio({ ...portfolio, type })
+      if (onPortfolioSelect) {
+        onPortfolioSelect({ ...portfolio, type })
+      }
+    },
+    [onPortfolioSelect]
+  )
 
   // Generate grid lines
   const gridLines = useMemo(() => {
@@ -130,9 +147,29 @@ export default function EfficientFrontierChart({
 
   // Asset colors
   const assetColors = [
-    '#58a6ff', '#f0883e', '#a371f7', '#3fb950',
-    '#f778ba', '#db6d28', '#7ee787', '#79c0ff'
+    '#58a6ff',
+    '#f0883e',
+    '#a371f7',
+    '#3fb950',
+    '#f778ba',
+    '#db6d28',
+    '#7ee787',
+    '#79c0ff',
   ]
+
+  // Validate data - show empty state if no data
+  if (!frontierData || frontier.length === 0) {
+    return (
+      <div className="efficient-frontier-chart empty">
+        <AlertCircle size={24} />
+        <p>Insufficient data for efficient frontier calculation</p>
+        <p className="hint">Run a multi-asset backtest with at least 2 symbols</p>
+      </div>
+    )
+  }
+
+  // Create padding object for render
+  const padding = { top: paddingTop, right: paddingRight, bottom: paddingBottom, left: paddingLeft }
 
   return (
     <div className="efficient-frontier-chart">
@@ -144,22 +181,14 @@ export default function EfficientFrontierChart({
         </div>
         <div className="frontier-controls">
           <label className="control-toggle">
-            <input
-              type="checkbox"
-              checked={showCML}
-              onChange={(e) => setShowCML(e.target.checked)}
-            />
+            <input type="checkbox" checked={showCML} onChange={e => setShowCML(e.target.checked)} />
             <span>Capital Market Line</span>
           </label>
         </div>
       </div>
 
       {/* Chart */}
-      <svg
-        ref={svgRef}
-        viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-        className="frontier-svg"
-      >
+      <svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} className="frontier-svg">
         {/* Gradient definition for frontier curve */}
         <defs>
           <linearGradient id="frontierGradient" x1="0%" y1="100%" x2="100%" y2="0%">
@@ -407,19 +436,38 @@ export default function EfficientFrontierChart({
               fontSize="12"
               fontWeight="600"
             >
-              {hoveredPoint.type === 'asset' ? (assetNames[hoveredPoint.index] || `Asset ${hoveredPoint.index + 1}`) :
-               hoveredPoint.type === 'tangency' ? 'Tangency Portfolio' :
-               hoveredPoint.type === 'minVar' ? 'Min Variance' :
-               `Portfolio ${hoveredPoint.index + 1}`}
+              {hoveredPoint.type === 'asset'
+                ? assetNames[hoveredPoint.index] || `Asset ${hoveredPoint.index + 1}`
+                : hoveredPoint.type === 'tangency'
+                  ? 'Tangency Portfolio'
+                  : hoveredPoint.type === 'minVar'
+                    ? 'Min Variance'
+                    : `Portfolio ${hoveredPoint.index + 1}`}
             </text>
-            <text x={toSvgX(hoveredPoint.volatility) + 25} y={toSvgY(hoveredPoint.return) - 5} fill="var(--text-secondary)" fontSize="11">
+            <text
+              x={toSvgX(hoveredPoint.volatility) + 25}
+              y={toSvgY(hoveredPoint.return) - 5}
+              fill="var(--text-secondary)"
+              fontSize="11"
+            >
               Return: {hoveredPoint.return?.toFixed(2) || '—'}%
             </text>
-            <text x={toSvgX(hoveredPoint.volatility) + 25} y={toSvgY(hoveredPoint.return) + 12} fill="var(--text-secondary)" fontSize="11">
+            <text
+              x={toSvgX(hoveredPoint.volatility) + 25}
+              y={toSvgY(hoveredPoint.return) + 12}
+              fill="var(--text-secondary)"
+              fontSize="11"
+            >
               Volatility: {hoveredPoint.volatility?.toFixed(2) || '—'}%
             </text>
-            <text x={toSvgX(hoveredPoint.volatility) + 25} y={toSvgY(hoveredPoint.return) + 29} fill="var(--text-secondary)" fontSize="11">
-              Sharpe: {hoveredPoint.sharpe?.toFixed(2) || hoveredPoint.sharpeRatio?.toFixed(2) || '—'}
+            <text
+              x={toSvgX(hoveredPoint.volatility) + 25}
+              y={toSvgY(hoveredPoint.return) + 29}
+              fill="var(--text-secondary)"
+              fontSize="11"
+            >
+              Sharpe:{' '}
+              {hoveredPoint.sharpe?.toFixed(2) || hoveredPoint.sharpeRatio?.toFixed(2) || '—'}
             </text>
           </g>
         )}
@@ -464,11 +512,15 @@ export default function EfficientFrontierChart({
         <div className="selected-portfolio-panel">
           <div className="panel-header">
             <h4>
-              {selectedPortfolio.type === 'tangency' ? 'Tangency Portfolio' :
-               selectedPortfolio.type === 'minVar' ? 'Minimum Variance Portfolio' :
-               'Selected Portfolio'}
+              {selectedPortfolio.type === 'tangency'
+                ? 'Tangency Portfolio'
+                : selectedPortfolio.type === 'minVar'
+                  ? 'Minimum Variance Portfolio'
+                  : 'Selected Portfolio'}
             </h4>
-            <button className="close-btn" onClick={() => setSelectedPortfolio(null)}>×</button>
+            <button className="close-btn" onClick={() => setSelectedPortfolio(null)}>
+              ×
+            </button>
           </div>
           <div className="panel-metrics">
             <div className="metric">
@@ -481,7 +533,9 @@ export default function EfficientFrontierChart({
             </div>
             <div className="metric">
               <span className="label">Sharpe Ratio</span>
-              <span className="value">{(selectedPortfolio.sharpe || selectedPortfolio.sharpeRatio)?.toFixed(2)}</span>
+              <span className="value">
+                {(selectedPortfolio.sharpe || selectedPortfolio.sharpeRatio)?.toFixed(2)}
+              </span>
             </div>
           </div>
           <div className="panel-weights">
@@ -495,7 +549,7 @@ export default function EfficientFrontierChart({
                       className="bar-fill"
                       style={{
                         width: `${Math.min(weight, 100)}%`,
-                        background: assetColors[i % assetColors.length]
+                        background: assetColors[i % assetColors.length],
                       }}
                     />
                   </div>
@@ -511,8 +565,8 @@ export default function EfficientFrontierChart({
       <div className="frontier-info">
         <Info size={14} />
         <span>
-          Click on any point to view allocation details.
-          The tangency portfolio maximizes the Sharpe ratio.
+          Click on any point to view allocation details. The tangency portfolio maximizes the Sharpe
+          ratio.
         </span>
       </div>
     </div>

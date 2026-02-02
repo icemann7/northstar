@@ -17,7 +17,7 @@ import {
   calculateCovarianceMatrix,
   calculatePortfolioVolatility,
   calculateMarginalRiskContributions,
-  calculateVolatility
+  calculateVolatility,
 } from './riskParity.js'
 
 // ============================================================================
@@ -105,7 +105,12 @@ export function calculatePortfolioReturn(weights, expectedReturns) {
  * @param {number} riskFreeRate - Risk-free rate
  * @returns {number} Sharpe ratio
  */
-export function calculatePortfolioSharpe(weights, expectedReturns, covMatrix, riskFreeRate = DEFAULT_RISK_FREE_RATE) {
+export function calculatePortfolioSharpe(
+  weights,
+  expectedReturns,
+  covMatrix,
+  riskFreeRate = DEFAULT_RISK_FREE_RATE
+) {
   const portfolioReturn = calculatePortfolioReturn(weights, expectedReturns)
   const portfolioVol = calculatePortfolioVolatility(weights, covMatrix)
 
@@ -127,7 +132,7 @@ export function optimizeForTargetReturn(targetReturn, expectedReturns, covMatrix
   const {
     maxIterations = OPTIMIZATION_ITERATIONS,
     minWeight = 0, // Minimum weight (0 for long-only)
-    maxWeight = 1  // Maximum weight per asset
+    maxWeight = 1, // Maximum weight per asset
   } = options
 
   const n = expectedReturns.length
@@ -155,9 +160,10 @@ export function optimizeForTargetReturn(targetReturn, expectedReturns, covMatrix
       // Decrease weight if asset has high marginal risk
       const riskAdjustment = -mrc[i] * 0.001
 
-      newWeights[i] = Math.max(minWeight, Math.min(maxWeight,
-        weights[i] + returnAdjustment + riskAdjustment
-      ))
+      newWeights[i] = Math.max(
+        minWeight,
+        Math.min(maxWeight, weights[i] + returnAdjustment + riskAdjustment)
+      )
     }
 
     // Normalize weights
@@ -168,7 +174,7 @@ export function optimizeForTargetReturn(targetReturn, expectedReturns, covMatrix
   return {
     weights,
     return: calculatePortfolioReturn(weights, expectedReturns),
-    volatility: calculatePortfolioVolatility(weights, covMatrix)
+    volatility: calculatePortfolioVolatility(weights, covMatrix),
   }
 }
 
@@ -180,11 +186,7 @@ export function optimizeForTargetReturn(targetReturn, expectedReturns, covMatrix
  * @returns {Object} Minimum variance portfolio
  */
 export function findMinimumVariancePortfolio(covMatrix, options = {}) {
-  const {
-    maxIterations = OPTIMIZATION_ITERATIONS,
-    minWeight = 0,
-    maxWeight = 1
-  } = options
+  const { maxIterations = OPTIMIZATION_ITERATIONS, minWeight = 0, maxWeight = 1 } = options
 
   const n = covMatrix.length
   let weights = Array(n).fill(1 / n)
@@ -205,7 +207,7 @@ export function findMinimumVariancePortfolio(covMatrix, options = {}) {
 
   return {
     weights,
-    volatility: calculatePortfolioVolatility(weights, covMatrix)
+    volatility: calculatePortfolioVolatility(weights, covMatrix),
   }
 }
 
@@ -218,12 +220,13 @@ export function findMinimumVariancePortfolio(covMatrix, options = {}) {
  * @param {Object} options - Optimization options
  * @returns {Object} Tangency portfolio
  */
-export function findTangencyPortfolio(expectedReturns, covMatrix, riskFreeRate = DEFAULT_RISK_FREE_RATE, options = {}) {
-  const {
-    maxIterations = OPTIMIZATION_ITERATIONS,
-    minWeight = 0,
-    maxWeight = 1
-  } = options
+export function findTangencyPortfolio(
+  expectedReturns,
+  covMatrix,
+  riskFreeRate = DEFAULT_RISK_FREE_RATE,
+  options = {}
+) {
+  const { maxIterations = OPTIMIZATION_ITERATIONS, minWeight = 0, maxWeight = 1 } = options
 
   const n = expectedReturns.length
   let weights = Array(n).fill(1 / n)
@@ -250,12 +253,11 @@ export function findTangencyPortfolio(expectedReturns, covMatrix, riskFreeRate =
       const riskContribution = mrc[i]
 
       // Increase weight if asset has high excess return relative to risk
-      const gradient = excessReturn / Math.max(portfolioVol, 0.01) -
-                       sharpe * riskContribution / Math.max(portfolioVol, 0.01)
+      const gradient =
+        excessReturn / Math.max(portfolioVol, 0.01) -
+        (sharpe * riskContribution) / Math.max(portfolioVol, 0.01)
 
-      newWeights[i] = Math.max(minWeight, Math.min(maxWeight,
-        weights[i] * (1 + gradient * 0.01)
-      ))
+      newWeights[i] = Math.max(minWeight, Math.min(maxWeight, weights[i] * (1 + gradient * 0.01)))
     }
 
     const sum = newWeights.reduce((a, b) => a + b, 0)
@@ -269,7 +271,7 @@ export function findTangencyPortfolio(expectedReturns, covMatrix, riskFreeRate =
     weights: bestWeights,
     return: finalReturn,
     volatility: finalVol,
-    sharpeRatio: bestSharpe
+    sharpeRatio: bestSharpe,
   }
 }
 
@@ -292,7 +294,7 @@ export function generateEfficientFrontier(returnSeries, options = {}) {
     minWeight = 0,
     maxWeight = 1,
     useEWMA = false,
-    ewmaHalfLife = 63
+    ewmaHalfLife = 63,
   } = options
 
   if (!returnSeries || returnSeries.length < 2) {
@@ -301,7 +303,7 @@ export function generateEfficientFrontier(returnSeries, options = {}) {
       frontier: [],
       assets: [],
       tangencyPortfolio: null,
-      minimumVariancePortfolio: null
+      minimumVariancePortfolio: null,
     }
   }
 
@@ -330,40 +332,39 @@ export function generateEfficientFrontier(returnSeries, options = {}) {
 
   for (let i = 0; i < numPoints; i++) {
     const targetReturn = minVarReturn + i * returnStep
-    const portfolio = optimizeForTargetReturn(
-      targetReturn,
-      expectedReturns,
-      covMatrix,
-      { minWeight, maxWeight }
-    )
+    const portfolio = optimizeForTargetReturn(targetReturn, expectedReturns, covMatrix, {
+      minWeight,
+      maxWeight,
+    })
 
     frontier.push({
       return: Number((portfolio.return * 100).toFixed(2)), // Convert to percentage
       volatility: Number((portfolio.volatility * 100).toFixed(2)),
-      sharpe: portfolio.volatility > 0
-        ? Number(((portfolio.return - riskFreeRate) / portfolio.volatility).toFixed(2))
-        : 0,
-      weights: portfolio.weights.map(w => Number((w * 100).toFixed(2)))
+      sharpe:
+        portfolio.volatility > 0
+          ? Number(((portfolio.return - riskFreeRate) / portfolio.volatility).toFixed(2))
+          : 0,
+      weights: portfolio.weights.map(w => Number((w * 100).toFixed(2))),
     })
   }
 
   // Find tangency portfolio
-  const tangency = findTangencyPortfolio(expectedReturns, covMatrix, riskFreeRate, { minWeight, maxWeight })
+  const tangency = findTangencyPortfolio(expectedReturns, covMatrix, riskFreeRate, {
+    minWeight,
+    maxWeight,
+  })
 
   // Calculate asset-level data points
   const assets = expectedReturns.map((ret, i) => ({
     index: i,
     return: Number((ret * 100).toFixed(2)),
     volatility: Number((volatilities[i] * 100).toFixed(2)),
-    sharpe: volatilities[i] > 0
-      ? Number(((ret - riskFreeRate) / volatilities[i]).toFixed(2))
-      : 0
+    sharpe: volatilities[i] > 0 ? Number(((ret - riskFreeRate) / volatilities[i]).toFixed(2)) : 0,
   }))
 
   // Calculate Capital Market Line
-  const cmlSlope = tangency.volatility > 0
-    ? (tangency.return - riskFreeRate) / tangency.volatility
-    : 0
+  const cmlSlope =
+    tangency.volatility > 0 ? (tangency.return - riskFreeRate) / tangency.volatility : 0
 
   const capitalMarketLine = {
     riskFreeRate: Number((riskFreeRate * 100).toFixed(2)),
@@ -372,12 +373,12 @@ export function generateEfficientFrontier(returnSeries, options = {}) {
     slope: Number(cmlSlope.toFixed(3)),
     // Generate CML points from 0 to tangency vol * 1.5
     points: Array.from({ length: 20 }, (_, i) => {
-      const vol = (tangency.volatility * 1.5 / 19) * i
+      const vol = ((tangency.volatility * 1.5) / 19) * i
       return {
         volatility: Number((vol * 100).toFixed(2)),
-        return: Number(((riskFreeRate + cmlSlope * vol) * 100).toFixed(2))
+        return: Number(((riskFreeRate + cmlSlope * vol) * 100).toFixed(2)),
       }
-    })
+    }),
   }
 
   return {
@@ -387,17 +388,17 @@ export function generateEfficientFrontier(returnSeries, options = {}) {
       weights: tangency.weights.map(w => Number((w * 100).toFixed(2))),
       return: Number((tangency.return * 100).toFixed(2)),
       volatility: Number((tangency.volatility * 100).toFixed(2)),
-      sharpeRatio: Number(tangency.sharpeRatio.toFixed(2))
+      sharpeRatio: Number(tangency.sharpeRatio.toFixed(2)),
     },
     minimumVariancePortfolio: {
       weights: minVarPort.weights.map(w => Number((w * 100).toFixed(2))),
       return: Number((minVarReturn * 100).toFixed(2)),
-      volatility: Number((minVarPort.volatility * 100).toFixed(2))
+      volatility: Number((minVarPort.volatility * 100).toFixed(2)),
     },
     maximumReturnPortfolio: {
       assetIndex: maxReturnIndex,
       return: Number((maxReturn * 100).toFixed(2)),
-      volatility: Number((maxReturnVol * 100).toFixed(2))
+      volatility: Number((maxReturnVol * 100).toFixed(2)),
     },
     capitalMarketLine,
     expectedReturns: expectedReturns.map(r => Number((r * 100).toFixed(2))),
@@ -405,8 +406,8 @@ export function generateEfficientFrontier(returnSeries, options = {}) {
     correlationSummary: {
       minCorrelation: findMinCorrelation(returnSeries),
       maxCorrelation: findMaxCorrelation(returnSeries),
-      avgCorrelation: calculateAvgCorrelation(returnSeries)
-    }
+      avgCorrelation: calculateAvgCorrelation(returnSeries),
+    },
   }
 }
 
@@ -438,7 +439,7 @@ export function getPortfolioForRiskLevel(frontierData, targetVolatility) {
     ...closest,
     targetVolatility,
     actualVolatility: closest.volatility,
-    volatilityDifference: Number((closest.volatility - targetVolatility).toFixed(2))
+    volatilityDifference: Number((closest.volatility - targetVolatility).toFixed(2)),
   }
 }
 
@@ -469,7 +470,7 @@ export function getPortfolioForReturnTarget(frontierData, targetReturn) {
     ...closest,
     targetReturn,
     actualReturn: closest.return,
-    returnDifference: Number((closest.return - targetReturn).toFixed(2))
+    returnDifference: Number((closest.return - targetReturn).toFixed(2)),
   }
 }
 
@@ -554,14 +555,17 @@ export function compareToFrontier(currentWeights, frontierData) {
 
   // Calculate current portfolio metrics using frontier data
   const normalizedWeights = currentWeights.map(w => w / 100)
-  const currentReturn = frontierData.expectedReturns.reduce(
-    (sum, r, i) => sum + (normalizedWeights[i] || 0) * r / 100, 0
-  ) * 100
+  const currentReturn =
+    frontierData.expectedReturns.reduce(
+      (sum, r, i) => sum + ((normalizedWeights[i] || 0) * r) / 100,
+      0
+    ) * 100
 
   // Approximate current volatility (would need covariance matrix for exact)
   const frontierPoint = frontierData.frontier.reduce((closest, point) => {
     return Math.abs(point.return - currentReturn) < Math.abs(closest.return - currentReturn)
-      ? point : closest
+      ? point
+      : closest
   })
 
   const efficientPoint = getPortfolioForReturnTarget(frontierData, currentReturn)
@@ -581,8 +585,8 @@ export function compareToFrontier(currentWeights, frontierData) {
       currentSharpe: frontierPoint.sharpe,
       sharpeDifference: Number(
         (frontierData.tangencyPortfolio.sharpeRatio - frontierPoint.sharpe).toFixed(2)
-      )
-    }
+      ),
+    },
   }
 }
 
@@ -604,7 +608,7 @@ export function getRecommendedPortfolio(frontierData, riskProfile = 'moderate') 
       return {
         profile: 'conservative',
         portfolio: minimumVariancePortfolio,
-        description: 'Minimum risk portfolio for capital preservation'
+        description: 'Minimum risk portfolio for capital preservation',
       }
 
     case 'moderate':
@@ -612,23 +616,24 @@ export function getRecommendedPortfolio(frontierData, riskProfile = 'moderate') 
       return {
         profile: 'moderate',
         portfolio: tangencyPortfolio,
-        description: 'Optimal risk-adjusted returns (maximum Sharpe ratio)'
+        description: 'Optimal risk-adjusted returns (maximum Sharpe ratio)',
       }
 
-    case 'aggressive':
+    case 'aggressive': {
       // Use high-return portfolio
       const highReturnIndex = Math.floor(frontier.length * 0.85)
       return {
         profile: 'aggressive',
         portfolio: frontier[highReturnIndex],
-        description: 'Higher returns with increased volatility'
+        description: 'Higher returns with increased volatility',
       }
+    }
 
     default:
       return {
         profile: 'moderate',
         portfolio: tangencyPortfolio,
-        description: 'Optimal risk-adjusted returns (maximum Sharpe ratio)'
+        description: 'Optimal risk-adjusted returns (maximum Sharpe ratio)',
       }
   }
 }

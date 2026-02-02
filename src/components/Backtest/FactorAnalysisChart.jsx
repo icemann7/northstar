@@ -2,13 +2,11 @@ import { useState, useMemo } from 'react'
 import {
   BarChart3,
   Info,
-  TrendingUp,
-  TrendingDown,
   Target,
   AlertTriangle,
   CheckCircle,
   PieChart,
-  Activity
+  Activity,
 } from 'lucide-react'
 import { getFactorDescriptions } from '../../services/backtest/factorDataLoader'
 
@@ -22,7 +20,7 @@ export default function FactorAnalysisChart({
   factorAnalysis,
   title = 'Factor Analysis',
   showRiskAttribution = true,
-  showInterpretation = true
+  showInterpretation = true,
 }) {
   const [selectedFactor, setSelectedFactor] = useState(null)
   const [viewMode, setViewMode] = useState('exposures') // 'exposures' | 'attribution' | 'risk'
@@ -31,10 +29,10 @@ export default function FactorAnalysisChart({
 
   // Extract data from factor analysis
   const {
-    alpha,
+    alpha: _alpha,
     alphaAnnualized,
     alphaTStat,
-    alphaPValue,
+    alphaPValue: _alphaPValue,
     alphaSignificant,
     rSquared,
     adjRSquared,
@@ -44,7 +42,7 @@ export default function FactorAnalysisChart({
     interpretation,
     model,
     modelName,
-    factors
+    factors: _factors,
   } = factorAnalysis || {}
 
   // Format factor exposure data for chart
@@ -57,7 +55,7 @@ export default function FactorAnalysisChart({
       tStat: data.tStat,
       pValue: data.pValue,
       significant: data.significant,
-      description: factorDescriptions[factor]
+      description: factorDescriptions[factor],
     }))
   }, [factorExposures, factorDescriptions])
 
@@ -70,7 +68,7 @@ export default function FactorAnalysisChart({
       contribution: data.contributionAnnualized,
       beta: data.beta,
       avgReturn: data.avgReturn,
-      description: factorDescriptions[factor]
+      description: factorDescriptions[factor],
     }))
   }, [attribution, factorDescriptions])
 
@@ -83,7 +81,7 @@ export default function FactorAnalysisChart({
       riskPercent: data.percentageOfSystematicRisk,
       beta: data.beta,
       factorVol: Math.sqrt(data.factorVariance) * 100,
-      description: factorDescriptions[factor]
+      description: factorDescriptions[factor],
     }))
   }, [riskContribution, factorDescriptions])
 
@@ -102,7 +100,7 @@ export default function FactorAnalysisChart({
         label: 'Not Significant',
         color: 'var(--text-muted)',
         icon: Info,
-        description: 'Alpha is not statistically different from zero'
+        description: 'Alpha is not statistically different from zero',
       }
     }
     if (alphaAnnualized > 0) {
@@ -110,14 +108,14 @@ export default function FactorAnalysisChart({
         label: 'Positive Alpha',
         color: 'var(--accent-green)',
         icon: CheckCircle,
-        description: 'Strategy generates excess returns above factor exposures'
+        description: 'Strategy generates excess returns above factor exposures',
       }
     }
     return {
       label: 'Negative Alpha',
       color: 'var(--accent-red)',
       icon: AlertTriangle,
-      description: 'Strategy underperforms relative to factor exposures'
+      description: 'Strategy underperforms relative to factor exposures',
     }
   }
 
@@ -136,7 +134,8 @@ export default function FactorAnalysisChart({
           Factor Analysis Unavailable
         </h3>
         <p style={{ color: 'var(--text-muted)' }}>
-          {factorAnalysis?.error || 'Enable factor analysis in backtest settings to see factor exposures.'}
+          {factorAnalysis?.error ||
+            'Enable factor analysis in backtest settings to see factor exposures.'}
         </p>
       </div>
     )
@@ -147,14 +146,25 @@ export default function FactorAnalysisChart({
   return (
     <div className="factor-analysis-container">
       {/* Header */}
-      <div className="factor-analysis-header" style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: '1.5rem'
-      }}>
+      <div
+        className="factor-analysis-header"
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: '1.5rem',
+        }}
+      >
         <div>
-          <h3 style={{ color: 'var(--text-primary)', margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <h3
+            style={{
+              color: 'var(--text-primary)',
+              margin: 0,
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.5rem',
+            }}
+          >
             <BarChart3 size={20} />
             {title}
           </h3>
@@ -170,12 +180,13 @@ export default function FactorAnalysisChart({
             className={`tab-btn ${viewMode === 'exposures' ? 'active' : ''}`}
             style={{
               padding: '0.5rem 1rem',
-              background: viewMode === 'exposures' ? 'var(--accent-primary)' : 'var(--bg-secondary)',
+              background:
+                viewMode === 'exposures' ? 'var(--accent-primary)' : 'var(--bg-secondary)',
               color: viewMode === 'exposures' ? 'var(--bg-primary)' : 'var(--text-secondary)',
               border: 'none',
               borderRadius: '4px',
               cursor: 'pointer',
-              fontSize: '0.875rem'
+              fontSize: '0.875rem',
             }}
           >
             <Activity size={14} style={{ marginRight: '0.25rem', verticalAlign: 'middle' }} />
@@ -186,12 +197,13 @@ export default function FactorAnalysisChart({
             className={`tab-btn ${viewMode === 'attribution' ? 'active' : ''}`}
             style={{
               padding: '0.5rem 1rem',
-              background: viewMode === 'attribution' ? 'var(--accent-primary)' : 'var(--bg-secondary)',
+              background:
+                viewMode === 'attribution' ? 'var(--accent-primary)' : 'var(--bg-secondary)',
               color: viewMode === 'attribution' ? 'var(--bg-primary)' : 'var(--text-secondary)',
               border: 'none',
               borderRadius: '4px',
               cursor: 'pointer',
-              fontSize: '0.875rem'
+              fontSize: '0.875rem',
             }}
           >
             <PieChart size={14} style={{ marginRight: '0.25rem', verticalAlign: 'middle' }} />
@@ -208,7 +220,7 @@ export default function FactorAnalysisChart({
                 border: 'none',
                 borderRadius: '4px',
                 cursor: 'pointer',
-                fontSize: '0.875rem'
+                fontSize: '0.875rem',
               }}
             >
               <Target size={14} style={{ marginRight: '0.25rem', verticalAlign: 'middle' }} />
@@ -219,25 +231,39 @@ export default function FactorAnalysisChart({
       </div>
 
       {/* Key Metrics Row */}
-      <div className="metrics-row" style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-        gap: '1rem',
-        marginBottom: '1.5rem'
-      }}>
+      <div
+        className="metrics-row"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+          gap: '1rem',
+          marginBottom: '1.5rem',
+        }}
+      >
         {/* Alpha */}
-        <div className="metric-card" style={{
-          background: 'var(--bg-secondary)',
-          padding: '1rem',
-          borderRadius: '8px',
-          borderLeft: `3px solid ${alphaStatus.color}`
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
+        <div
+          className="metric-card"
+          style={{
+            background: 'var(--bg-secondary)',
+            padding: '1rem',
+            borderRadius: '8px',
+            borderLeft: `3px solid ${alphaStatus.color}`,
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.5rem',
+              marginBottom: '0.25rem',
+            }}
+          >
             <alphaStatus.icon size={16} style={{ color: alphaStatus.color }} />
             <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>Alpha (Annual)</span>
           </div>
           <div style={{ color: alphaStatus.color, fontSize: '1.5rem', fontWeight: 600 }}>
-            {alphaAnnualized >= 0 ? '+' : ''}{alphaAnnualized?.toFixed(2)}%
+            {alphaAnnualized >= 0 ? '+' : ''}
+            {alphaAnnualized?.toFixed(2)}%
           </div>
           <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>
             t-stat: {alphaTStat?.toFixed(2)} {alphaSignificant ? '**' : ''}
@@ -245,11 +271,14 @@ export default function FactorAnalysisChart({
         </div>
 
         {/* R-Squared */}
-        <div className="metric-card" style={{
-          background: 'var(--bg-secondary)',
-          padding: '1rem',
-          borderRadius: '8px'
-        }}>
+        <div
+          className="metric-card"
+          style={{
+            background: 'var(--bg-secondary)',
+            padding: '1rem',
+            borderRadius: '8px',
+          }}
+        >
           <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginBottom: '0.25rem' }}>
             R-Squared
           </div>
@@ -263,19 +292,29 @@ export default function FactorAnalysisChart({
 
         {/* Market Beta */}
         {factorExposures?.['Mkt-RF'] && (
-          <div className="metric-card" style={{
-            background: 'var(--bg-secondary)',
-            padding: '1rem',
-            borderRadius: '8px'
-          }}>
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginBottom: '0.25rem' }}>
+          <div
+            className="metric-card"
+            style={{
+              background: 'var(--bg-secondary)',
+              padding: '1rem',
+              borderRadius: '8px',
+            }}
+          >
+            <div
+              style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginBottom: '0.25rem' }}
+            >
               Market Beta
             </div>
-            <div style={{
-              color: getExposureColor(factorExposures['Mkt-RF'].beta, factorExposures['Mkt-RF'].significant),
-              fontSize: '1.5rem',
-              fontWeight: 600
-            }}>
+            <div
+              style={{
+                color: getExposureColor(
+                  factorExposures['Mkt-RF'].beta,
+                  factorExposures['Mkt-RF'].significant
+                ),
+                fontSize: '1.5rem',
+                fontWeight: 600,
+              }}
+            >
               {factorExposures['Mkt-RF'].beta?.toFixed(2)}
             </div>
             <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>
@@ -286,20 +325,23 @@ export default function FactorAnalysisChart({
 
         {/* Idiosyncratic Risk */}
         {riskContribution && (
-          <div className="metric-card" style={{
-            background: 'var(--bg-secondary)',
-            padding: '1rem',
-            borderRadius: '8px'
-          }}>
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginBottom: '0.25rem' }}>
+          <div
+            className="metric-card"
+            style={{
+              background: 'var(--bg-secondary)',
+              padding: '1rem',
+              borderRadius: '8px',
+            }}
+          >
+            <div
+              style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginBottom: '0.25rem' }}
+            >
               Idiosyncratic Risk
             </div>
             <div style={{ color: 'var(--text-primary)', fontSize: '1.5rem', fontWeight: 600 }}>
               {riskContribution.idiosyncraticRiskPercent?.toFixed(1)}%
             </div>
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>
-              of total variance
-            </div>
+            <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>of total variance</div>
           </div>
         )}
       </div>
@@ -307,28 +349,43 @@ export default function FactorAnalysisChart({
       {/* Main Content based on view mode */}
       {viewMode === 'exposures' && (
         <div className="factor-exposures">
-          <h4 style={{ color: 'var(--text-primary)', marginBottom: '1rem' }}>Factor Exposures (Betas)</h4>
+          <h4 style={{ color: 'var(--text-primary)', marginBottom: '1rem' }}>
+            Factor Exposures (Betas)
+          </h4>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             {exposureData.map(({ factor, beta, tStat, significant, description }) => (
               <div
                 key={factor}
                 className="exposure-row"
+                role="button"
+                tabIndex={0}
                 onClick={() => setSelectedFactor(selectedFactor === factor ? null : factor)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    setSelectedFactor(selectedFactor === factor ? null : factor)
+                  }
+                }}
                 style={{
-                  background: selectedFactor === factor ? 'var(--bg-tertiary)' : 'var(--bg-secondary)',
+                  background:
+                    selectedFactor === factor ? 'var(--bg-tertiary)' : 'var(--bg-secondary)',
                   padding: '0.75rem 1rem',
                   borderRadius: '6px',
                   cursor: 'pointer',
-                  transition: 'background 0.2s'
+                  transition: 'background 0.2s',
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div
+                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+                >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    <span style={{
-                      color: 'var(--text-primary)',
-                      fontWeight: 500,
-                      minWidth: '60px'
-                    }}>
+                    <span
+                      style={{
+                        color: 'var(--text-primary)',
+                        fontWeight: 500,
+                        minWidth: '60px',
+                      }}
+                    >
                       {factor}
                     </span>
                     <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>
@@ -337,45 +394,56 @@ export default function FactorAnalysisChart({
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                     {/* Beta bar */}
-                    <div style={{
-                      width: '120px',
-                      height: '8px',
-                      background: 'var(--bg-primary)',
-                      borderRadius: '4px',
-                      position: 'relative',
-                      overflow: 'hidden'
-                    }}>
-                      <div style={{
-                        position: 'absolute',
-                        top: 0,
-                        left: beta >= 0 ? '50%' : `${50 - (Math.abs(beta) / maxBeta) * 50}%`,
-                        width: `${(Math.abs(beta) / maxBeta) * 50}%`,
-                        height: '100%',
-                        background: getExposureColor(beta, significant),
-                        borderRadius: '4px'
-                      }} />
-                      <div style={{
-                        position: 'absolute',
-                        top: 0,
-                        left: '50%',
-                        width: '1px',
-                        height: '100%',
-                        background: 'var(--border-color)'
-                      }} />
+                    <div
+                      style={{
+                        width: '120px',
+                        height: '8px',
+                        background: 'var(--bg-primary)',
+                        borderRadius: '4px',
+                        position: 'relative',
+                        overflow: 'hidden',
+                      }}
+                    >
+                      <div
+                        style={{
+                          position: 'absolute',
+                          top: 0,
+                          left: beta >= 0 ? '50%' : `${50 - (Math.abs(beta) / maxBeta) * 50}%`,
+                          width: `${(Math.abs(beta) / maxBeta) * 50}%`,
+                          height: '100%',
+                          background: getExposureColor(beta, significant),
+                          borderRadius: '4px',
+                        }}
+                      />
+                      <div
+                        style={{
+                          position: 'absolute',
+                          top: 0,
+                          left: '50%',
+                          width: '1px',
+                          height: '100%',
+                          background: 'var(--border-color)',
+                        }}
+                      />
                     </div>
-                    <span style={{
-                      color: getExposureColor(beta, significant),
-                      fontWeight: 600,
-                      minWidth: '60px',
-                      textAlign: 'right'
-                    }}>
-                      {beta >= 0 ? '+' : ''}{beta?.toFixed(3)}
+                    <span
+                      style={{
+                        color: getExposureColor(beta, significant),
+                        fontWeight: 600,
+                        minWidth: '60px',
+                        textAlign: 'right',
+                      }}
+                    >
+                      {beta >= 0 ? '+' : ''}
+                      {beta?.toFixed(3)}
                     </span>
-                    <span style={{
-                      color: significant ? 'var(--accent-primary)' : 'var(--text-muted)',
-                      fontSize: '0.75rem',
-                      minWidth: '20px'
-                    }}>
+                    <span
+                      style={{
+                        color: significant ? 'var(--accent-primary)' : 'var(--text-muted)',
+                        fontSize: '0.75rem',
+                        minWidth: '20px',
+                      }}
+                    >
                       {significant ? '**' : ''}
                     </span>
                   </div>
@@ -383,18 +451,20 @@ export default function FactorAnalysisChart({
 
                 {/* Expanded details */}
                 {selectedFactor === factor && description && (
-                  <div style={{
-                    marginTop: '0.75rem',
-                    paddingTop: '0.75rem',
-                    borderTop: '1px solid var(--border-color)',
-                    color: 'var(--text-muted)',
-                    fontSize: '0.875rem'
-                  }}>
+                  <div
+                    style={{
+                      marginTop: '0.75rem',
+                      paddingTop: '0.75rem',
+                      borderTop: '1px solid var(--border-color)',
+                      color: 'var(--text-muted)',
+                      fontSize: '0.875rem',
+                    }}
+                  >
                     <p style={{ margin: '0 0 0.5rem' }}>{description.description}</p>
                     <p style={{ margin: 0, fontStyle: 'italic' }}>{description.interpretation}</p>
                     <div style={{ marginTop: '0.5rem', display: 'flex', gap: '1rem' }}>
                       <span>t-stat: {tStat?.toFixed(2)}</span>
-                      <span>p-value: {(significant ? '< 0.05' : '> 0.05')}</span>
+                      <span>p-value: {significant ? '< 0.05' : '> 0.05'}</span>
                     </div>
                   </div>
                 )}
@@ -406,23 +476,34 @@ export default function FactorAnalysisChart({
 
       {viewMode === 'attribution' && (
         <div className="factor-attribution">
-          <h4 style={{ color: 'var(--text-primary)', marginBottom: '1rem' }}>Return Attribution (Annualized)</h4>
+          <h4 style={{ color: 'var(--text-primary)', marginBottom: '1rem' }}>
+            Return Attribution (Annualized)
+          </h4>
 
           {/* Alpha contribution */}
           {attribution && (
-            <div style={{
-              background: 'var(--bg-secondary)',
-              padding: '0.75rem 1rem',
-              borderRadius: '6px',
-              marginBottom: '0.75rem',
-              borderLeft: `3px solid ${alphaStatus.color}`
-            }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div
+              style={{
+                background: 'var(--bg-secondary)',
+                padding: '0.75rem 1rem',
+                borderRadius: '6px',
+                marginBottom: '0.75rem',
+                borderLeft: `3px solid ${alphaStatus.color}`,
+              }}
+            >
+              <div
+                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+              >
                 <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>Alpha</span>
-                <span style={{
-                  color: attribution.alphaContributionAnnualized >= 0 ? 'var(--accent-green)' : 'var(--accent-red)',
-                  fontWeight: 600
-                }}>
+                <span
+                  style={{
+                    color:
+                      attribution.alphaContributionAnnualized >= 0
+                        ? 'var(--accent-green)'
+                        : 'var(--accent-red)',
+                    fontWeight: 600,
+                  }}
+                >
                   {attribution.alphaContributionAnnualized >= 0 ? '+' : ''}
                   {attribution.alphaContributionAnnualized?.toFixed(2)}%
                 </span>
@@ -438,21 +519,32 @@ export default function FactorAnalysisChart({
                 style={{
                   background: 'var(--bg-secondary)',
                   padding: '0.75rem 1rem',
-                  borderRadius: '6px'
+                  borderRadius: '6px',
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div
+                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+                >
                   <div>
                     <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{factor}</span>
-                    <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem', marginLeft: '0.5rem' }}>
+                    <span
+                      style={{
+                        color: 'var(--text-muted)',
+                        fontSize: '0.875rem',
+                        marginLeft: '0.5rem',
+                      }}
+                    >
                       {description?.name}
                     </span>
                   </div>
-                  <span style={{
-                    color: contribution >= 0 ? 'var(--accent-green)' : 'var(--accent-red)',
-                    fontWeight: 600
-                  }}>
-                    {contribution >= 0 ? '+' : ''}{contribution?.toFixed(2)}%
+                  <span
+                    style={{
+                      color: contribution >= 0 ? 'var(--accent-green)' : 'var(--accent-red)',
+                      fontWeight: 600,
+                    }}
+                  >
+                    {contribution >= 0 ? '+' : ''}
+                    {contribution?.toFixed(2)}%
                   </span>
                 </div>
               </div>
@@ -461,18 +553,26 @@ export default function FactorAnalysisChart({
 
           {/* Total */}
           {attribution && (
-            <div style={{
-              background: 'var(--bg-tertiary)',
-              padding: '0.75rem 1rem',
-              borderRadius: '6px',
-              marginTop: '0.75rem'
-            }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Total Factor Contribution</span>
-                <span style={{
-                  color: 'var(--text-primary)',
-                  fontWeight: 600
-                }}>
+            <div
+              style={{
+                background: 'var(--bg-tertiary)',
+                padding: '0.75rem 1rem',
+                borderRadius: '6px',
+                marginTop: '0.75rem',
+              }}
+            >
+              <div
+                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+              >
+                <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
+                  Total Factor Contribution
+                </span>
+                <span
+                  style={{
+                    color: 'var(--text-primary)',
+                    fontWeight: 600,
+                  }}
+                >
                   {(attribution.totalFactorContribution * 252 * 100)?.toFixed(2)}%
                 </span>
               </div>
@@ -483,23 +583,29 @@ export default function FactorAnalysisChart({
 
       {viewMode === 'risk' && showRiskAttribution && (
         <div className="factor-risk">
-          <h4 style={{ color: 'var(--text-primary)', marginBottom: '1rem' }}>Risk Contribution by Factor</h4>
+          <h4 style={{ color: 'var(--text-primary)', marginBottom: '1rem' }}>
+            Risk Contribution by Factor
+          </h4>
 
           {/* Risk pie visualization */}
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '2rem',
-            marginBottom: '1.5rem'
-          }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '2rem',
+              marginBottom: '1.5rem',
+            }}
+          >
             {/* Simple horizontal bar representation of risk */}
             <div style={{ flex: 1 }}>
-              <div style={{
-                height: '24px',
-                borderRadius: '4px',
-                overflow: 'hidden',
-                display: 'flex'
-              }}>
+              <div
+                style={{
+                  height: '24px',
+                  borderRadius: '4px',
+                  overflow: 'hidden',
+                  display: 'flex',
+                }}
+              >
                 {riskData.map(({ factor, riskPercent }, index) => {
                   const colors = [
                     'var(--accent-blue)',
@@ -507,7 +613,7 @@ export default function FactorAnalysisChart({
                     'var(--accent-yellow)',
                     'var(--accent-purple)',
                     'var(--accent-orange)',
-                    'var(--accent-cyan)'
+                    'var(--accent-cyan)',
                   ]
                   return (
                     <div
@@ -516,7 +622,7 @@ export default function FactorAnalysisChart({
                         width: `${riskPercent}%`,
                         height: '100%',
                         background: colors[index % colors.length],
-                        transition: 'width 0.3s'
+                        transition: 'width 0.3s',
                       }}
                       title={`${factor}: ${riskPercent?.toFixed(1)}%`}
                     />
@@ -535,7 +641,7 @@ export default function FactorAnalysisChart({
                 'var(--accent-yellow)',
                 'var(--accent-purple)',
                 'var(--accent-orange)',
-                'var(--accent-cyan)'
+                'var(--accent-cyan)',
               ]
               return (
                 <div
@@ -544,13 +650,27 @@ export default function FactorAnalysisChart({
                     background: 'var(--bg-secondary)',
                     padding: '0.75rem 1rem',
                     borderRadius: '6px',
-                    borderLeft: `3px solid ${colors[index % colors.length]}`
+                    borderLeft: `3px solid ${colors[index % colors.length]}`,
                   }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                    }}
+                  >
                     <div>
-                      <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{factor}</span>
-                      <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem', marginLeft: '0.5rem' }}>
+                      <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
+                        {factor}
+                      </span>
+                      <span
+                        style={{
+                          color: 'var(--text-muted)',
+                          fontSize: '0.875rem',
+                          marginLeft: '0.5rem',
+                        }}
+                      >
                         {description?.name}
                       </span>
                     </div>
@@ -558,12 +678,14 @@ export default function FactorAnalysisChart({
                       <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>
                         β = {beta?.toFixed(2)}
                       </span>
-                      <span style={{
-                        color: 'var(--text-primary)',
-                        fontWeight: 600,
-                        minWidth: '50px',
-                        textAlign: 'right'
-                      }}>
+                      <span
+                        style={{
+                          color: 'var(--text-primary)',
+                          fontWeight: 600,
+                          minWidth: '50px',
+                          textAlign: 'right',
+                        }}
+                      >
                         {riskPercent?.toFixed(1)}%
                       </span>
                     </div>
@@ -575,20 +697,28 @@ export default function FactorAnalysisChart({
 
           {/* Idiosyncratic risk */}
           {riskContribution && (
-            <div style={{
-              background: 'var(--bg-tertiary)',
-              padding: '0.75rem 1rem',
-              borderRadius: '6px',
-              marginTop: '0.75rem'
-            }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div
+              style={{
+                background: 'var(--bg-tertiary)',
+                padding: '0.75rem 1rem',
+                borderRadius: '6px',
+                marginTop: '0.75rem',
+              }}
+            >
+              <div
+                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+              >
                 <div>
-                  <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>Idiosyncratic (Unexplained)</span>
+                  <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
+                    Idiosyncratic (Unexplained)
+                  </span>
                 </div>
-                <span style={{
-                  color: 'var(--text-muted)',
-                  fontWeight: 600
-                }}>
+                <span
+                  style={{
+                    color: 'var(--text-muted)',
+                    fontWeight: 600,
+                  }}
+                >
                   {riskContribution.idiosyncraticRiskPercent?.toFixed(1)}%
                 </span>
               </div>
@@ -599,20 +729,25 @@ export default function FactorAnalysisChart({
 
       {/* Interpretation Section */}
       {showInterpretation && interpretation && (
-        <div className="interpretation-section" style={{
-          marginTop: '1.5rem',
-          padding: '1rem',
-          background: 'var(--bg-secondary)',
-          borderRadius: '8px'
-        }}>
-          <h4 style={{
-            color: 'var(--text-primary)',
-            marginTop: 0,
-            marginBottom: '0.75rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem'
-          }}>
+        <div
+          className="interpretation-section"
+          style={{
+            marginTop: '1.5rem',
+            padding: '1rem',
+            background: 'var(--bg-secondary)',
+            borderRadius: '8px',
+          }}
+        >
+          <h4
+            style={{
+              color: 'var(--text-primary)',
+              marginTop: 0,
+              marginBottom: '0.75rem',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.5rem',
+            }}
+          >
             <Info size={16} />
             Interpretation
           </h4>
@@ -620,14 +755,18 @@ export default function FactorAnalysisChart({
             {interpretation.summary}
           </p>
           {interpretation.insights && interpretation.insights.length > 0 && (
-            <ul style={{
-              margin: 0,
-              paddingLeft: '1.25rem',
-              color: 'var(--text-muted)',
-              fontSize: '0.875rem'
-            }}>
+            <ul
+              style={{
+                margin: 0,
+                paddingLeft: '1.25rem',
+                color: 'var(--text-muted)',
+                fontSize: '0.875rem',
+              }}
+            >
               {interpretation.insights.map((insight, i) => (
-                <li key={i} style={{ marginBottom: '0.5rem' }}>{insight}</li>
+                <li key={i} style={{ marginBottom: '0.5rem' }}>
+                  {insight}
+                </li>
               ))}
             </ul>
           )}

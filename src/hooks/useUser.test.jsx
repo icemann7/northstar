@@ -7,7 +7,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, waitFor, act } from '@testing-library/react'
 import { useUser } from './useUser'
-import { AuthProvider } from '../contexts/AuthContext'
+// AuthProvider not needed in tests since we mock useAuth directly
+// import { AuthProvider } from '../contexts/AuthContext'
 
 // Mock the supabase profile service
 vi.mock('../services/supabase/profiles', () => ({
@@ -15,23 +16,29 @@ vi.mock('../services/supabase/profiles', () => ({
   updateProfile: vi.fn(),
   uploadAvatar: vi.fn(),
   clearProfileCache: vi.fn(),
-  getInitials: vi.fn((name) => {
+  getInitials: vi.fn(name => {
     if (!name) return 'U'
     const parts = name.split(' ').filter(Boolean)
     if (parts.length >= 2) {
       return (parts[0][0] + parts[1][0]).toUpperCase()
     }
     return parts[0]?.substring(0, 2).toUpperCase() || 'U'
-  })
+  }),
 }))
 
 // Mock auth context
 vi.mock('../contexts/AuthContext', () => ({
   AuthProvider: ({ children }) => children,
-  useAuth: vi.fn()
+  useAuth: vi.fn(),
 }))
 
-import { getProfile, updateProfile, uploadAvatar, clearProfileCache, getInitials } from '../services/supabase/profiles'
+import {
+  getProfile,
+  updateProfile,
+  uploadAvatar,
+  clearProfileCache,
+  getInitials,
+} from '../services/supabase/profiles'
 import { useAuth } from '../contexts/AuthContext'
 
 // ============================================================================
@@ -40,7 +47,7 @@ import { useAuth } from '../contexts/AuthContext'
 
 const mockUser = {
   id: 'user-123',
-  email: 'test@example.com'
+  email: 'test@example.com',
 }
 
 const mockProfile = {
@@ -49,7 +56,7 @@ const mockProfile = {
   avatar_url: 'https://example.com/avatar.png',
   plan: 'pro',
   risk_profile: 'aggressive',
-  created_at: '2024-01-01T00:00:00Z'
+  created_at: '2024-01-01T00:00:00Z',
 }
 
 // Test component that uses the useUser hook
@@ -119,7 +126,7 @@ beforeEach(() => {
   useAuth.mockReturnValue({
     user: mockUser,
     isAuthenticated: true,
-    isConfigured: true
+    isConfigured: true,
   })
 
   // Default mock: successful profile fetch
@@ -190,7 +197,7 @@ describe('useUser', () => {
       useAuth.mockReturnValue({
         user: null,
         isAuthenticated: false,
-        isConfigured: true
+        isConfigured: true,
       })
     })
 
@@ -253,7 +260,7 @@ describe('useUser', () => {
     it('uses email username as display name when no profile name', async () => {
       getProfile.mockResolvedValue({
         ...mockProfile,
-        display_name: null
+        display_name: null,
       })
 
       render(<TestConsumer />)
@@ -266,7 +273,7 @@ describe('useUser', () => {
     it('defaults to free plan when profile has no plan', async () => {
       getProfile.mockResolvedValue({
         ...mockProfile,
-        plan: null
+        plan: null,
       })
 
       render(<TestConsumer />)
@@ -279,7 +286,7 @@ describe('useUser', () => {
     it('defaults to balanced risk profile when not set', async () => {
       getProfile.mockResolvedValue({
         ...mockProfile,
-        risk_profile: null
+        risk_profile: null,
       })
 
       render(<TestConsumer />)
@@ -292,7 +299,7 @@ describe('useUser', () => {
     it('shows none for avatar when not set', async () => {
       getProfile.mockResolvedValue({
         ...mockProfile,
-        avatar_url: null
+        avatar_url: null,
       })
 
       render(<TestConsumer />)
@@ -331,7 +338,7 @@ describe('useUser', () => {
       useAuth.mockReturnValue({
         user: null,
         isAuthenticated: false,
-        isConfigured: true
+        isConfigured: true,
       })
 
       const onUpdate = vi.fn()
@@ -398,7 +405,7 @@ describe('useUser', () => {
       useAuth.mockReturnValue({
         user: null,
         isAuthenticated: false,
-        isConfigured: true
+        isConfigured: true,
       })
 
       const onSetAvatar = vi.fn()
@@ -465,7 +472,7 @@ describe('useUser', () => {
       useAuth.mockReturnValue({
         user: null,
         isAuthenticated: false,
-        isConfigured: true
+        isConfigured: true,
       })
 
       const onRefresh = vi.fn()
@@ -486,9 +493,12 @@ describe('useUser', () => {
 
     it('sets loading during refresh', async () => {
       let resolveProfile
-      getProfile.mockImplementation(() => new Promise(resolve => {
-        resolveProfile = () => resolve(mockProfile)
-      }))
+      getProfile.mockImplementation(
+        () =>
+          new Promise(resolve => {
+            resolveProfile = () => resolve(mockProfile)
+          })
+      )
 
       render(<TestConsumer />)
 
@@ -502,9 +512,12 @@ describe('useUser', () => {
       })
 
       // Start refresh
-      getProfile.mockImplementation(() => new Promise(resolve => {
-        resolveProfile = () => resolve(mockProfile)
-      }))
+      getProfile.mockImplementation(
+        () =>
+          new Promise(resolve => {
+            resolveProfile = () => resolve(mockProfile)
+          })
+      )
 
       await act(async () => {
         screen.getByTestId('refresh-btn').click()
@@ -529,7 +542,7 @@ describe('useUser', () => {
       useAuth.mockReturnValue({
         user: mockUser,
         isAuthenticated: true,
-        isConfigured: true
+        isConfigured: true,
       })
 
       render(<TestConsumer />)
@@ -543,7 +556,7 @@ describe('useUser', () => {
       useAuth.mockReturnValue({
         user: mockUser,
         isAuthenticated: true,
-        isConfigured: false
+        isConfigured: false,
       })
 
       render(<TestConsumer />)

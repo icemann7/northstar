@@ -5,13 +5,11 @@ import {
   PYTHON_TEMPLATES,
   initializePyodide,
   isPythonReady,
-  getPythonStatus
+  getPythonStatus,
 } from '../../services/backtest/pythonRunner'
 import {
   Play,
   Save,
-  Upload,
-  Download,
   AlertTriangle,
   CheckCircle,
   Info,
@@ -23,7 +21,7 @@ import {
   Minimize2,
   Loader2,
   FileCode,
-  FileCode2
+  FileCode2,
 } from 'lucide-react'
 
 // Lazy load Monaco Editor - only loads when CodeEditor component renders
@@ -41,7 +39,7 @@ function EditorSkeleton({ height }) {
         justifyContent: 'center',
         backgroundColor: '#1e1e1e',
         borderRadius: 'var(--radius-md)',
-        color: 'var(--text-secondary)'
+        color: 'var(--text-secondary)',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -163,7 +161,7 @@ const strategy = {
 
 // Export the strategy
 strategy
-`
+`,
   },
   rsiMomentum: {
     name: 'RSI Momentum',
@@ -208,7 +206,7 @@ const strategy = {
 }
 
 strategy
-`
+`,
   },
   maCrossover: {
     name: 'MA Crossover',
@@ -258,7 +256,7 @@ const strategy = {
 }
 
 strategy
-`
+`,
   },
   bollingerBands: {
     name: 'Bollinger Bands',
@@ -300,7 +298,7 @@ const strategy = {
 }
 
 strategy
-`
+`,
   },
   macdDivergence: {
     name: 'MACD Strategy',
@@ -343,7 +341,7 @@ const strategy = {
 }
 
 strategy
-`
+`,
   },
   trendFollowing: {
     name: 'Trend Following',
@@ -406,8 +404,8 @@ const strategy = {
 }
 
 strategy
-`
-  }
+`,
+  },
 }
 
 /**
@@ -420,7 +418,7 @@ export default function CodeEditor({
   onValidate,
   onSave,
   onRun,
-  readOnly = false
+  readOnly = false,
 }) {
   const [language, setLanguage] = useState(initialLanguage)
   const [code, setCode] = useState(initialCode || STRATEGY_TEMPLATES.blank.code)
@@ -447,31 +445,34 @@ export default function CodeEditor({
   }, [language])
 
   // Switch language handler
-  const handleLanguageSwitch = useCallback(async (newLang) => {
-    if (newLang === language) return
+  const handleLanguageSwitch = useCallback(
+    async newLang => {
+      if (newLang === language) return
 
-    setLanguage(newLang)
-    setValidationResult(null)
+      setLanguage(newLang)
+      setValidationResult(null)
 
-    // Load default template for new language
-    const templates = newLang === 'python' ? PYTHON_TEMPLATES : STRATEGY_TEMPLATES
-    setCode(templates.blank.code)
-    onCodeChange?.(templates.blank.code, newLang)
+      // Load default template for new language
+      const templates = newLang === 'python' ? PYTHON_TEMPLATES : STRATEGY_TEMPLATES
+      setCode(templates.blank.code)
+      onCodeChange?.(templates.blank.code, newLang)
 
-    // Pre-load Python runtime when switching to Python
-    if (newLang === 'python' && !isPythonReady()) {
-      setPythonLoading(true)
-      try {
-        await initializePyodide((progress) => {
-          setPythonStatus({ status: 'loading', message: `Loading Python... ${progress}%` })
-        })
-        setPythonStatus({ status: 'ready', message: 'Python ready' })
-      } catch (err) {
-        setPythonStatus({ status: 'error', message: err.message })
+      // Pre-load Python runtime when switching to Python
+      if (newLang === 'python' && !isPythonReady()) {
+        setPythonLoading(true)
+        try {
+          await initializePyodide(progress => {
+            setPythonStatus({ status: 'loading', message: `Loading Python... ${progress}%` })
+          })
+          setPythonStatus({ status: 'ready', message: 'Python ready' })
+        } catch (err) {
+          setPythonStatus({ status: 'error', message: err.message })
+        }
+        setPythonLoading(false)
       }
-      setPythonLoading(false)
-    }
-  }, [language, onCodeChange])
+    },
+    [language, onCodeChange]
+  )
 
   // Handle editor mount
   const handleEditorDidMount = useCallback((editor, monaco) => {
@@ -481,7 +482,7 @@ export default function CodeEditor({
     // Configure JavaScript defaults for IntelliSense
     monaco.languages.typescript.javascriptDefaults.setDiagnosticsOptions({
       noSemanticValidation: false,
-      noSyntaxValidation: false
+      noSyntaxValidation: false,
     })
 
     monaco.languages.typescript.javascriptDefaults.setCompilerOptions({
@@ -490,7 +491,7 @@ export default function CodeEditor({
       moduleResolution: monaco.languages.typescript.ModuleResolutionKind.NodeJs,
       module: monaco.languages.typescript.ModuleKind.CommonJS,
       noEmit: true,
-      esModuleInterop: true
+      esModuleInterop: true,
     })
 
     // Add strategy type definitions for IntelliSense
@@ -504,25 +505,27 @@ export default function CodeEditor({
   }, [])
 
   // Handle code change
-  const handleCodeChange = useCallback((newCode) => {
-    setCode(newCode)
-    setValidationResult(null) // Clear validation on edit
-    onCodeChange?.(newCode, language)
-  }, [onCodeChange, language])
+  const handleCodeChange = useCallback(
+    newCode => {
+      setCode(newCode)
+      setValidationResult(null) // Clear validation on edit
+      onCodeChange?.(newCode, language)
+    },
+    [onCodeChange, language]
+  )
 
   // Validate strategy code using secure Web Worker sandbox
   const validateStrategy = useCallback(async () => {
     try {
       // Use appropriate validator based on language
-      const result = language === 'python'
-        ? await validatePythonCode(code)
-        : await validateStrategyCode(code)
+      const result =
+        language === 'python' ? await validatePythonCode(code) : await validateStrategyCode(code)
 
       if (!result.valid) {
         setValidationResult({
           valid: false,
           message: result.error,
-          line: result.line
+          line: result.line,
         })
 
         onValidate?.(false, null, result.error, language)
@@ -532,18 +535,17 @@ export default function CodeEditor({
       setValidationResult({
         valid: true,
         message: `Strategy "${result.name}" is valid`,
-        strategy: { name: result.name, description: result.description }
+        strategy: { name: result.name, description: result.description },
       })
 
       onValidate?.(true, { name: result.name, description: result.description }, null, language)
       return { valid: true, strategy: { name: result.name } }
-
     } catch (error) {
       const errorMessage = error.message || 'Unknown error'
       setValidationResult({
         valid: false,
         message: errorMessage,
-        line: null
+        line: null,
       })
 
       onValidate?.(false, null, errorMessage)
@@ -551,22 +553,19 @@ export default function CodeEditor({
     }
   }, [code, language, onValidate])
 
-  // Extract line number from error if possible
-  const extractLineNumber = (error) => {
-    const match = error.stack?.match(/<anonymous>:(\d+):/)
-    return match ? parseInt(match[1], 10) - 1 : null // Adjust for wrapper
-  }
-
   // Load template
-  const loadTemplate = useCallback((templateKey) => {
-    const template = currentTemplates[templateKey]
-    if (template) {
-      setCode(template.code)
-      setValidationResult(null)
-      setShowTemplates(false)
-      onCodeChange?.(template.code, language)
-    }
-  }, [currentTemplates, language, onCodeChange])
+  const loadTemplate = useCallback(
+    templateKey => {
+      const template = currentTemplates[templateKey]
+      if (template) {
+        setCode(template.code)
+        setValidationResult(null)
+        setShowTemplates(false)
+        onCodeChange?.(template.code, language)
+      }
+    },
+    [currentTemplates, language, onCodeChange]
+  )
 
   // Copy code to clipboard
   const copyToClipboard = useCallback(() => {
@@ -598,7 +597,7 @@ export default function CodeEditor({
 
   // Handle keyboard shortcuts
   useEffect(() => {
-    const handleKeyDown = (e) => {
+    const handleKeyDown = e => {
       // Ctrl/Cmd + S to save
       if ((e.ctrlKey || e.metaKey) && e.key === 's') {
         e.preventDefault()
@@ -675,11 +674,7 @@ export default function CodeEditor({
           )}
           {validationResult && (
             <div className={`validation-badge ${validationResult.valid ? 'valid' : 'invalid'}`}>
-              {validationResult.valid ? (
-                <CheckCircle size={14} />
-              ) : (
-                <AlertTriangle size={14} />
-              )}
+              {validationResult.valid ? <CheckCircle size={14} /> : <AlertTriangle size={14} />}
               <span>{validationResult.message}</span>
             </div>
           )}
@@ -694,18 +689,10 @@ export default function CodeEditor({
             <CheckCircle size={14} />
             Validate
           </button>
-          <button
-            className="toolbar-btn"
-            onClick={copyToClipboard}
-            title="Copy to clipboard"
-          >
+          <button className="toolbar-btn" onClick={copyToClipboard} title="Copy to clipboard">
             <Copy size={14} />
           </button>
-          <button
-            className="toolbar-btn"
-            onClick={resetCode}
-            title="Reset to blank"
-          >
+          <button className="toolbar-btn" onClick={resetCode} title="Reset to blank">
             <RotateCcw size={14} />
           </button>
           <button
@@ -744,11 +731,7 @@ export default function CodeEditor({
           <h4>{language === 'python' ? 'Python' : 'JavaScript'} Strategy Templates</h4>
           <div className="templates-grid">
             {Object.entries(currentTemplates).map(([key, template]) => (
-              <button
-                key={key}
-                className="template-card"
-                onClick={() => loadTemplate(key)}
-              >
+              <button key={key} className="template-card" onClick={() => loadTemplate(key)}>
                 <span className="template-name">{template.name}</span>
                 <span className="template-desc">{template.description}</span>
               </button>
@@ -855,8 +838,8 @@ context.positions     // Map of current positions`}</pre>
               bracketPairColorization: { enabled: true },
               suggest: {
                 showKeywords: true,
-                showSnippets: true
-              }
+                showSnippets: true,
+              },
             }}
           />
         </Suspense>

@@ -3,15 +3,8 @@
  * Personalized feed with mixed content types and infinite scroll
  */
 
-import { useState, useEffect, useRef, useCallback } from 'react'
-import {
-  Sparkles,
-  RefreshCcw,
-  MessageSquare,
-  BarChart3,
-  Loader2,
-  AlertCircle
-} from 'lucide-react'
+import { useState, useEffect, useRef } from 'react'
+import { Sparkles, RefreshCcw, MessageSquare, BarChart3, Loader2, AlertCircle } from 'lucide-react'
 import { useFeed } from '../hooks/useFeed'
 import {
   FeedPost,
@@ -19,7 +12,7 @@ import {
   FeedNews,
   FeedStrategy,
   FeedAlert,
-  FeedChart
+  FeedChart,
 } from '../components/Feed'
 import CreatePostModal from '../components/Feed/CreatePostModal'
 import CreatePollModal from '../components/Feed/CreatePollModal'
@@ -36,7 +29,7 @@ export default function ForYou() {
     loadMore,
     likePost,
     vote,
-    addToFeed
+    addToFeed,
   } = useFeed()
   const [showCreatePost, setShowCreatePost] = useState(false)
   const [showCreatePoll, setShowCreatePoll] = useState(false)
@@ -50,7 +43,7 @@ export default function ForYou() {
     if (!sentinel) return
 
     const observer = new IntersectionObserver(
-      (entries) => {
+      entries => {
         const [entry] = entries
         if (entry.isIntersecting && hasMore && !loadingMore && !loading) {
           loadMore()
@@ -59,7 +52,7 @@ export default function ForYou() {
       {
         root: null,
         rootMargin: '100px', // Load more before reaching the bottom
-        threshold: 0
+        threshold: 0,
       }
     )
 
@@ -71,7 +64,7 @@ export default function ForYou() {
   }, [hasMore, loadingMore, loading, loadMore])
 
   // Render a single feed item based on type
-  const renderFeedItem = (item) => {
+  const renderFeedItem = item => {
     switch (item.type) {
       case 'post':
         return <FeedPost key={item.id} post={item.data} onLike={likePost} />
@@ -97,25 +90,25 @@ export default function ForYou() {
   }
 
   // Handle new post creation
-  const handlePostCreated = (post) => {
+  const handlePostCreated = post => {
     addToFeed({
       id: `post-${post.id}`,
       type: 'post',
       data: post,
       score: 1,
-      timestamp: post.createdAt
+      timestamp: post.createdAt,
     })
     setShowCreatePost(false)
   }
 
   // Handle new poll creation
-  const handlePollCreated = (poll) => {
+  const handlePollCreated = poll => {
     addToFeed({
       id: `poll-${poll.id}`,
       type: 'poll',
       data: poll,
       score: 1,
-      timestamp: poll.createdAt
+      timestamp: poll.createdAt,
     })
     setShowCreatePoll(false)
   }
@@ -132,25 +125,15 @@ export default function ForYou() {
         </div>
 
         <div className="page-actions">
-          <button
-            className="btn btn-secondary"
-            onClick={() => setShowCreatePost(true)}
-          >
+          <button className="btn btn-secondary" onClick={() => setShowCreatePost(true)}>
             <MessageSquare size={16} />
             Post
           </button>
-          <button
-            className="btn btn-secondary"
-            onClick={() => setShowCreatePoll(true)}
-          >
+          <button className="btn btn-secondary" onClick={() => setShowCreatePoll(true)}>
             <BarChart3 size={16} />
             Poll
           </button>
-          <button
-            className="btn btn-ghost"
-            onClick={refresh}
-            disabled={refreshing}
-          >
+          <button className="btn btn-ghost" onClick={refresh} disabled={refreshing}>
             <RefreshCcw size={16} className={refreshing ? 'spinning' : ''} />
           </button>
         </div>
@@ -174,7 +157,7 @@ export default function ForYou() {
           <div className="feed-empty">
             <Sparkles size={48} />
             <h3>Your feed is empty</h3>
-            <p>Add some stocks or crypto to your watchlist to see personalized content.</p>
+            <p>Add some stocks or crypto to your watchlist to see personalized content</p>
           </div>
         ) : (
           <div className="feed-container">
@@ -194,7 +177,7 @@ export default function ForYou() {
             {/* End of feed indicator */}
             {!hasMore && feed.length > 0 && (
               <div className="feed-end">
-                <p>You've reached the end of your feed</p>
+                <p>You&apos;ve reached the end of your feed</p>
               </div>
             )}
           </div>
@@ -203,18 +186,12 @@ export default function ForYou() {
 
       {/* Create Post Modal */}
       {showCreatePost && (
-        <CreatePostModal
-          onClose={() => setShowCreatePost(false)}
-          onSubmit={handlePostCreated}
-        />
+        <CreatePostModal onClose={() => setShowCreatePost(false)} onSubmit={handlePostCreated} />
       )}
 
       {/* Create Poll Modal */}
       {showCreatePoll && (
-        <CreatePollModal
-          onClose={() => setShowCreatePoll(false)}
-          onSubmit={handlePollCreated}
-        />
+        <CreatePollModal onClose={() => setShowCreatePoll(false)} onSubmit={handlePollCreated} />
       )}
     </div>
   )

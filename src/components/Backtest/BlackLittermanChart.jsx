@@ -1,14 +1,5 @@
 import { useState, useMemo } from 'react'
-import {
-  Info,
-  TrendingUp,
-  Shield,
-  BarChart2,
-  Download,
-  ChevronDown,
-  ChevronUp
-} from 'lucide-react'
-import { formatCurrency } from '../../utils/formatters'
+import { Info, TrendingUp, Shield, BarChart2, ChevronDown, ChevronUp } from 'lucide-react'
 
 /**
  * Black-Litterman Results Visualization Component
@@ -19,11 +10,7 @@ import { formatCurrency } from '../../utils/formatters'
  * - Views impact analysis
  * - Asset allocation pie chart
  */
-export default function BlackLittermanChart({
-  blackLittermanData,
-  assetNames = [],
-  height = 400
-}) {
+export default function BlackLittermanChart({ blackLittermanData, assetNames = [], height = 400 }) {
   const [showDetails, setShowDetails] = useState(false)
   const [selectedView, setSelectedView] = useState('allocation')
 
@@ -33,7 +20,8 @@ export default function BlackLittermanChart({
         <Info size={24} />
         <p>{blackLittermanData?.error || 'No Black-Litterman analysis available'}</p>
         <span className="hint">
-          Add investor views in the configuration panel to see how they affect optimal portfolio weights.
+          Add investor views in the configuration panel to see how they affect optimal portfolio
+          weights.
         </span>
       </div>
     )
@@ -47,7 +35,7 @@ export default function BlackLittermanChart({
     constrainedWeights,
     viewsImpact,
     portfolioStats,
-    modelParams
+    modelParams,
   } = blackLittermanData
 
   // Use constrained weights if available, otherwise optimal
@@ -78,7 +66,7 @@ export default function BlackLittermanChart({
     '#bc5090', // magenta
   ]
 
-  const getAssetColor = (index) => ASSET_COLORS[index % ASSET_COLORS.length]
+  const getAssetColor = index => ASSET_COLORS[index % ASSET_COLORS.length]
 
   return (
     <div className="bl-chart" style={{ minHeight: height }}>
@@ -147,16 +135,14 @@ export default function BlackLittermanChart({
                 return (
                   <div key={name} className="weights-row">
                     <span className="asset-name">
-                      <span
-                        className="asset-dot"
-                        style={{ backgroundColor: getAssetColor(i) }}
-                      />
+                      <span className="asset-dot" style={{ backgroundColor: getAssetColor(i) }} />
                       {name}
                     </span>
                     <span className="prior-weight">{prior.toFixed(1)}%</span>
                     <span className="optimal-weight">{optimal.toFixed(1)}%</span>
                     <span className={`weight-change ${change >= 0 ? 'positive' : 'negative'}`}>
-                      {change >= 0 ? '+' : ''}{change.toFixed(1)}%
+                      {change >= 0 ? '+' : ''}
+                      {change.toFixed(1)}%
                     </span>
                   </div>
                 )
@@ -175,15 +161,11 @@ export default function BlackLittermanChart({
               </div>
               <div className="stat-card">
                 <span className="stat-label">Volatility</span>
-                <span className="stat-value">
-                  {(portfolioStats.volatility * 100).toFixed(2)}%
-                </span>
+                <span className="stat-value">{(portfolioStats.volatility * 100).toFixed(2)}%</span>
               </div>
               <div className="stat-card">
                 <span className="stat-label">Sharpe Ratio</span>
-                <span className="stat-value">
-                  {portfolioStats.sharpeRatio.toFixed(2)}
-                </span>
+                <span className="stat-value">{portfolioStats.sharpeRatio.toFixed(2)}</span>
               </div>
               {portfolioStats.diversificationRatio && (
                 <div className="stat-card">
@@ -201,10 +183,7 @@ export default function BlackLittermanChart({
       {/* Returns Comparison View - Bar Chart */}
       {selectedView === 'returns' && (
         <div className="bl-returns-view">
-          <svg
-            viewBox={`0 0 ${chartWidth} ${chartHeight}`}
-            className="bl-returns-chart"
-          >
+          <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} className="bl-returns-chart">
             {/* Grid lines */}
             <g className="grid-lines">
               {[-10, -5, 0, 5, 10, 15].map(val => {
@@ -322,12 +301,32 @@ export default function BlackLittermanChart({
 
             {/* Legend */}
             <g className="legend" transform={`translate(${chartWidth - 150}, 15)`}>
-              <rect x="0" y="0" width="12" height="12" fill="var(--text-muted)" opacity="0.5" rx="2" />
-              <text x="16" y="10" fill="var(--text-secondary)" fontSize="10">Equilibrium</text>
+              <rect
+                x="0"
+                y="0"
+                width="12"
+                height="12"
+                fill="var(--text-muted)"
+                opacity="0.5"
+                rx="2"
+              />
+              <text x="16" y="10" fill="var(--text-secondary)" fontSize="10">
+                Equilibrium
+              </text>
               {hasViews && (
                 <>
-                  <rect x="0" y="18" width="12" height="12" fill="var(--accent-primary)" opacity="0.8" rx="2" />
-                  <text x="16" y="28" fill="var(--text-secondary)" fontSize="10">Posterior</text>
+                  <rect
+                    x="0"
+                    y="18"
+                    width="12"
+                    height="12"
+                    fill="var(--accent-primary)"
+                    opacity="0.8"
+                    rx="2"
+                  />
+                  <text x="16" y="28" fill="var(--text-secondary)" fontSize="10">
+                    Posterior
+                  </text>
                 </>
               )}
             </g>
@@ -354,8 +353,11 @@ export default function BlackLittermanChart({
                 <div key={i} className="impact-card">
                   <div className="impact-header">
                     <span className="view-type">{impact.viewType}</span>
-                    <span className={`impact-direction ${impact.weightChange >= 0 ? 'positive' : 'negative'}`}>
-                      {impact.weightChange >= 0 ? '↑' : '↓'} {Math.abs(impact.weightChange * 100).toFixed(1)}%
+                    <span
+                      className={`impact-direction ${impact.weightChange >= 0 ? 'positive' : 'negative'}`}
+                    >
+                      {impact.weightChange >= 0 ? '↑' : '↓'}{' '}
+                      {Math.abs(impact.weightChange * 100).toFixed(1)}%
                     </span>
                   </div>
                   <div className="impact-detail">
@@ -363,7 +365,8 @@ export default function BlackLittermanChart({
                       <span>
                         <strong>{impact.asset}</strong> expected to return{' '}
                         <span className={impact.expectedReturn >= 0 ? 'positive' : 'negative'}>
-                          {impact.expectedReturn >= 0 ? '+' : ''}{impact.expectedReturn}%
+                          {impact.expectedReturn >= 0 ? '+' : ''}
+                          {impact.expectedReturn}%
                         </span>
                       </span>
                     ) : (
@@ -377,10 +380,7 @@ export default function BlackLittermanChart({
                   <div className="impact-confidence">
                     <span>Confidence: {impact.confidence}%</span>
                     <div className="confidence-bar">
-                      <div
-                        className="confidence-fill"
-                        style={{ width: `${impact.confidence}%` }}
-                      />
+                      <div className="confidence-fill" style={{ width: `${impact.confidence}%` }} />
                     </div>
                   </div>
                 </div>
@@ -412,12 +412,13 @@ export default function BlackLittermanChart({
                         style={{
                           width: `${(Math.abs(change) / maxChange) * 100}%`,
                           marginLeft: change < 0 ? 'auto' : '50%',
-                          marginRight: change >= 0 ? 'auto' : '50%'
+                          marginRight: change >= 0 ? 'auto' : '50%',
                         }}
                       />
                     </div>
                     <span className={`change-value ${change >= 0 ? 'positive' : 'negative'}`}>
-                      {change >= 0 ? '+' : ''}{change.toFixed(1)}%
+                      {change >= 0 ? '+' : ''}
+                      {change.toFixed(1)}%
                     </span>
                   </div>
                 )
@@ -428,10 +429,7 @@ export default function BlackLittermanChart({
       )}
 
       {/* Model Details Toggle */}
-      <button
-        className="bl-details-toggle"
-        onClick={() => setShowDetails(!showDetails)}
-      >
+      <button className="bl-details-toggle" onClick={() => setShowDetails(!showDetails)}>
         <span>Model Parameters</span>
         {showDetails ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
       </button>
@@ -487,7 +485,7 @@ function PieChart({ weights, colors, cx, cy, radius }) {
       result.push({
         path,
         color: colors[i],
-        weight
+        weight,
       })
 
       currentAngle += angle
@@ -511,12 +509,7 @@ function PieChart({ weights, colors, cx, cy, radius }) {
         </path>
       ))}
       {/* Center hole for donut effect */}
-      <circle
-        cx={cx}
-        cy={cy}
-        r={radius * 0.5}
-        fill="var(--bg-primary)"
-      />
+      <circle cx={cx} cy={cy} r={radius * 0.5} fill="var(--bg-primary)" />
     </g>
   )
 }

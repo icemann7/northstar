@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import {
   generatePnLDiagram,
   calculateBreakevens,
-  calculateMaxProfitLoss
+  calculateMaxProfitLoss,
 } from '../../services/options/optionsPricing'
 import { Info, TrendingUp, TrendingDown, Target } from 'lucide-react'
 
@@ -15,8 +15,8 @@ export default function PnLDiagram({
   legs = [],
   currentPrice,
   height = 300,
-  showAtExpiry = true,
-  showBreakevens = true
+  showAtExpiry: _showAtExpiry = true,
+  showBreakevens = true,
 }) {
   const [hoverPrice, setHoverPrice] = useState(null)
 
@@ -31,7 +31,10 @@ export default function PnLDiagram({
     if (!legs.length || !currentPrice) return null
 
     const breakevens = calculateBreakevens(legs, currentPrice)
-    const { maxProfit, maxLoss, maxProfitPrice, maxLossPrice } = calculateMaxProfitLoss(legs, currentPrice)
+    const { maxProfit, maxLoss, maxProfitPrice, maxLossPrice } = calculateMaxProfitLoss(
+      legs,
+      currentPrice
+    )
 
     // Find P&L at current price
     const pnlAtCurrent = pnlData.find(p => Math.abs(p.price - currentPrice) < 0.5)?.pnl || 0
@@ -42,7 +45,7 @@ export default function PnLDiagram({
       maxLoss,
       maxProfitPrice,
       maxLossPrice,
-      pnlAtCurrent
+      pnlAtCurrent,
     }
   }, [legs, currentPrice, pnlData])
 
@@ -69,11 +72,9 @@ export default function PnLDiagram({
     const yMin = minPnl - yPadding
     const yMax = maxPnl + yPadding
 
-    const xScale = (price) =>
-      padding.left + ((price - minPrice) / (maxPrice - minPrice)) * chartWidth
+    const xScale = price => padding.left + ((price - minPrice) / (maxPrice - minPrice)) * chartWidth
 
-    const yScale = (pnl) =>
-      padding.top + chartHeight - ((pnl - yMin) / (yMax - yMin)) * chartHeight
+    const yScale = pnl => padding.top + chartHeight - ((pnl - yMin) / (yMax - yMin)) * chartHeight
 
     // Generate ticks
     const xTicks = []
@@ -89,17 +90,20 @@ export default function PnLDiagram({
     }
 
     return { xScale, yScale, xTicks, yTicks }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- padding.left/top are constants defined in component
   }, [pnlData, chartWidth, chartHeight])
 
   // Generate path for P&L curve
   const pnlPath = useMemo(() => {
     if (!pnlData.length) return ''
 
-    return pnlData.map((d, i) => {
-      const x = xScale(d.price)
-      const y = yScale(d.pnl)
-      return `${i === 0 ? 'M' : 'L'} ${x} ${y}`
-    }).join(' ')
+    return pnlData
+      .map((d, i) => {
+        const x = xScale(d.price)
+        const y = yScale(d.pnl)
+        return `${i === 0 ? 'M' : 'L'} ${x} ${y}`
+      })
+      .join(' ')
   }, [pnlData, xScale, yScale])
 
   // Generate fill areas (profit in green, loss in red)
@@ -108,8 +112,8 @@ export default function PnLDiagram({
 
     const zeroY = yScale(0)
 
-    let profitPoints = []
-    let lossPoints = []
+    const profitPoints = []
+    const lossPoints = []
 
     // Find zero crossings and split data
     for (let i = 0; i < pnlData.length; i++) {
@@ -125,7 +129,7 @@ export default function PnLDiagram({
     }
 
     // Create filled areas
-    const createFillPath = (points) => {
+    const createFillPath = points => {
       if (points.length < 2) return ''
 
       let path = `M ${points[0].x} ${zeroY}`
@@ -138,12 +142,12 @@ export default function PnLDiagram({
 
     return {
       profitPath: createFillPath(profitPoints),
-      lossPath: createFillPath(lossPoints)
+      lossPath: createFillPath(lossPoints),
     }
   }, [pnlData, xScale, yScale])
 
   // Handle mouse move for tooltip
-  const handleMouseMove = (e) => {
+  const handleMouseMove = e => {
     const rect = e.currentTarget.getBoundingClientRect()
     const x = e.clientX - rect.left - padding.left
 
@@ -199,9 +203,7 @@ export default function PnLDiagram({
               <Target size={16} />
               <div>
                 <span className="label">Breakeven{metrics.breakevens.length > 1 ? 's' : ''}</span>
-                <span className="value">
-                  {metrics.breakevens.map(b => `$${b}`).join(', ')}
-                </span>
+                <span className="value">{metrics.breakevens.map(b => `$${b}`).join(', ')}</span>
               </div>
             </div>
           )}
@@ -252,24 +254,11 @@ export default function PnLDiagram({
         />
 
         {/* Fill areas */}
-        <path
-          d={profitPath}
-          fill="rgba(34, 197, 94, 0.2)"
-          stroke="none"
-        />
-        <path
-          d={lossPath}
-          fill="rgba(239, 68, 68, 0.2)"
-          stroke="none"
-        />
+        <path d={profitPath} fill="rgba(34, 197, 94, 0.2)" stroke="none" />
+        <path d={lossPath} fill="rgba(239, 68, 68, 0.2)" stroke="none" />
 
         {/* P&L curve */}
-        <path
-          d={pnlPath}
-          fill="none"
-          stroke="var(--accent-primary)"
-          strokeWidth="2"
-        />
+        <path d={pnlPath} fill="none" stroke="var(--accent-primary)" strokeWidth="2" />
 
         {/* Current price marker */}
         {currentPrice && (
@@ -302,27 +291,28 @@ export default function PnLDiagram({
         )}
 
         {/* Breakeven markers */}
-        {showBreakevens && metrics?.breakevens.map((be, i) => (
-          <g key={`be-${i}`} className="breakeven-marker">
-            <line
-              x1={xScale(be)}
-              y1={yScale(0) - 5}
-              x2={xScale(be)}
-              y2={yScale(0) + 5}
-              stroke="var(--text-secondary)"
-              strokeWidth="2"
-            />
-            <text
-              x={xScale(be)}
-              y={height - padding.bottom + 25}
-              textAnchor="middle"
-              fill="var(--text-secondary)"
-              fontSize="9"
-            >
-              BE: ${be}
-            </text>
-          </g>
-        ))}
+        {showBreakevens &&
+          metrics?.breakevens.map((be, i) => (
+            <g key={`be-${i}`} className="breakeven-marker">
+              <line
+                x1={xScale(be)}
+                y1={yScale(0) - 5}
+                x2={xScale(be)}
+                y2={yScale(0) + 5}
+                stroke="var(--text-secondary)"
+                strokeWidth="2"
+              />
+              <text
+                x={xScale(be)}
+                y={height - padding.bottom + 25}
+                textAnchor="middle"
+                fill="var(--text-secondary)"
+                fontSize="9"
+              >
+                BE: ${be}
+              </text>
+            </g>
+          ))}
 
         {/* Hover tooltip */}
         {hoverPrice && (

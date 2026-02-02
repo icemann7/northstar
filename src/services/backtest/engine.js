@@ -11,33 +11,26 @@
  * - Equity curve generation
  */
 
-import { fetchHistoricalData, fetchMultipleHistoricalData } from '../historicalData'
+import { fetchMultipleHistoricalData } from '../historicalData'
 import { calculateAllIndicators } from './indicators'
 import { calculateAllMetrics } from './metrics'
-import {
-  calculatePositionSize,
-  POSITION_SIZING_METHODS,
-  getDefaultParams
-} from './positionSizing'
+import { calculatePositionSize, POSITION_SIZING_METHODS, getDefaultParams } from './positionSizing'
 import {
   MARGIN_ACCOUNT_TYPES,
   MARGIN_CONFIG,
   createMarginAccount,
-  calculateBuyingPower,
   validateTradeMargin,
   checkMarginCall,
   calculateMarginInterest,
-  updateMarginAccountAfterTrade,
   performDailySettlement,
   generateLiquidationOrders,
-  getMarginSummary
 } from './margin'
 import {
   SLIPPAGE_MODELS,
   DEFAULT_TRANSACTION_COSTS,
   calculateSlippage,
   calculatePartialFill,
-  calculateTotalTransactionCosts
+  calculateTotalTransactionCosts,
 } from './slippage'
 
 // Re-export margin types for use in other modules
@@ -53,7 +46,7 @@ export const ORDER_TYPES = {
   MARKET: 'market',
   LIMIT: 'limit',
   STOP: 'stop',
-  STOP_LIMIT: 'stop_limit'
+  STOP_LIMIT: 'stop_limit',
 }
 
 // Re-export transaction cost functions for backwards compatibility
@@ -105,7 +98,7 @@ export async function runBacktest(config) {
     positionSizingParams = getDefaultParams(POSITION_SIZING_METHODS.FIXED_PERCENT),
     marginAccountType = MARGIN_ACCOUNT_TYPES.CASH,
     leverage = null,
-    onProgress
+    onProgress,
   } = config
 
   // Validate inputs
@@ -120,9 +113,7 @@ export async function runBacktest(config) {
   }
 
   // Create margin account configuration
-  const marginConfig = leverage !== null
-    ? { maxLeverage: leverage }
-    : {}
+  const marginConfig = leverage !== null ? { maxLeverage: leverage } : {}
 
   const results = {
     symbols,
@@ -134,7 +125,7 @@ export async function runBacktest(config) {
     marginAccountType,
     leverage: leverage || MARGIN_CONFIG[marginAccountType]?.maxLeverage || 1,
     status: 'running',
-    progress: 0
+    progress: 0,
   }
 
   try {
@@ -143,7 +134,7 @@ export async function runBacktest(config) {
 
     const symbolConfigs = symbols.map(symbol => ({
       symbol: assetType === 'crypto' ? symbol.toLowerCase() : symbol.toUpperCase(),
-      assetType
+      assetType,
     }))
 
     const { results: dataMap, errors } = await fetchMultipleHistoricalData(
@@ -165,9 +156,7 @@ export async function runBacktest(config) {
 
     // Report any symbols that failed
     if (errors.size > 0) {
-      results.warnings = [...errors.entries()].map(([sym, err]) =>
-        `${sym}: ${err}`
-      )
+      results.warnings = [...errors.entries()].map(([sym, err]) => `${sym}: ${err}`)
     }
 
     onProgress?.({ step: 'indicators', message: 'Calculating indicators...', progress: 30 })
@@ -195,7 +184,7 @@ export async function runBacktest(config) {
       positions,
       marginHistory,
       marginCalls,
-      liquidations
+      liquidations,
     } = runStrategySimulation({
       symbolIndicators,
       strategy,
@@ -212,7 +201,7 @@ export async function runBacktest(config) {
       rebalancing: config.rebalancing || null,
       marginAccountType,
       marginConfig,
-      abortSignal: config.signal || null
+      abortSignal: config.signal || null,
     })
 
     onProgress?.({ step: 'metrics', message: 'Calculating performance metrics...', progress: 80 })
@@ -236,7 +225,7 @@ export async function runBacktest(config) {
     for (const [symbol, { data }] of symbolIndicators) {
       results.symbolPriceData[symbol] = data.map(d => ({
         date: d.date || d.timestamp,
-        close: d.close || d.price
+        close: d.close || d.price,
       }))
     }
 
@@ -249,7 +238,7 @@ export async function runBacktest(config) {
         high: d.high,
         low: d.low,
         close: d.close,
-        volume: d.volume || 0
+        volume: d.volume || 0,
       }))
     }
 
@@ -261,7 +250,8 @@ export async function runBacktest(config) {
     // Calculate margin-specific metrics
     if (marginHistory && marginHistory.length > 0) {
       const maxLeverageUsed = Math.max(...marginHistory.map(m => m.leverage || 0))
-      const avgLeverageUsed = marginHistory.reduce((sum, m) => sum + (m.leverage || 0), 0) / marginHistory.length
+      const avgLeverageUsed =
+        marginHistory.reduce((sum, m) => sum + (m.leverage || 0), 0) / marginHistory.length
       const marginInterestPaid = marginHistory.reduce((sum, m) => sum + (m.interestPaid || 0), 0)
 
       results.marginMetrics = {
@@ -271,14 +261,13 @@ export async function runBacktest(config) {
         avgLeverageUsed: avgLeverageUsed,
         marginCallCount: marginCalls?.length || 0,
         liquidationCount: liquidations?.length || 0,
-        totalInterestPaid: marginInterestPaid
+        totalInterestPaid: marginInterestPaid,
       }
     }
 
     onProgress?.({ step: 'complete', message: 'Backtest complete', progress: 100 })
 
     return results
-
   } catch (error) {
     results.status = 'error'
     results.error = error.message
@@ -307,11 +296,12 @@ function shouldRebalance(currentDate, lastRebalanceDate, frequency) {
     case 'monthly':
       // First trading day of new month
       return current.getMonth() !== last.getMonth() || current.getFullYear() !== last.getFullYear()
-    case 'quarterly':
+    case 'quarterly': {
       // First trading day of new quarter
       const currentQuarter = Math.floor(current.getMonth() / 3)
       const lastQuarter = Math.floor(last.getMonth() / 3)
       return currentQuarter !== lastQuarter || current.getFullYear() !== last.getFullYear()
+    }
     default:
       return daysDiff >= 30
   }
@@ -366,7 +356,7 @@ function generateRebalanceOrders(cash, positions, symbolData, portfolioValue, th
               symbol,
               action: 'buy',
               quantity: sharesDiff,
-              signalPrice: symbolBar.close
+              signalPrice: symbolBar.close,
             })
           } else {
             // Need to sell some
@@ -375,7 +365,7 @@ function generateRebalanceOrders(cash, positions, symbolData, portfolioValue, th
               symbol,
               action: 'sell',
               quantity: sellQty,
-              signalPrice: symbolBar.close
+              signalPrice: symbolBar.close,
             })
           }
         } else if (position.shares < 0) {
@@ -387,7 +377,7 @@ function generateRebalanceOrders(cash, positions, symbolData, portfolioValue, th
               symbol,
               action: 'cover',
               quantity: coverQty,
-              signalPrice: symbolBar.close
+              signalPrice: symbolBar.close,
             })
           } else {
             // Need to short more
@@ -395,7 +385,7 @@ function generateRebalanceOrders(cash, positions, symbolData, portfolioValue, th
               symbol,
               action: 'short',
               quantity: sharesDiff,
-              signalPrice: symbolBar.close
+              signalPrice: symbolBar.close,
             })
           }
         }
@@ -425,7 +415,7 @@ function runStrategySimulation({
   rebalancing = null,
   marginAccountType = MARGIN_ACCOUNT_TYPES.CASH,
   marginConfig = {},
-  abortSignal = null
+  abortSignal = null,
 }) {
   // Combine all symbol data into timeline
   const timeline = buildTimeline(symbolIndicators)
@@ -453,7 +443,7 @@ function runStrategySimulation({
     winCount: 0,
     lossCount: 0,
     totalWin: 0,
-    totalLoss: 0
+    totalLoss: 0,
   }
 
   // Track last rebalance date for frequency check
@@ -471,7 +461,8 @@ function runStrategySimulation({
     }
 
     const today = timeline[i]
-    const prevDay = i > 0 ? timeline[i - 1] : null
+    // Previous day data available for reference if needed
+    // const prevDay = i > 0 ? timeline[i - 1] : null
 
     // Execute pending orders - handle limit/stop order fill logic
     const remainingOrders = []
@@ -483,7 +474,7 @@ function runStrategySimulation({
       }
 
       const bar = symbolData.bar
-      const { open, high, low, close } = bar
+      const { open, high, low } = bar
 
       // Determine if order can be filled based on order type
       let canFill = false
@@ -638,7 +629,7 @@ function runStrategySimulation({
             ...order,
             orderType: ORDER_TYPES.MARKET,
             signalDate: today.date,
-            exitReason: 'rebalance'
+            exitReason: 'rebalance',
           })
         }
       }
@@ -646,9 +637,10 @@ function runStrategySimulation({
 
     // Calculate position sizing parameters based on historical stats
     const currentPositionCount = [...positions.values()].filter(p => p.shares > 0).length
-    const winRate = tradeStats.winCount + tradeStats.lossCount > 0
-      ? (tradeStats.winCount / (tradeStats.winCount + tradeStats.lossCount)) * 100
-      : 50 // Default to 50% if no history
+    const winRate =
+      tradeStats.winCount + tradeStats.lossCount > 0
+        ? (tradeStats.winCount / (tradeStats.winCount + tradeStats.lossCount)) * 100
+        : 50 // Default to 50% if no history
     const avgWin = tradeStats.winCount > 0 ? tradeStats.totalWin / tradeStats.winCount : 100
     const avgLoss = tradeStats.lossCount > 0 ? tradeStats.totalLoss / tradeStats.lossCount : 100
 
@@ -659,7 +651,6 @@ function runStrategySimulation({
         const entryPrice = position.avgCost
         const currentPrice = bar.close
         const isLong = position.shares > 0
-        const isShort = position.shares < 0
 
         // P&L calculation differs for long vs short
         // Long: (currentPrice - entryPrice) / entryPrice
@@ -684,7 +675,7 @@ function runStrategySimulation({
               quantity: Math.abs(position.shares),
               signalPrice: bar.close,
               signalDate: today.date,
-              exitReason: 'stop_loss'
+              exitReason: 'stop_loss',
             })
             continue
           }
@@ -698,7 +689,7 @@ function runStrategySimulation({
             quantity: Math.abs(position.shares),
             signalPrice: bar.close,
             signalDate: today.date,
-            exitReason: 'take_profit'
+            exitReason: 'take_profit',
           })
           continue
         }
@@ -708,7 +699,8 @@ function runStrategySimulation({
           if (isLong) {
             // For longs: track highest price since entry
             position.highWaterMark = Math.max(position.highWaterMark || entryPrice, currentPrice)
-            const drawdownFromHigh = (position.highWaterMark - currentPrice) / position.highWaterMark
+            const drawdownFromHigh =
+              (position.highWaterMark - currentPrice) / position.highWaterMark
 
             if (drawdownFromHigh >= riskManagement.trailingStop) {
               pendingOrders.push({
@@ -717,7 +709,7 @@ function runStrategySimulation({
                 quantity: position.shares,
                 signalPrice: bar.close,
                 signalDate: today.date,
-                exitReason: 'trailing_stop'
+                exitReason: 'trailing_stop',
               })
               continue
             }
@@ -733,7 +725,7 @@ function runStrategySimulation({
                 quantity: Math.abs(position.shares),
                 signalPrice: bar.close,
                 signalDate: today.date,
-                exitReason: 'trailing_stop'
+                exitReason: 'trailing_stop',
               })
               continue
             }
@@ -757,7 +749,7 @@ function runStrategySimulation({
         position: positions.get(symbol) || null,
         cash,
         portfolioValue,
-        enableShortSelling
+        enableShortSelling,
       })
 
       if (signal && signal.action !== 'hold') {
@@ -775,7 +767,10 @@ function runStrategySimulation({
         let quantity = signal.quantity
 
         // Apply position sizing for buy or short orders without explicit quantity
-        if ((signal.action === 'buy' || signal.action === 'short') && (!signal.quantity || signal.usePositionSizing)) {
+        if (
+          (signal.action === 'buy' || signal.action === 'short') &&
+          (!signal.quantity || signal.usePositionSizing)
+        ) {
           quantity = calculatePositionSize(positionSizing, {
             portfolioValue,
             price: bar.close,
@@ -784,14 +779,15 @@ function runStrategySimulation({
             avgLoss,
             atr: indicators.atr14 || null,
             currentPositions: currentPositionCount,
-            ...positionSizingParams
+            ...positionSizingParams,
           })
         }
 
         if (quantity > 0) {
           // Check margin requirements for entry orders
           if (signal.action === 'buy' || signal.action === 'short') {
-            const tradeValue = quantity * bar.close
+            // Calculate trade value for margin validation
+            // const tradeValue = quantity * bar.close
             const marginValidation = validateTradeMargin(
               marginAccount,
               { action: signal.action, quantity },
@@ -800,7 +796,8 @@ function runStrategySimulation({
 
             if (!marginValidation.allowed) {
               // Try to reduce position size to fit margin
-              const availableMargin = marginAccount.equity + marginAccount.unrealizedPnL - marginAccount.marginUsed
+              const availableMargin =
+                marginAccount.equity + marginAccount.unrealizedPnL - marginAccount.marginUsed
               const maxTradeValue = availableMargin / marginAccount.config.initialMarginRequirement
               const adjustedQuantity = Math.floor(maxTradeValue / bar.close)
 
@@ -843,7 +840,7 @@ function runStrategySimulation({
             signalDate: today.date,
             orderType,
             limitPrice,
-            stopPrice
+            stopPrice,
           })
         }
       }
@@ -889,9 +886,10 @@ function runStrategySimulation({
     let interestPaid = 0
     if (marginAccount.config.interestRate > 0 && marginAccount.borrowedAmount > 0) {
       if (lastInterestDate) {
-        const daysSinceInterest = Math.max(1, Math.floor(
-          (new Date(today.date) - new Date(lastInterestDate)) / (1000 * 60 * 60 * 24)
-        ))
+        const daysSinceInterest = Math.max(
+          1,
+          Math.floor((new Date(today.date) - new Date(lastInterestDate)) / (1000 * 60 * 60 * 24))
+        )
         interestPaid = calculateMarginInterest(marginAccount, daysSinceInterest)
         cash -= interestPaid
         marginAccount.accruedInterest += interestPaid
@@ -908,7 +906,7 @@ function runStrategySimulation({
       borrowedAmount: marginAccount.borrowedAmount,
       leverage: currentLeverage,
       unrealizedPnL,
-      interestPaid
+      interestPaid,
     })
 
     // Check for margin calls
@@ -927,7 +925,7 @@ function runStrategySimulation({
         liquidations.push({
           date: today.date,
           deficit: marginCheck.deficit,
-          orders: liquidationOrders.length
+          orders: liquidationOrders.length,
         })
 
         // Add liquidation orders to pending (will execute next day)
@@ -942,19 +940,14 @@ function runStrategySimulation({
           date: today.date,
           deficit: marginCheck.deficit,
           currentEquity: marginCheck.currentEquity,
-          maintenanceMargin: marginCheck.maintenanceMargin
+          maintenanceMargin: marginCheck.maintenanceMargin,
         })
       }
     }
 
     // Perform daily settlement for futures-style accounts
     if (marginAccount.config.markToMarket) {
-      const settlement = performDailySettlement(
-        marginAccount,
-        positions,
-        currentPrices,
-        today.date
-      )
+      const settlement = performDailySettlement(marginAccount, positions, currentPrices, today.date)
       marginAccount = settlement.account
       cash = marginAccount.cash
     }
@@ -990,7 +983,7 @@ function runStrategySimulation({
           proceeds,
           pnl,
           pnlPercent: costBasis > 0 ? (pnl / costBasis) * 100 : 0,
-          commission: commissionAmount
+          commission: commissionAmount,
         })
       } else {
         // Close short position (cover)
@@ -1015,7 +1008,7 @@ function runStrategySimulation({
           cost,
           pnl,
           pnlPercent: costBasis > 0 ? (pnl / costBasis) * 100 : 0,
-          commission: commissionAmount
+          commission: commissionAmount,
         })
       }
 
@@ -1034,7 +1027,7 @@ function runStrategySimulation({
     positions: Object.fromEntries(positions),
     marginHistory,
     marginCalls,
-    liquidations
+    liquidations,
   }
 }
 
@@ -1063,7 +1056,7 @@ function buildTimeline(symbolIndicators) {
         symbols.set(symbol, {
           bar: data[index],
           indicators: extractIndicatorsAtIndex(indicators, index),
-          index
+          index,
         })
       }
     }
@@ -1110,9 +1103,8 @@ function executeOrder(order, executionPrice, cash, positions, commission, date, 
   const { symbol, action, quantity, signalPrice, signalDate, exitReason } = order
 
   // Calculate actual slippage (difference from base price, not signal price)
-  const actualSlippage = basePrice !== null
-    ? executionPrice - basePrice
-    : executionPrice - signalPrice
+  const actualSlippage =
+    basePrice !== null ? executionPrice - basePrice : executionPrice - signalPrice
 
   if (action === 'buy') {
     // Calculate trade value and commission separately
@@ -1138,15 +1130,15 @@ function executeOrder(order, executionPrice, cash, positions, commission, date, 
     // Update position - track cost basis WITHOUT commission (just share value)
     // Commission is a transaction cost, not part of the investment
     const position = positions.get(symbol) || { shares: 0, avgCost: 0, totalCost: 0 }
-    const newTotalCost = position.totalCost + tradeValue  // Use tradeValue, not totalCost
+    const newTotalCost = position.totalCost + tradeValue // Use tradeValue, not totalCost
     const newShares = position.shares + quantity
-    position.avgCost = newTotalCost / newShares  // avgCost is pure share cost, no commission
+    position.avgCost = newTotalCost / newShares // avgCost is pure share cost, no commission
     position.shares = newShares
     position.totalCost = newTotalCost
     positions.set(symbol, position)
 
     return {
-      newCash: cash - totalCost,  // Deduct full cost including commission from cash
+      newCash: cash - totalCost, // Deduct full cost including commission from cash
       trade: {
         id: generateTradeId(),
         symbol,
@@ -1159,8 +1151,8 @@ function executeOrder(order, executionPrice, cash, positions, commission, date, 
         cost: totalCost,
         slippage: actualSlippage,
         slippagePct: basePrice ? ((executionPrice - basePrice) / basePrice) * 100 : 0,
-        commission: commissionAmount
-      }
+        commission: commissionAmount,
+      },
     }
   } else if (action === 'sell') {
     const position = positions.get(symbol)
@@ -1208,8 +1200,8 @@ function executeOrder(order, executionPrice, cash, positions, commission, date, 
         slippage: actualSlippage,
         slippagePct: basePrice ? ((basePrice - executionPrice) / basePrice) * 100 : 0,
         commission: commissionAmount,
-        exitReason: exitReason || null // 'stop_loss', 'take_profit', 'trailing_stop', or null
-      }
+        exitReason: exitReason || null, // 'stop_loss', 'take_profit', 'trailing_stop', or null
+      },
     }
   } else if (action === 'short') {
     // Open a short position - sell borrowed shares
@@ -1248,8 +1240,8 @@ function executeOrder(order, executionPrice, cash, positions, commission, date, 
         proceeds,
         slippage: actualSlippage,
         slippagePct: basePrice ? ((basePrice - executionPrice) / basePrice) * 100 : 0,
-        commission: commissionAmount
-      }
+        commission: commissionAmount,
+      },
     }
   } else if (action === 'cover') {
     // Close short position - buy back shares
@@ -1308,8 +1300,8 @@ function executeOrder(order, executionPrice, cash, positions, commission, date, 
         slippage: actualSlippage,
         slippagePct: basePrice ? ((executionPrice - basePrice) / basePrice) * 100 : 0,
         commission: commissionAmount,
-        exitReason: exitReason || null
-      }
+        exitReason: exitReason || null,
+      },
     }
   }
 
@@ -1336,7 +1328,7 @@ function calculatePortfolioValue(cash, positions, symbolData) {
           const absShares = Math.abs(position.shares)
           const shortProceeds = absShares * position.avgCost // What we received
           const currentLiability = absShares * data.bar.close // What we owe
-          value += (shortProceeds - currentLiability) // Net P&L from short
+          value += shortProceeds - currentLiability // Net P&L from short
         }
       }
     }
@@ -1405,7 +1397,7 @@ function getStrategy(strategyId) {
     rsi_momentum: rsiMomentumStrategy,
     breakout: breakoutStrategy,
     mean_reversion: meanReversionStrategy,
-    trend_following: trendFollowingStrategy
+    trend_following: trendFollowingStrategy,
   }
 
   return strategies[strategyId]
@@ -1423,7 +1415,16 @@ const maCrossoverStrategy = {
   name: 'Moving Average Crossover',
   description: '50/200 day MA strategy',
 
-  generateSignal({ symbol, bar, indicators, index, position, cash, portfolioValue, enableShortSelling }) {
+  generateSignal({
+    symbol: _symbol,
+    bar,
+    indicators,
+    index: _index,
+    position,
+    cash: _cash,
+    portfolioValue,
+    enableShortSelling,
+  }) {
     const sma50 = indicators.sma50
     const sma200 = indicators.sma200
 
@@ -1464,7 +1465,7 @@ const maCrossoverStrategy = {
     }
 
     return { action: 'hold' }
-  }
+  },
 }
 
 /**
@@ -1477,7 +1478,15 @@ const rsiMomentumStrategy = {
   name: 'RSI Momentum',
   description: 'Buy oversold, sell overbought',
 
-  generateSignal({ symbol, bar, indicators, position, cash, portfolioValue, enableShortSelling }) {
+  generateSignal({
+    symbol: _symbol,
+    bar,
+    indicators,
+    position,
+    cash: _cash,
+    portfolioValue,
+    enableShortSelling,
+  }) {
     const rsi = indicators.rsi14
 
     if (rsi === null) {
@@ -1517,7 +1526,7 @@ const rsiMomentumStrategy = {
     }
 
     return { action: 'hold' }
-  }
+  },
 }
 
 /**
@@ -1530,7 +1539,15 @@ const breakoutStrategy = {
   name: 'Breakout Strategy',
   description: 'Buy on 52-week highs',
 
-  generateSignal({ symbol, bar, indicators, position, cash, portfolioValue, enableShortSelling }) {
+  generateSignal({
+    symbol: _symbol,
+    bar,
+    indicators,
+    position,
+    cash: _cash,
+    portfolioValue,
+    enableShortSelling,
+  }) {
     const highest52 = indicators.highest52Week
     const lowest52 = indicators.lowest52Week
     const sma20 = indicators.sma20
@@ -1577,7 +1594,7 @@ const breakoutStrategy = {
     }
 
     return { action: 'hold' }
-  }
+  },
 }
 
 /**
@@ -1590,7 +1607,15 @@ const meanReversionStrategy = {
   name: 'Mean Reversion',
   description: 'Buy dips, sell rallies',
 
-  generateSignal({ symbol, bar, indicators, position, cash, portfolioValue, enableShortSelling }) {
+  generateSignal({
+    symbol: _symbol,
+    bar,
+    indicators,
+    position,
+    cash: _cash,
+    portfolioValue,
+    enableShortSelling,
+  }) {
     const bb = indicators.bollingerBands
     if (!bb || bb.lower === null || bb.upper === null) {
       return { action: 'hold' }
@@ -1629,7 +1654,7 @@ const meanReversionStrategy = {
     }
 
     return { action: 'hold' }
-  }
+  },
 }
 
 /**
@@ -1642,7 +1667,15 @@ const trendFollowingStrategy = {
   name: 'Trend Following',
   description: 'Follow the trend with stops',
 
-  generateSignal({ symbol, bar, indicators, position, cash, portfolioValue, enableShortSelling }) {
+  generateSignal({
+    symbol: _symbol,
+    bar,
+    indicators,
+    position,
+    cash: _cash,
+    portfolioValue,
+    enableShortSelling,
+  }) {
     const ema26 = indicators.ema26
     const macdData = indicators.macd
 
@@ -1651,7 +1684,7 @@ const trendFollowingStrategy = {
     }
 
     const macdLine = macdData.macd
-    const signalLine = macdData.signal
+    const _signalLine = macdData.signal
     const histogram = macdData.histogram
 
     const hasLongPosition = position && position.shares > 0
@@ -1695,7 +1728,7 @@ const trendFollowingStrategy = {
     }
 
     return { action: 'hold' }
-  }
+  },
 }
 
 export { getStrategy }

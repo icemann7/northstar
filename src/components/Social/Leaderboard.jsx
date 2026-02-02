@@ -4,17 +4,13 @@
  */
 
 import { useState, useEffect } from 'react'
+import { Trophy, TrendingUp, Users, Star, Award, Target, BarChart3 } from 'lucide-react'
 import {
-  Trophy,
-  TrendingUp,
-  Users,
-  Star,
-  ChevronDown,
-  Award,
-  Target,
-  BarChart3
-} from 'lucide-react'
-import { getLeaderboard, TIME_PERIOD, LEADERBOARD_CATEGORY, getPerformanceBadge } from '../../services/social/leaderboard'
+  getLeaderboard,
+  TIME_PERIOD,
+  LEADERBOARD_CATEGORY,
+  getPerformanceBadge,
+} from '../../services/social/leaderboard'
 
 /**
  * Time period options
@@ -24,7 +20,7 @@ const PERIOD_OPTIONS = [
   { value: TIME_PERIOD.MONTH, label: '30 Days' },
   { value: TIME_PERIOD.QUARTER, label: '90 Days' },
   { value: TIME_PERIOD.YEAR, label: '1 Year' },
-  { value: TIME_PERIOD.ALL_TIME, label: 'All Time' }
+  { value: TIME_PERIOD.ALL_TIME, label: 'All Time' },
 ]
 
 /**
@@ -35,7 +31,7 @@ const CATEGORY_OPTIONS = [
   { value: LEADERBOARD_CATEGORY.SHARPE, label: 'Sharpe Ratio', icon: BarChart3 },
   { value: LEADERBOARD_CATEGORY.WIN_RATE, label: 'Win Rate', icon: Target },
   { value: LEADERBOARD_CATEGORY.FOLLOWERS, label: 'Followers', icon: Users },
-  { value: LEADERBOARD_CATEGORY.CONSISTENCY, label: 'Consistency', icon: Award }
+  { value: LEADERBOARD_CATEGORY.CONSISTENCY, label: 'Consistency', icon: Award },
 ]
 
 export default function Leaderboard({ onTraderClick, onCopyTrader }) {
@@ -46,6 +42,7 @@ export default function Leaderboard({ onTraderClick, onCopyTrader }) {
 
   useEffect(() => {
     loadLeaderboard()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- loadLeaderboard is defined in component and uses period/category which are deps
   }, [period, category])
 
   const loadLeaderboard = async () => {
@@ -53,21 +50,15 @@ export default function Leaderboard({ onTraderClick, onCopyTrader }) {
     try {
       const data = await getLeaderboard({ period, category })
       setLeaders(data || [])
-    } catch (error) {
-      console.error('Failed to load leaderboard:', error)
+    } catch {
+      // Failed to load leaderboard data
       setLeaders([])
     } finally {
       setLoading(false)
     }
   }
 
-  const formatNumber = (num) => {
-    if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M'
-    if (num >= 1000) return (num / 1000).toFixed(1) + 'K'
-    return num?.toFixed?.(1) || '0'
-  }
-
-  const getCategoryValue = (trader) => {
+  const getCategoryValue = trader => {
     switch (category) {
       case LEADERBOARD_CATEGORY.RETURNS:
         return { value: trader.total_return, suffix: '%', prefix: '+' }
@@ -95,11 +86,13 @@ export default function Leaderboard({ onTraderClick, onCopyTrader }) {
         <div className="leaderboard-filters">
           <select
             value={period}
-            onChange={(e) => setPeriod(e.target.value)}
+            onChange={e => setPeriod(e.target.value)}
             className="leaderboard-select"
           >
             {PERIOD_OPTIONS.map(opt => (
-              <option key={opt.value} value={opt.value}>{opt.label}</option>
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
             ))}
           </select>
         </div>
@@ -153,7 +146,7 @@ export default function Leaderboard({ onTraderClick, onCopyTrader }) {
 
             {/* Rest of rankings */}
             <div className="leaderboard-table">
-              {leaders.slice(3).map((trader) => (
+              {leaders.slice(3).map(trader => (
                 <LeaderboardRow
                   key={trader.user.id}
                   trader={trader}
@@ -180,13 +173,21 @@ function PodiumCard({ trader, rank, categoryValue, onClick, onCopy }) {
   const medalColors = {
     1: '#ffd700',
     2: '#c0c0c0',
-    3: '#cd7f32'
+    3: '#cd7f32',
   }
 
   return (
     <div
       className={`podium-card rank-${rank}`}
       onClick={onClick}
+      onKeyDown={e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onClick?.()
+        }
+      }}
+      role="button"
+      tabIndex={0}
     >
       <div className="podium-rank" style={{ backgroundColor: medalColors[rank] }}>
         {rank}
@@ -196,9 +197,7 @@ function PodiumCard({ trader, rank, categoryValue, onClick, onCopy }) {
         {trader.user.avatar_url ? (
           <img src={trader.user.avatar_url} alt={trader.user.username} />
         ) : (
-          <div className="avatar-placeholder">
-            {trader.user.username[0].toUpperCase()}
-          </div>
+          <div className="avatar-placeholder">{trader.user.username[0].toUpperCase()}</div>
         )}
         <div className="badge-dot" style={{ backgroundColor: badge.color }} />
       </div>
@@ -206,7 +205,9 @@ function PodiumCard({ trader, rank, categoryValue, onClick, onCopy }) {
       <div className="podium-username">@{trader.user.username}</div>
 
       <div className="podium-value">
-        {prefix}{format ? formatNumber(value) : value?.toFixed(1)}{suffix}
+        {prefix}
+        {format ? formatNumber(value) : value?.toFixed(1)}
+        {suffix}
       </div>
 
       <div className="podium-stats">
@@ -222,7 +223,7 @@ function PodiumCard({ trader, rank, categoryValue, onClick, onCopy }) {
 
       <button
         className="btn btn-sm btn-primary podium-copy-btn"
-        onClick={(e) => {
+        onClick={e => {
           e.stopPropagation()
           onCopy?.()
         }}
@@ -241,7 +242,18 @@ function LeaderboardRow({ trader, categoryValue, onClick, onCopy }) {
   const { value, suffix, prefix, format } = categoryValue
 
   return (
-    <div className="leaderboard-row" onClick={onClick}>
+    <div
+      className="leaderboard-row"
+      onClick={onClick}
+      onKeyDown={e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onClick?.()
+        }
+      }}
+      role="button"
+      tabIndex={0}
+    >
       <div className="row-rank">{trader.rank}</div>
 
       <div className="row-trader">
@@ -249,9 +261,7 @@ function LeaderboardRow({ trader, categoryValue, onClick, onCopy }) {
           {trader.user.avatar_url ? (
             <img src={trader.user.avatar_url} alt={trader.user.username} />
           ) : (
-            <div className="avatar-placeholder small">
-              {trader.user.username[0].toUpperCase()}
-            </div>
+            <div className="avatar-placeholder small">{trader.user.username[0].toUpperCase()}</div>
           )}
         </div>
         <div className="row-info">
@@ -263,16 +273,20 @@ function LeaderboardRow({ trader, categoryValue, onClick, onCopy }) {
       </div>
 
       <div className="row-value">
-        {prefix}{format ? formatNumber(value) : value?.toFixed(1)}{suffix}
+        {prefix}
+        {format ? formatNumber(value) : value?.toFixed(1)}
+        {suffix}
       </div>
 
       <div className="row-stats">
-        <span><Users size={12} /> {formatNumber(trader.total_followers)}</span>
+        <span>
+          <Users size={12} /> {formatNumber(trader.total_followers)}
+        </span>
       </div>
 
       <button
         className="btn btn-sm btn-ghost row-copy-btn"
-        onClick={(e) => {
+        onClick={e => {
           e.stopPropagation()
           onCopy?.()
         }}

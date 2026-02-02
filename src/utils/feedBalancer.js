@@ -154,7 +154,7 @@ export function createBalancedFeed(items, limit, options = {}) {
       })
       .join('')
 
-    console.log(
+    console.warn(
       '[FeedBalancer] Balanced feed:',
       finalCounts,
       'Total:',

@@ -1,5 +1,3 @@
-import React from 'react'
-
 /**
  * LogicConnector Component
  * Toggle between AND/OR logic for combining conditions

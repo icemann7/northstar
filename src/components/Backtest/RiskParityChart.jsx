@@ -7,8 +7,7 @@
  * - Portfolio volatility comparison
  */
 
-import { useMemo } from 'react'
-import { PieChart, BarChart2, Shield, TrendingDown, Info } from 'lucide-react'
+import { Shield, TrendingDown, Info, BarChart2 } from 'lucide-react'
 import Card from '../common/Card'
 
 // Colors for different assets
@@ -44,7 +43,7 @@ function WeightBar({ weight, color, maxWeight = 100 }) {
         className="weight-bar-fill"
         style={{
           width: `${widthPercent}%`,
-          backgroundColor: color
+          backgroundColor: color,
         }}
       />
     </div>
@@ -125,7 +124,7 @@ function RiskPieChart({ contributions, assetNames }) {
       path: `M 50 50 L ${x1} ${y1} A 40 40 0 ${largeArc} 1 ${x2} ${y2} Z`,
       color: ASSET_COLORS[i % ASSET_COLORS.length],
       name: assetNames[i],
-      percentage
+      percentage,
     }
   })
 
@@ -145,10 +144,7 @@ function RiskPieChart({ contributions, assetNames }) {
       <div className="pie-legend">
         {slices.map((slice, i) => (
           <div key={i} className="legend-item">
-            <span
-              className="legend-color"
-              style={{ backgroundColor: slice.color }}
-            />
+            <span className="legend-color" style={{ backgroundColor: slice.color }} />
             <span className="legend-name">{slice.name}</span>
             <span className="legend-value">{formatPercent(slice.percentage)}</span>
           </div>
@@ -168,7 +164,9 @@ export default function RiskParityChart({ riskParityAnalysis, assetNames = [] })
         <div className="empty-state">
           <Shield size={32} />
           <p>Risk parity analysis requires multiple assets</p>
-          <span className="hint">Add more symbols to your backtest to see allocation recommendations</span>
+          <span className="hint">
+            Add more symbols to your backtest to see allocation recommendations
+          </span>
         </div>
       </Card>
     )
@@ -177,17 +175,20 @@ export default function RiskParityChart({ riskParityAnalysis, assetNames = [] })
   const {
     inverseVolatility,
     equalRiskContribution,
-    riskBudget,
+    // riskBudget kept for API compatibility
+    riskBudget: _riskBudget,
     maximumDiversification,
     minimumVariance,
     assetVolatilities,
-    correlationMatrix
+    // correlationMatrix kept for API compatibility
+    correlationMatrix: _correlationMatrix,
   } = riskParityAnalysis
 
   // Use provided asset names or generate defaults
-  const names = assetNames.length > 0
-    ? assetNames
-    : (inverseVolatility?.weights || []).map((_, i) => `Asset ${i + 1}`)
+  const names =
+    assetNames.length > 0
+      ? assetNames
+      : (inverseVolatility?.weights || []).map((_, i) => `Asset ${i + 1}`)
 
   return (
     <div className="risk-parity-chart">
@@ -218,9 +219,7 @@ export default function RiskParityChart({ riskParityAnalysis, assetNames = [] })
                   style={{ backgroundColor: ASSET_COLORS[i % ASSET_COLORS.length] }}
                 />
                 <span className="asset-name">{name}</span>
-                <span className="volatility-value">
-                  {formatPercent(assetVolatilities[i])}
-                </span>
+                <span className="volatility-value">{formatPercent(assetVolatilities[i])}</span>
               </div>
             ))}
           </div>
@@ -318,9 +317,13 @@ export default function RiskParityChart({ riskParityAnalysis, assetNames = [] })
           {inverseVolatility && (
             <div className="table-row">
               <span className="method-name">Inverse Vol</span>
-              <span className="vol-value">{formatPercent(inverseVolatility.portfolioVolatility)}</span>
+              <span className="vol-value">
+                {formatPercent(inverseVolatility.portfolioVolatility)}
+              </span>
               {inverseVolatility.weights.map((w, i) => (
-                <span key={i} className="weight">{formatPercent(w)}</span>
+                <span key={i} className="weight">
+                  {formatPercent(w)}
+                </span>
               ))}
             </div>
           )}
@@ -328,9 +331,13 @@ export default function RiskParityChart({ riskParityAnalysis, assetNames = [] })
           {equalRiskContribution && (
             <div className="table-row highlighted">
               <span className="method-name">ERC</span>
-              <span className="vol-value">{formatPercent(equalRiskContribution.portfolioVolatility)}</span>
+              <span className="vol-value">
+                {formatPercent(equalRiskContribution.portfolioVolatility)}
+              </span>
               {equalRiskContribution.weights.map((w, i) => (
-                <span key={i} className="weight">{formatPercent(w)}</span>
+                <span key={i} className="weight">
+                  {formatPercent(w)}
+                </span>
               ))}
             </div>
           )}
@@ -338,9 +345,13 @@ export default function RiskParityChart({ riskParityAnalysis, assetNames = [] })
           {minimumVariance && (
             <div className="table-row">
               <span className="method-name">Min Variance</span>
-              <span className="vol-value">{formatPercent(minimumVariance.portfolioVolatility)}</span>
+              <span className="vol-value">
+                {formatPercent(minimumVariance.portfolioVolatility)}
+              </span>
               {minimumVariance.weights.map((w, i) => (
-                <span key={i} className="weight">{formatPercent(w)}</span>
+                <span key={i} className="weight">
+                  {formatPercent(w)}
+                </span>
               ))}
             </div>
           )}
@@ -348,9 +359,13 @@ export default function RiskParityChart({ riskParityAnalysis, assetNames = [] })
           {maximumDiversification && (
             <div className="table-row">
               <span className="method-name">Max Diversification</span>
-              <span className="vol-value">{formatPercent(maximumDiversification.portfolioVolatility)}</span>
+              <span className="vol-value">
+                {formatPercent(maximumDiversification.portfolioVolatility)}
+              </span>
               {maximumDiversification.weights.map((w, i) => (
-                <span key={i} className="weight">{formatPercent(w)}</span>
+                <span key={i} className="weight">
+                  {formatPercent(w)}
+                </span>
               ))}
             </div>
           )}

@@ -8,18 +8,16 @@ import { refreshStockPrices, refreshCryptoPrices } from '../../services/marketLo
 const STOCK_INDICES = [
   { symbol: 'SPY', name: 'S&P 500' },
   { symbol: 'QQQ', name: 'NASDAQ' },
-  { symbol: 'DIA', name: 'Dow Jones' }
+  { symbol: 'DIA', name: 'Dow Jones' },
 ]
-const CRYPTO_INDICES = [
-  { id: 'bitcoin', symbol: 'BTC', name: 'Bitcoin' }
-]
+const CRYPTO_INDICES = [{ id: 'bitcoin', symbol: 'BTC', name: 'Bitcoin' }]
 
 const REFRESH_INTERVAL = 60000 // 1 minute
 
 function MarketOverview() {
   const [indices, setIndices] = useState([])
   const [loading, setLoading] = useState(true)
-  const [lastUpdated, setLastUpdated] = useState(null)
+  const [_lastUpdated, setLastUpdated] = useState(null)
 
   const fetchMarketData = useCallback(async () => {
     setLoading(true)
@@ -42,7 +40,7 @@ function MarketOverview() {
           name: idx.name,
           price: quote?.price || 0,
           change: quote?.change || 0,
-          changePercent: quote?.changePercent || 0
+          changePercent: quote?.changePercent || 0,
         })
       }
 
@@ -54,7 +52,7 @@ function MarketOverview() {
           name: idx.name,
           price: quote?.usd || 0,
           change: 0,
-          changePercent: quote?.usd_24h_change || 0
+          changePercent: quote?.usd_24h_change || 0,
         })
       }
 
@@ -79,21 +77,16 @@ function MarketOverview() {
         title="Market Overview"
         icon={TrendingUp}
         action={
-          <button
-            className="icon-btn"
-            onClick={fetchMarketData}
-            disabled={loading}
-            title="Refresh"
-          >
+          <button className="icon-btn" onClick={fetchMarketData} disabled={loading} title="Refresh">
             <RefreshCcw size={14} className={loading ? 'spinning' : ''} />
           </button>
         }
       />
       <Card.Body>
         <div className="market-overview-grid">
-          {indices.map((index) => {
+          {indices.map(index => {
             const isPositive = index.changePercent >= 0
-            const changeClass = getPriceChangeClass(index.change)
+            const _changeClass = getPriceChangeClass(index.change)
 
             return (
               <div key={index.symbol} className="market-item">
@@ -104,8 +97,7 @@ function MarketOverview() {
                 <div className="market-item-price">
                   {index.symbol === 'BTC'
                     ? formatCurrency(index.price, { maximumFractionDigits: 0 })
-                    : formatCurrency(index.price, { maximumFractionDigits: 2 })
-                  }
+                    : formatCurrency(index.price, { maximumFractionDigits: 2 })}
                 </div>
                 <div className="market-item-change">
                   <span className={`price-change ${isPositive ? 'up' : 'down'}`}>

@@ -3,7 +3,7 @@
  * Statistical analysis of strategy robustness through trade sequence randomization
  */
 
-import { maxDrawdown, dailyReturns, sharpeRatio, sortinoRatio } from './metrics'
+import { maxDrawdown } from './metrics'
 
 /**
  * Shuffle array using Fisher-Yates algorithm
@@ -51,17 +51,15 @@ function simulateEquityCurve(trades, initialCapital) {
  * @returns {Object} Monte Carlo simulation results
  */
 export async function runMonteCarloSimulation(backtestResults, options = {}) {
-  const {
-    simulations = 1000,
-    ruinThreshold = 0.5,
-    onProgress
-  } = options
+  const { simulations = 1000, ruinThreshold = 0.5, onProgress } = options
 
-  const initialCapital = backtestResults.metrics?.initialCapital || backtestResults.initialCapital || 10000
+  const initialCapital =
+    backtestResults.metrics?.initialCapital || backtestResults.initialCapital || 10000
 
   // Extract completed trades (SELL trades with P&L)
-  const completedTrades = (backtestResults.trades || [])
-    .filter(t => t.type === 'SELL' && t.pnl !== undefined)
+  const completedTrades = (backtestResults.trades || []).filter(
+    t => t.type === 'SELL' && t.pnl !== undefined
+  )
 
   if (completedTrades.length < 2) {
     return {
@@ -69,7 +67,7 @@ export async function runMonteCarloSimulation(backtestResults, options = {}) {
       simulations: [],
       statistics: null,
       confidenceIntervals: null,
-      riskOfRuin: 0
+      riskOfRuin: 0,
     }
   }
 
@@ -83,7 +81,7 @@ export async function runMonteCarloSimulation(backtestResults, options = {}) {
         current: i,
         total: simulations,
         progress: (i / simulations) * 100,
-        elapsedMs: Date.now() - startTime
+        elapsedMs: Date.now() - startTime,
       })
     }
 
@@ -107,7 +105,7 @@ export async function runMonteCarloSimulation(backtestResults, options = {}) {
       maxDrawdown: maxDD,
       hitRuin,
       // Store downsampled equity curve for visualization (max 50 points)
-      equityCurve: downsampleCurve(equityCurve, 50)
+      equityCurve: downsampleCurve(equityCurve, 50),
     })
   }
 
@@ -116,7 +114,7 @@ export async function runMonteCarloSimulation(backtestResults, options = {}) {
     current: simulations,
     total: simulations,
     progress: 100,
-    elapsedMs: Date.now() - startTime
+    elapsedMs: Date.now() - startTime,
   })
 
   // Calculate statistics
@@ -135,13 +133,13 @@ export async function runMonteCarloSimulation(backtestResults, options = {}) {
     originalResult: {
       finalValue: backtestResults.metrics?.finalValue,
       totalReturn: backtestResults.metrics?.totalReturn,
-      maxDrawdown: backtestResults.metrics?.maxDrawdown
+      maxDrawdown: backtestResults.metrics?.maxDrawdown,
     },
     percentileOfOriginal: calculatePercentile(
       sortedByFinal.map(r => r.finalValue),
       backtestResults.metrics?.finalValue || initialCapital
     ),
-    elapsedMs: Date.now() - startTime
+    elapsedMs: Date.now() - startTime,
   }
 }
 
@@ -152,7 +150,7 @@ export async function runMonteCarloSimulation(backtestResults, options = {}) {
  * @param {number} initialCapital - Initial capital
  * @returns {Object} Distribution statistics
  */
-function calculateDistributionStats(results, initialCapital) {
+function calculateDistributionStats(results, _initialCapital) {
   const finalValues = results.map(r => r.finalValue).sort((a, b) => a - b)
   const returns = results.map(r => r.totalReturn).sort((a, b) => a - b)
   const drawdowns = results.map(r => r.maxDrawdown).sort((a, b) => a - b)
@@ -169,7 +167,7 @@ function calculateDistributionStats(results, initialCapital) {
       percentile5: finalValues[Math.floor(n * 0.05)],
       percentile25: finalValues[Math.floor(n * 0.25)],
       percentile75: finalValues[Math.floor(n * 0.75)],
-      percentile95: finalValues[Math.floor(n * 0.95)]
+      percentile95: finalValues[Math.floor(n * 0.95)],
     },
     totalReturn: {
       min: returns[0],
@@ -178,7 +176,7 @@ function calculateDistributionStats(results, initialCapital) {
       median: returns[Math.floor(n / 2)],
       std: calculateStdDev(returns),
       percentile5: returns[Math.floor(n * 0.05)],
-      percentile95: returns[Math.floor(n * 0.95)]
+      percentile95: returns[Math.floor(n * 0.95)],
     },
     maxDrawdown: {
       min: drawdowns[0],
@@ -186,8 +184,8 @@ function calculateDistributionStats(results, initialCapital) {
       mean: drawdowns.reduce((a, b) => a + b, 0) / n,
       median: drawdowns[Math.floor(n / 2)],
       percentile5: drawdowns[Math.floor(n * 0.05)],
-      percentile95: drawdowns[Math.floor(n * 0.95)]
-    }
+      percentile95: drawdowns[Math.floor(n * 0.95)],
+    },
   }
 }
 
@@ -198,7 +196,7 @@ function calculateDistributionStats(results, initialCapital) {
  * @param {number} initialCapital - Initial capital
  * @returns {Object} Confidence intervals
  */
-function calculateConfidenceIntervals(results, initialCapital) {
+function calculateConfidenceIntervals(results, _initialCapital) {
   const finalValues = results.map(r => r.finalValue).sort((a, b) => a - b)
   const n = finalValues.length
 
@@ -206,18 +204,18 @@ function calculateConfidenceIntervals(results, initialCapital) {
     90: {
       lower: finalValues[Math.floor(n * 0.05)],
       upper: finalValues[Math.floor(n * 0.95)],
-      description: '90% of outcomes fall within this range'
+      description: '90% of outcomes fall within this range',
     },
     95: {
       lower: finalValues[Math.floor(n * 0.025)],
       upper: finalValues[Math.floor(n * 0.975)],
-      description: '95% of outcomes fall within this range'
+      description: '95% of outcomes fall within this range',
     },
     99: {
       lower: finalValues[Math.floor(n * 0.005)],
       upper: finalValues[Math.floor(n * 0.995)],
-      description: '99% of outcomes fall within this range'
-    }
+      description: '99% of outcomes fall within this range',
+    },
   }
 }
 
@@ -306,16 +304,13 @@ export function generateHistogram(values, bins = 20) {
       binEnd,
       binMid: (binStart + binEnd) / 2,
       count: 0,
-      percentage: 0
+      percentage: 0,
     })
   }
 
   // Count values in each bin
   for (const value of values) {
-    const binIndex = Math.min(
-      Math.floor((value - min) / binWidth),
-      bins - 1
-    )
+    const binIndex = Math.min(Math.floor((value - min) / binWidth), bins - 1)
     histogram[binIndex].count++
   }
 
@@ -340,19 +335,21 @@ export async function runBootstrapSimulation(backtestResults, options = {}) {
   const {
     simulations = 1000,
     sampleSize = null, // If null, use original trade count
-    onProgress
+    onProgress,
   } = options
 
-  const initialCapital = backtestResults.metrics?.initialCapital || backtestResults.initialCapital || 10000
+  const initialCapital =
+    backtestResults.metrics?.initialCapital || backtestResults.initialCapital || 10000
 
-  const completedTrades = (backtestResults.trades || [])
-    .filter(t => t.type === 'SELL' && t.pnl !== undefined)
+  const completedTrades = (backtestResults.trades || []).filter(
+    t => t.type === 'SELL' && t.pnl !== undefined
+  )
 
   if (completedTrades.length < 2) {
     return {
       error: 'Insufficient trades for bootstrap simulation',
       simulations: [],
-      statistics: null
+      statistics: null,
     }
   }
 
@@ -364,7 +361,7 @@ export async function runBootstrapSimulation(backtestResults, options = {}) {
       onProgress?.({
         current: i,
         total: simulations,
-        progress: (i / simulations) * 100
+        progress: (i / simulations) * 100,
       })
     }
 
@@ -383,7 +380,7 @@ export async function runBootstrapSimulation(backtestResults, options = {}) {
     results.push({
       finalValue,
       totalReturn: ((finalValue - initialCapital) / initialCapital) * 100,
-      maxDrawdown: maxDD
+      maxDrawdown: maxDD,
     })
   }
 
@@ -395,7 +392,7 @@ export async function runBootstrapSimulation(backtestResults, options = {}) {
     statistics,
     confidenceIntervals,
     sampleSize: tradeSampleSize,
-    originalTradeCount: completedTrades.length
+    originalTradeCount: completedTrades.length,
   }
 }
 
@@ -410,7 +407,7 @@ export async function analyzePositionSizing(backtestResults, options = {}) {
   const {
     positionSizes = [0.5, 0.75, 1, 1.25, 1.5, 2], // Multipliers of original
     simulations = 500,
-    onProgress
+    onProgress,
   } = options
 
   const results = []
@@ -421,7 +418,7 @@ export async function analyzePositionSizing(backtestResults, options = {}) {
     onProgress?.({
       current: i + 1,
       total: positionSizes.length,
-      currentMultiplier: multiplier
+      currentMultiplier: multiplier,
     })
 
     // Scale trade P&Ls by multiplier
@@ -429,13 +426,13 @@ export async function analyzePositionSizing(backtestResults, options = {}) {
       ...backtestResults,
       trades: backtestResults.trades.map(t => ({
         ...t,
-        pnl: t.pnl !== undefined ? t.pnl * multiplier : undefined
-      }))
+        pnl: t.pnl !== undefined ? t.pnl * multiplier : undefined,
+      })),
     }
 
     const mcResults = await runMonteCarloSimulation(scaledResults, {
       simulations,
-      onProgress: null // Suppress inner progress
+      onProgress: null, // Suppress inner progress
     })
 
     results.push({
@@ -443,7 +440,7 @@ export async function analyzePositionSizing(backtestResults, options = {}) {
       statistics: mcResults.statistics,
       riskOfRuin: mcResults.riskOfRuin,
       medianReturn: mcResults.statistics?.totalReturn?.median || 0,
-      worstCase: mcResults.statistics?.totalReturn?.percentile5 || 0
+      worstCase: mcResults.statistics?.totalReturn?.percentile5 || 0,
     })
   }
 
@@ -461,6 +458,6 @@ export async function analyzePositionSizing(backtestResults, options = {}) {
     optimal,
     recommendation: optimal
       ? `Consider ${optimal.multiplier}x position sizing for optimal risk-adjusted returns`
-      : 'Current position sizing appears appropriate'
+      : 'Current position sizing appears appropriate',
   }
 }

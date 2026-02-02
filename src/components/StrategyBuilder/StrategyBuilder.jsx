@@ -1,5 +1,17 @@
 import React, { useState, useEffect, useCallback } from 'react'
-import { Plus, Trash2, Save, Download, Upload, Play, AlertCircle, CheckCircle, Code, Sliders, X } from 'lucide-react'
+import {
+  Plus,
+  Trash2,
+  Save,
+  Download,
+  Upload,
+  Play,
+  AlertCircle,
+  CheckCircle,
+  Code,
+  Sliders,
+  X,
+} from 'lucide-react'
 import ConditionBlock from './ConditionBlock'
 import LogicConnector from './LogicConnector'
 import CodeEditor, { STRATEGY_TEMPLATES } from './CodeEditor'
@@ -11,10 +23,10 @@ import {
   loadCustomStrategies,
   deleteCustomStrategy,
   serializeStrategy,
-  CONDITION_TYPES
+  CONDITION_TYPES,
 } from '../../services/backtest/strategyCompiler'
 import { prepareCodeStrategy } from '../../services/backtest/codeStrategyRunner'
-import { POSITION_SIZING_METHODS, POSITION_SIZING_CONFIG } from '../../services/backtest/positionSizing'
+import { POSITION_SIZING_CONFIG } from '../../services/backtest/positionSizing'
 
 /**
  * Visual Strategy Builder Component
@@ -32,7 +44,6 @@ export default function StrategyBuilder({ onStrategySelect, onClose }) {
 
   // Code editor state
   const [codeStrategy, setCodeStrategy] = useState(STRATEGY_TEMPLATES.blank.code)
-  const [codeValidation, setCodeValidation] = useState({ valid: true })
 
   // Load saved strategies on mount
   useEffect(() => {
@@ -41,7 +52,7 @@ export default function StrategyBuilder({ onStrategySelect, onClose }) {
 
   // Handle Escape key to close modal
   useEffect(() => {
-    const handleEscape = (e) => {
+    const handleEscape = e => {
       if (e.key === 'Escape') {
         onClose?.()
       }
@@ -56,7 +67,7 @@ export default function StrategyBuilder({ onStrategySelect, onClose }) {
     setValidation(result)
   }, [strategy])
 
-  const updateStrategy = (updates) => {
+  const updateStrategy = updates => {
     setStrategy(prev => ({ ...prev, ...updates }))
     setSaveStatus(null)
   }
@@ -65,13 +76,13 @@ export default function StrategyBuilder({ onStrategySelect, onClose }) {
     const newCondition = {
       id: `cond_${Date.now()}`,
       type: CONDITION_TYPES.INDICATOR_VALUE_LT,
-      params: { indicator: 'rsi14', value: 30 }
+      params: { indicator: 'rsi14', value: 30 },
     }
     updateStrategy({
       entryRules: {
         ...strategy.entryRules,
-        conditions: [...strategy.entryRules.conditions, newCondition]
-      }
+        conditions: [...strategy.entryRules.conditions, newCondition],
+      },
     })
   }
 
@@ -79,13 +90,13 @@ export default function StrategyBuilder({ onStrategySelect, onClose }) {
     const newCondition = {
       id: `cond_${Date.now()}`,
       type: CONDITION_TYPES.INDICATOR_VALUE_GT,
-      params: { indicator: 'rsi14', value: 70 }
+      params: { indicator: 'rsi14', value: 70 },
     }
     updateStrategy({
       exitRules: {
         ...strategy.exitRules,
-        conditions: [...strategy.exitRules.conditions, newCondition]
-      }
+        conditions: [...strategy.exitRules.conditions, newCondition],
+      },
     })
   }
 
@@ -93,7 +104,7 @@ export default function StrategyBuilder({ onStrategySelect, onClose }) {
     const conditions = [...strategy.entryRules.conditions]
     conditions[index] = updatedCondition
     updateStrategy({
-      entryRules: { ...strategy.entryRules, conditions }
+      entryRules: { ...strategy.entryRules, conditions },
     })
   }
 
@@ -101,33 +112,33 @@ export default function StrategyBuilder({ onStrategySelect, onClose }) {
     const conditions = [...strategy.exitRules.conditions]
     conditions[index] = updatedCondition
     updateStrategy({
-      exitRules: { ...strategy.exitRules, conditions }
+      exitRules: { ...strategy.exitRules, conditions },
     })
   }
 
-  const removeEntryCondition = (index) => {
+  const removeEntryCondition = index => {
     const conditions = strategy.entryRules.conditions.filter((_, i) => i !== index)
     updateStrategy({
-      entryRules: { ...strategy.entryRules, conditions }
+      entryRules: { ...strategy.entryRules, conditions },
     })
   }
 
-  const removeExitCondition = (index) => {
+  const removeExitCondition = index => {
     const conditions = strategy.exitRules.conditions.filter((_, i) => i !== index)
     updateStrategy({
-      exitRules: { ...strategy.exitRules, conditions }
+      exitRules: { ...strategy.exitRules, conditions },
     })
   }
 
-  const setEntryLogic = (logic) => {
+  const setEntryLogic = logic => {
     updateStrategy({
-      entryRules: { ...strategy.entryRules, logic }
+      entryRules: { ...strategy.entryRules, logic },
     })
   }
 
-  const setExitLogic = (logic) => {
+  const setExitLogic = logic => {
     updateStrategy({
-      exitRules: { ...strategy.exitRules, logic }
+      exitRules: { ...strategy.exitRules, logic },
     })
   }
 
@@ -144,12 +155,12 @@ export default function StrategyBuilder({ onStrategySelect, onClose }) {
     }
   }
 
-  const handleLoad = (savedStrategy) => {
+  const handleLoad = savedStrategy => {
     setStrategy(savedStrategy)
     setSaveStatus(null)
   }
 
-  const handleDelete = (strategyId) => {
+  const handleDelete = strategyId => {
     if (window.confirm('Are you sure you want to delete this strategy?')) {
       deleteCustomStrategy(strategyId)
       setSavedStrategies(loadCustomStrategies())
@@ -170,12 +181,12 @@ export default function StrategyBuilder({ onStrategySelect, onClose }) {
     URL.revokeObjectURL(url)
   }
 
-  const handleImport = (event) => {
+  const handleImport = event => {
     const file = event.target.files[0]
     if (!file) return
 
     const reader = new FileReader()
-    reader.onload = (e) => {
+    reader.onload = e => {
       try {
         const imported = JSON.parse(e.target.result)
         imported.id = `custom_${Date.now()}` // Generate new ID
@@ -186,7 +197,7 @@ export default function StrategyBuilder({ onStrategySelect, onClose }) {
         } else {
           setSaveStatus({ type: 'error', message: result.errors[0] })
         }
-      } catch (error) {
+      } catch {
         setSaveStatus({ type: 'error', message: 'Invalid strategy file' })
       }
     }
@@ -207,18 +218,19 @@ export default function StrategyBuilder({ onStrategySelect, onClose }) {
   }
 
   // Code Editor Handlers
-  const handleCodeChange = useCallback((code) => {
+  const handleCodeChange = useCallback(code => {
     setCodeStrategy(code)
-    setCodeValidation({ valid: true }) // Reset validation on change
   }, [])
 
-  const handleCodeValidate = useCallback((valid, compiledStrategy, error) => {
-    setCodeValidation({ valid, error })
+  const handleCodeValidate = useCallback((_valid, _compiledStrategy, _error) => {
+    // Code validation callback - could be used for UI feedback
   }, [])
 
   const handleCodeSave = useCallback((compiledStrategy, code) => {
     // Save code strategy to localStorage
-    const savedCodeStrategies = JSON.parse(localStorage.getItem('northstar_code_strategies') || '[]')
+    const savedCodeStrategies = JSON.parse(
+      localStorage.getItem('northstar_code_strategies') || '[]'
+    )
     const existingIndex = savedCodeStrategies.findIndex(s => s.name === compiledStrategy.name)
 
     const strategyToSave = {
@@ -227,7 +239,7 @@ export default function StrategyBuilder({ onStrategySelect, onClose }) {
       description: compiledStrategy.description,
       type: 'code',
       code: code,
-      savedAt: new Date().toISOString()
+      savedAt: new Date().toISOString(),
     }
 
     if (existingIndex >= 0) {
@@ -241,17 +253,20 @@ export default function StrategyBuilder({ onStrategySelect, onClose }) {
     setTimeout(() => setSaveStatus(null), 3000)
   }, [])
 
-  const handleCodeRun = useCallback((compiledStrategy, code) => {
-    const result = prepareCodeStrategy(code)
+  const handleCodeRun = useCallback(
+    (compiledStrategy, code) => {
+      const result = prepareCodeStrategy(code)
 
-    if (!result.success) {
-      setSaveStatus({ type: 'error', message: result.error })
-      return
-    }
+      if (!result.success) {
+        setSaveStatus({ type: 'error', message: result.error })
+        return
+      }
 
-    onStrategySelect?.(result.strategy)
-    onClose?.()
-  }, [onStrategySelect, onClose])
+      onStrategySelect?.(result.strategy)
+      onClose?.()
+    },
+    [onStrategySelect, onClose]
+  )
 
   return (
     <div className="strategy-builder">
@@ -344,182 +359,182 @@ export default function StrategyBuilder({ onStrategySelect, onClose }) {
 
       {/* Visual Builder Mode */}
       {mode === 'visual' && (
-      <div className="strategy-builder-content">
-        {/* Saved Strategies Sidebar */}
-        <div className="saved-strategies">
-          <h4>Saved Strategies</h4>
-          {savedStrategies.length === 0 ? (
-            <p className="text-muted">No saved strategies</p>
-          ) : (
-            <ul className="saved-strategies-list">
-              {savedStrategies.map(s => (
-                <li key={s.id} className="saved-strategy-item">
-                  <button
-                    className="saved-strategy-name"
-                    onClick={() => handleLoad(s)}
-                  >
-                    {s.name}
-                  </button>
-                  <button
-                    className="btn-icon"
-                    onClick={() => handleDelete(s.id)}
-                    title="Delete"
-                  >
-                    <Trash2 size={12} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        {/* Strategy Editor */}
-        <div className="strategy-editor">
-          {/* Strategy Name & Description */}
-          <div className="strategy-meta">
-            <div className="form-group">
-              <label>Strategy Name</label>
-              <input
-                type="text"
-                value={strategy.name}
-                onChange={(e) => updateStrategy({ name: e.target.value })}
-                placeholder="My Custom Strategy"
-              />
-            </div>
-            <div className="form-group">
-              <label>Description</label>
-              <input
-                type="text"
-                value={strategy.description}
-                onChange={(e) => updateStrategy({ description: e.target.value })}
-                placeholder="Brief description of your strategy"
-              />
-            </div>
+        <div className="strategy-builder-content">
+          {/* Saved Strategies Sidebar */}
+          <div className="saved-strategies">
+            <h4>Saved Strategies</h4>
+            {savedStrategies.length === 0 ? (
+              <p className="text-muted">No saved strategies</p>
+            ) : (
+              <ul className="saved-strategies-list">
+                {savedStrategies.map(s => (
+                  <li key={s.id} className="saved-strategy-item">
+                    <button className="saved-strategy-name" onClick={() => handleLoad(s)}>
+                      {s.name}
+                    </button>
+                    <button className="btn-icon" onClick={() => handleDelete(s.id)} title="Delete">
+                      <Trash2 size={12} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
-          {/* Entry Conditions */}
-          <div className="rules-section">
-            <div className="rules-header">
-              <h3>Entry Conditions</h3>
-              <span className="text-muted">When to BUY</span>
-            </div>
-
-            <div className="conditions-list">
-              {strategy.entryRules.conditions.map((condition, index) => (
-                <React.Fragment key={condition.id || index}>
-                  <ConditionBlock
-                    condition={condition}
-                    onChange={(updated) => updateEntryCondition(index, updated)}
-                    onRemove={() => removeEntryCondition(index)}
-                  />
-                  {index < strategy.entryRules.conditions.length - 1 && (
-                    <LogicConnector
-                      logic={strategy.entryRules.logic}
-                      onChange={setEntryLogic}
-                    />
-                  )}
-                </React.Fragment>
-              ))}
-
-              <button className="add-condition-btn" onClick={addEntryCondition}>
-                <Plus size={14} />
-                Add Entry Condition
-              </button>
-            </div>
-          </div>
-
-          {/* Exit Conditions */}
-          <div className="rules-section">
-            <div className="rules-header">
-              <h3>Exit Conditions</h3>
-              <span className="text-muted">When to SELL</span>
-            </div>
-
-            <div className="conditions-list">
-              {strategy.exitRules.conditions.map((condition, index) => (
-                <React.Fragment key={condition.id || index}>
-                  <ConditionBlock
-                    condition={condition}
-                    onChange={(updated) => updateExitCondition(index, updated)}
-                    onRemove={() => removeExitCondition(index)}
-                  />
-                  {index < strategy.exitRules.conditions.length - 1 && (
-                    <LogicConnector
-                      logic={strategy.exitRules.logic}
-                      onChange={setExitLogic}
-                    />
-                  )}
-                </React.Fragment>
-              ))}
-
-              <button className="add-condition-btn" onClick={addExitCondition}>
-                <Plus size={14} />
-                Add Exit Condition
-              </button>
-            </div>
-          </div>
-
-          {/* Position Sizing */}
-          <div className="rules-section">
-            <div className="rules-header">
-              <h3>Position Sizing</h3>
-              <span className="text-muted">How much to invest</span>
-            </div>
-
-            <div className="position-sizing-config">
+          {/* Strategy Editor */}
+          <div className="strategy-editor">
+            {/* Strategy Name & Description */}
+            <div className="strategy-meta">
               <div className="form-group">
-                <label>Method</label>
-                <select
-                  value={strategy.positionSizing?.type || 'fixed_percent'}
-                  onChange={(e) => updateStrategy({
-                    positionSizing: {
-                      type: e.target.value,
-                      params: { percentage: 95 }
-                    }
-                  })}
-                >
-                  {Object.entries(POSITION_SIZING_CONFIG).map(([key, config]) => (
-                    <option key={key} value={key}>{config.name}</option>
-                  ))}
-                </select>
+                <label htmlFor="strategy-name">Strategy Name</label>
+                <input
+                  id="strategy-name"
+                  type="text"
+                  value={strategy.name}
+                  onChange={e => updateStrategy({ name: e.target.value })}
+                  placeholder="My Custom Strategy"
+                />
+              </div>
+              <div className="form-group">
+                <label htmlFor="strategy-description">Description</label>
+                <input
+                  id="strategy-description"
+                  type="text"
+                  value={strategy.description}
+                  onChange={e => updateStrategy({ description: e.target.value })}
+                  placeholder="Brief description of your strategy"
+                />
+              </div>
+            </div>
+
+            {/* Entry Conditions */}
+            <div className="rules-section">
+              <div className="rules-header">
+                <h3>Entry Conditions</h3>
+                <span className="text-muted">When to BUY</span>
               </div>
 
-              {strategy.positionSizing?.type === 'fixed_percent' && (
+              <div className="conditions-list">
+                {strategy.entryRules.conditions.map((condition, index) => (
+                  <React.Fragment key={condition.id || index}>
+                    <ConditionBlock
+                      condition={condition}
+                      onChange={updated => updateEntryCondition(index, updated)}
+                      onRemove={() => removeEntryCondition(index)}
+                    />
+                    {index < strategy.entryRules.conditions.length - 1 && (
+                      <LogicConnector logic={strategy.entryRules.logic} onChange={setEntryLogic} />
+                    )}
+                  </React.Fragment>
+                ))}
+
+                <button className="add-condition-btn" onClick={addEntryCondition}>
+                  <Plus size={14} />
+                  Add Entry Condition
+                </button>
+              </div>
+            </div>
+
+            {/* Exit Conditions */}
+            <div className="rules-section">
+              <div className="rules-header">
+                <h3>Exit Conditions</h3>
+                <span className="text-muted">When to SELL</span>
+              </div>
+
+              <div className="conditions-list">
+                {strategy.exitRules.conditions.map((condition, index) => (
+                  <React.Fragment key={condition.id || index}>
+                    <ConditionBlock
+                      condition={condition}
+                      onChange={updated => updateExitCondition(index, updated)}
+                      onRemove={() => removeExitCondition(index)}
+                    />
+                    {index < strategy.exitRules.conditions.length - 1 && (
+                      <LogicConnector logic={strategy.exitRules.logic} onChange={setExitLogic} />
+                    )}
+                  </React.Fragment>
+                ))}
+
+                <button className="add-condition-btn" onClick={addExitCondition}>
+                  <Plus size={14} />
+                  Add Exit Condition
+                </button>
+              </div>
+            </div>
+
+            {/* Position Sizing */}
+            <div className="rules-section">
+              <div className="rules-header">
+                <h3>Position Sizing</h3>
+                <span className="text-muted">How much to invest</span>
+              </div>
+
+              <div className="position-sizing-config">
                 <div className="form-group">
-                  <label>Portfolio %</label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="100"
-                    value={strategy.positionSizing?.params?.percentage || 95}
-                    onChange={(e) => updateStrategy({
-                      positionSizing: {
-                        ...strategy.positionSizing,
-                        params: { ...strategy.positionSizing.params, percentage: Number(e.target.value) }
-                      }
-                    })}
-                  />
+                  <label htmlFor="position-sizing-method">Method</label>
+                  <select
+                    id="position-sizing-method"
+                    value={strategy.positionSizing?.type || 'fixed_percent'}
+                    onChange={e =>
+                      updateStrategy({
+                        positionSizing: {
+                          type: e.target.value,
+                          params: { percentage: 95 },
+                        },
+                      })
+                    }
+                  >
+                    {Object.entries(POSITION_SIZING_CONFIG).map(([key, config]) => (
+                      <option key={key} value={key}>
+                        {config.name}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-              )}
-            </div>
-          </div>
 
-          {/* Validation Errors */}
-          {!validation.valid && (
-            <div className="validation-errors">
-              <AlertCircle size={14} />
-              <div>
-                <strong>Please fix the following:</strong>
-                <ul>
-                  {validation.errors.map((error, i) => (
-                    <li key={i}>{error}</li>
-                  ))}
-                </ul>
+                {strategy.positionSizing?.type === 'fixed_percent' && (
+                  <div className="form-group">
+                    <label htmlFor="portfolio-percentage">Portfolio %</label>
+                    <input
+                      id="portfolio-percentage"
+                      type="number"
+                      min="1"
+                      max="100"
+                      value={strategy.positionSizing?.params?.percentage || 95}
+                      onChange={e =>
+                        updateStrategy({
+                          positionSizing: {
+                            ...strategy.positionSizing,
+                            params: {
+                              ...strategy.positionSizing.params,
+                              percentage: Number(e.target.value),
+                            },
+                          },
+                        })
+                      }
+                    />
+                  </div>
+                )}
               </div>
             </div>
-          )}
+
+            {/* Validation Errors */}
+            {!validation.valid && (
+              <div className="validation-errors">
+                <AlertCircle size={14} />
+                <div>
+                  <strong>Please fix the following:</strong>
+                  <ul>
+                    {validation.errors.map((error, i) => (
+                      <li key={i}>{error}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
-      </div>
       )}
     </div>
   )

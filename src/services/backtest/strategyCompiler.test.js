@@ -4,7 +4,7 @@
  * Target: >85% coverage
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi as _vi, beforeEach, afterEach } from 'vitest'
 import {
   CONDITION_TYPES,
   INDICATORS,
@@ -19,7 +19,7 @@ import {
   createSampleMACrossoverStrategy,
   saveCustomStrategy,
   loadCustomStrategies,
-  deleteCustomStrategy
+  deleteCustomStrategy,
 } from './strategyCompiler'
 
 // ============================================================================
@@ -36,23 +36,23 @@ const validStrategy = {
     conditions: [
       {
         type: CONDITION_TYPES.INDICATOR_VALUE_LT,
-        params: { indicator: 'rsi14', value: 30 }
-      }
-    ]
+        params: { indicator: 'rsi14', value: 30 },
+      },
+    ],
   },
   exitRules: {
     logic: 'OR',
     conditions: [
       {
         type: CONDITION_TYPES.INDICATOR_VALUE_GT,
-        params: { indicator: 'rsi14', value: 70 }
-      }
-    ]
+        params: { indicator: 'rsi14', value: 70 },
+      },
+    ],
   },
   positionSizing: {
     type: 'fixed_percent',
-    params: { percentage: 90 }
-  }
+    params: { percentage: 90 },
+  },
 }
 
 // Sample OHLCV bar
@@ -62,7 +62,7 @@ const sampleBar = {
   high: 105,
   low: 98,
   close: 103,
-  volume: 1000000
+  volume: 1000000,
 }
 
 // Sample indicators
@@ -86,7 +86,7 @@ const sampleIndicators = {
   cci20: 100,
   williamsR14: -50,
   obv: 1000000,
-  vwap: 102
+  vwap: 102,
 }
 
 // ============================================================================
@@ -173,7 +173,7 @@ describe('INDICATORS', () => {
       adx14_weekly: 30,
       rsi14_monthly: 60,
       sma12_monthly: 110,
-      monthlyTrend: 1
+      monthlyTrend: 1,
     }
     expect(INDICATORS.RSI_14_WEEKLY.getValue(sampleBar, mtfIndicators)).toBe(55)
     expect(INDICATORS.SMA_20_WEEKLY.getValue(sampleBar, mtfIndicators)).toBe(105)
@@ -198,21 +198,13 @@ describe('CONDITION_CONFIGS', () => {
   describe('PRICE_ABOVE', () => {
     it('returns true when price is above indicator', () => {
       const config = CONDITION_CONFIGS[CONDITION_TYPES.PRICE_ABOVE]
-      const result = config.evaluate(
-        { close: 110 },
-        { sma20: 100 },
-        { indicator: 'sma20' }
-      )
+      const result = config.evaluate({ close: 110 }, { sma20: 100 }, { indicator: 'sma20' })
       expect(result).toBe(true)
     })
 
     it('returns false when price is below indicator', () => {
       const config = CONDITION_CONFIGS[CONDITION_TYPES.PRICE_ABOVE]
-      const result = config.evaluate(
-        { close: 90 },
-        { sma20: 100 },
-        { indicator: 'sma20' }
-      )
+      const result = config.evaluate({ close: 90 }, { sma20: 100 }, { indicator: 'sma20' })
       expect(result).toBe(false)
     })
   })
@@ -220,21 +212,13 @@ describe('CONDITION_CONFIGS', () => {
   describe('PRICE_BELOW', () => {
     it('returns true when price is below indicator', () => {
       const config = CONDITION_CONFIGS[CONDITION_TYPES.PRICE_BELOW]
-      const result = config.evaluate(
-        { close: 90 },
-        { sma20: 100 },
-        { indicator: 'sma20' }
-      )
+      const result = config.evaluate({ close: 90 }, { sma20: 100 }, { indicator: 'sma20' })
       expect(result).toBe(true)
     })
 
     it('returns false when price is above indicator', () => {
       const config = CONDITION_CONFIGS[CONDITION_TYPES.PRICE_BELOW]
-      const result = config.evaluate(
-        { close: 110 },
-        { sma20: 100 },
-        { indicator: 'sma20' }
-      )
+      const result = config.evaluate({ close: 110 }, { sma20: 100 }, { indicator: 'sma20' })
       expect(result).toBe(false)
     })
   })
@@ -276,21 +260,13 @@ describe('CONDITION_CONFIGS', () => {
   describe('INDICATOR_VALUE_GT', () => {
     it('returns true when indicator is greater than threshold', () => {
       const config = CONDITION_CONFIGS[CONDITION_TYPES.INDICATOR_VALUE_GT]
-      const result = config.evaluate(
-        sampleBar,
-        { rsi14: 75 },
-        { indicator: 'rsi14', value: 70 }
-      )
+      const result = config.evaluate(sampleBar, { rsi14: 75 }, { indicator: 'rsi14', value: 70 })
       expect(result).toBe(true)
     })
 
     it('returns false when indicator is less than threshold', () => {
       const config = CONDITION_CONFIGS[CONDITION_TYPES.INDICATOR_VALUE_GT]
-      const result = config.evaluate(
-        sampleBar,
-        { rsi14: 65 },
-        { indicator: 'rsi14', value: 70 }
-      )
+      const result = config.evaluate(sampleBar, { rsi14: 65 }, { indicator: 'rsi14', value: 70 })
       expect(result).toBe(false)
     })
   })
@@ -298,11 +274,7 @@ describe('CONDITION_CONFIGS', () => {
   describe('INDICATOR_VALUE_LT', () => {
     it('returns true when indicator is less than threshold', () => {
       const config = CONDITION_CONFIGS[CONDITION_TYPES.INDICATOR_VALUE_LT]
-      const result = config.evaluate(
-        sampleBar,
-        { rsi14: 25 },
-        { indicator: 'rsi14', value: 30 }
-      )
+      const result = config.evaluate(sampleBar, { rsi14: 25 }, { indicator: 'rsi14', value: 30 })
       expect(result).toBe(true)
     })
   })
@@ -420,7 +392,7 @@ describe('validateStrategyDefinition', () => {
   it('requires at least one entry condition', () => {
     const invalidStrategy = {
       ...validStrategy,
-      entryRules: { conditions: [] }
+      entryRules: { conditions: [] },
     }
     const result = validateStrategyDefinition(invalidStrategy)
     expect(result.valid).toBe(false)
@@ -430,7 +402,7 @@ describe('validateStrategyDefinition', () => {
   it('requires at least one exit condition', () => {
     const invalidStrategy = {
       ...validStrategy,
-      exitRules: { conditions: [] }
+      exitRules: { conditions: [] },
     }
     const result = validateStrategyDefinition(invalidStrategy)
     expect(result.valid).toBe(false)
@@ -440,7 +412,7 @@ describe('validateStrategyDefinition', () => {
   it('validates missing entry rules', () => {
     const invalidStrategy = {
       ...validStrategy,
-      entryRules: undefined
+      entryRules: undefined,
     }
     const result = validateStrategyDefinition(invalidStrategy)
     expect(result.valid).toBe(false)
@@ -449,7 +421,7 @@ describe('validateStrategyDefinition', () => {
   it('validates missing exit rules', () => {
     const invalidStrategy = {
       ...validStrategy,
-      exitRules: undefined
+      exitRules: undefined,
     }
     const result = validateStrategyDefinition(invalidStrategy)
     expect(result.valid).toBe(false)
@@ -459,8 +431,8 @@ describe('validateStrategyDefinition', () => {
     const invalidStrategy = {
       ...validStrategy,
       entryRules: {
-        conditions: [{ params: {} }]
-      }
+        conditions: [{ params: {} }],
+      },
     }
     const result = validateStrategyDefinition(invalidStrategy)
     expect(result.valid).toBe(false)
@@ -471,8 +443,8 @@ describe('validateStrategyDefinition', () => {
     const invalidStrategy = {
       ...validStrategy,
       entryRules: {
-        conditions: [{ type: 'unknown_type', params: {} }]
-      }
+        conditions: [{ type: 'unknown_type', params: {} }],
+      },
     }
     const result = validateStrategyDefinition(invalidStrategy)
     expect(result.valid).toBe(false)
@@ -483,8 +455,8 @@ describe('validateStrategyDefinition', () => {
     const invalidStrategy = {
       ...validStrategy,
       entryRules: {
-        conditions: [{ type: CONDITION_TYPES.INDICATOR_VALUE_LT, params: {} }]
-      }
+        conditions: [{ type: CONDITION_TYPES.INDICATOR_VALUE_LT, params: {} }],
+      },
     }
     const result = validateStrategyDefinition(invalidStrategy)
     expect(result.valid).toBe(false)
@@ -498,10 +470,10 @@ describe('validateStrategyDefinition', () => {
         conditions: [
           {
             type: CONDITION_TYPES.INDICATOR_VALUE_LT,
-            params: { indicator: 'unknown_indicator', value: 30 }
-          }
-        ]
-      }
+            params: { indicator: 'unknown_indicator', value: 30 },
+          },
+        ],
+      },
     }
     const result = validateStrategyDefinition(invalidStrategy)
     expect(result.valid).toBe(false)
@@ -515,10 +487,10 @@ describe('validateStrategyDefinition', () => {
         conditions: [
           {
             type: CONDITION_TYPES.INDICATOR_ABOVE,
-            params: { indicator1: 'unknown', indicator2: 'sma50' }
-          }
-        ]
-      }
+            params: { indicator1: 'unknown', indicator2: 'sma50' },
+          },
+        ],
+      },
     }
     const result = validateStrategyDefinition(invalidStrategy)
     expect(result.valid).toBe(false)
@@ -532,10 +504,10 @@ describe('validateStrategyDefinition', () => {
         conditions: [
           {
             type: CONDITION_TYPES.INDICATOR_ABOVE,
-            params: { indicator1: 'sma50', indicator2: 'unknown' }
-          }
-        ]
-      }
+            params: { indicator1: 'sma50', indicator2: 'unknown' },
+          },
+        ],
+      },
     }
     const result = validateStrategyDefinition(invalidStrategy)
     expect(result.valid).toBe(false)
@@ -587,7 +559,7 @@ describe('compileStrategy', () => {
         index: 0,
         position: null,
         cash: 10000,
-        portfolioValue: 10000
+        portfolioValue: 10000,
       })
       expect(signal.action).toBe('hold')
     })
@@ -603,7 +575,7 @@ describe('compileStrategy', () => {
         index: 1,
         position: null,
         cash: 10000,
-        portfolioValue: 10000
+        portfolioValue: 10000,
       })
       expect(signal.action).toBe('buy')
       expect(signal.quantity).toBeGreaterThan(0)
@@ -620,7 +592,7 @@ describe('compileStrategy', () => {
         index: 1,
         position: { shares: 10, avgPrice: 100 },
         cash: 1000,
-        portfolioValue: 2000
+        portfolioValue: 2000,
       })
       expect(signal.action).toBe('sell')
       expect(signal.quantity).toBe(10)
@@ -637,7 +609,7 @@ describe('compileStrategy', () => {
         index: 1,
         position: null,
         cash: 10000,
-        portfolioValue: 10000
+        portfolioValue: 10000,
       })
       expect(signal.action).toBe('hold')
     })
@@ -645,7 +617,7 @@ describe('compileStrategy', () => {
     it('uses usePositionSizing for non-fixed_percent sizing', () => {
       const strategyWithCustomSizing = {
         ...validStrategy,
-        positionSizing: { type: 'custom', params: {} }
+        positionSizing: { type: 'custom', params: {} },
       }
       const compiled = compileStrategy(strategyWithCustomSizing)
       const oversoldIndicators = { ...sampleIndicators, rsi14: 25 }
@@ -657,7 +629,7 @@ describe('compileStrategy', () => {
         index: 1,
         position: null,
         cash: 10000,
-        portfolioValue: 10000
+        portfolioValue: 10000,
       })
       expect(signal.action).toBe('buy')
       expect(signal.usePositionSizing).toBe(true)
@@ -671,10 +643,10 @@ describe('compileStrategy', () => {
           conditions: [
             {
               type: CONDITION_TYPES.INDICATOR_CROSS_ABOVE,
-              params: { indicator1: 'sma50', indicator2: 'sma200' }
-            }
-          ]
-        }
+              params: { indicator1: 'sma50', indicator2: 'sma200' },
+            },
+          ],
+        },
       }
       const compiled = compileStrategy(crossoverStrategy)
 
@@ -686,7 +658,7 @@ describe('compileStrategy', () => {
         index: 0,
         position: null,
         cash: 10000,
-        portfolioValue: 10000
+        portfolioValue: 10000,
       })
 
       // Second call - should detect crossover
@@ -697,7 +669,7 @@ describe('compileStrategy', () => {
         index: 1,
         position: null,
         cash: 10000,
-        portfolioValue: 10000
+        portfolioValue: 10000,
       })
 
       expect(signal.action).toBe('buy')
@@ -717,7 +689,7 @@ describe('compileStrategy', () => {
         index: 1,
         position: null,
         cash: 100,
-        portfolioValue: 100
+        portfolioValue: 100,
       })
       expect(signal.action).toBe('hold')
     })
@@ -776,9 +748,7 @@ describe('getIndicatorsByCategory', () => {
     const priceIndicators = grouped.price
 
     expect(priceIndicators).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ id: 'close', label: 'Close Price' })
-      ])
+      expect.arrayContaining([expect.objectContaining({ id: 'close', label: 'Close Price' })])
     )
   })
 })
@@ -938,9 +908,9 @@ describe('rule group evaluation', () => {
         logic: 'AND',
         conditions: [
           { type: CONDITION_TYPES.INDICATOR_VALUE_LT, params: { indicator: 'rsi14', value: 35 } },
-          { type: CONDITION_TYPES.PRICE_ABOVE, params: { indicator: 'sma200' } }
-        ]
-      }
+          { type: CONDITION_TYPES.PRICE_ABOVE, params: { indicator: 'sma200' } },
+        ],
+      },
     }
     const compiled = compileStrategy(andStrategy)
 
@@ -955,7 +925,7 @@ describe('rule group evaluation', () => {
       index: 1,
       position: null,
       cash: 10000,
-      portfolioValue: 10000
+      portfolioValue: 10000,
     })
     expect(signal.action).toBe('buy')
 
@@ -968,7 +938,7 @@ describe('rule group evaluation', () => {
       index: 2,
       position: null,
       cash: 10000,
-      portfolioValue: 10000
+      portfolioValue: 10000,
     })
     expect(signalNotMet.action).toBe('hold')
   })
@@ -980,9 +950,9 @@ describe('rule group evaluation', () => {
         logic: 'OR',
         conditions: [
           { type: CONDITION_TYPES.INDICATOR_VALUE_GT, params: { indicator: 'rsi14', value: 70 } },
-          { type: CONDITION_TYPES.PRICE_BELOW, params: { indicator: 'sma50' } }
-        ]
-      }
+          { type: CONDITION_TYPES.PRICE_BELOW, params: { indicator: 'sma50' } },
+        ],
+      },
     }
     const compiled = compileStrategy(orStrategy)
 
@@ -997,7 +967,7 @@ describe('rule group evaluation', () => {
       index: 1,
       position: { shares: 10, avgPrice: 95 },
       cash: 1000,
-      portfolioValue: 2000
+      portfolioValue: 2000,
     })
     expect(signal.action).toBe('sell')
   })
@@ -1016,7 +986,7 @@ describe('rule group evaluation', () => {
       index: 1,
       position: null,
       cash: 10000,
-      portfolioValue: 10000
+      portfolioValue: 10000,
     })
 
     // Should return hold because undefined < 30 is false

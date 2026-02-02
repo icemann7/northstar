@@ -1,20 +1,15 @@
 import { useState, useMemo, useCallback, useEffect } from 'react'
 import {
-  Activity,
   TrendingUp,
   TrendingDown,
   Search,
-  Calendar,
   Calculator,
   BookOpen,
   BarChart2,
-  Settings,
   RefreshCw,
-  Info,
-  Plus,
   Trash2,
   Wifi,
-  WifiOff
+  WifiOff,
 } from 'lucide-react'
 import Card from '../components/common/Card'
 import OptionsChain from '../components/Options/OptionsChain'
@@ -23,11 +18,10 @@ import PnLDiagram from '../components/Options/PnLDiagram'
 import {
   blackScholes,
   calculateGreeks,
-  impliedVolatility,
   analyzePosition,
   daysToExpiration,
   daysToYears,
-  OPTION_STRATEGIES
+  OPTION_STRATEGIES,
 } from '../services/options/optionsPricing'
 import { optionsDataService } from '../services/options/optionsDataService'
 
@@ -65,19 +59,19 @@ export default function OptionsAnalysis() {
     daysToExp: '30',
     riskFreeRate: '5',
     volatility: '30',
-    dividendYield: '0'
+    dividendYield: '0',
   })
 
   // Mock prices for fallback when no API quote available
   const mockPrices = {
-    AAPL: 185.50,
+    AAPL: 185.5,
     MSFT: 420.25,
-    GOOGL: 175.80,
-    TSLA: 245.00,
+    GOOGL: 175.8,
+    TSLA: 245.0,
     AMZN: 185.75,
-    NVDA: 875.50,
+    NVDA: 875.5,
     SPY: 505.25,
-    QQQ: 435.50
+    QQQ: 435.5,
   }
 
   // Load symbol data using options data service
@@ -106,14 +100,15 @@ export default function OptionsAnalysis() {
       setCalcParams(prev => ({
         ...prev,
         spotPrice: price.toFixed(2),
-        strikePrice: Math.round(price / 5) * 5 // Round to nearest $5
+        strikePrice: Math.round(price / 5) * 5, // Round to nearest $5
       }))
-    } catch (error) {
-      console.error('Failed to load symbol:', error)
+    } catch {
+      // Failed to load symbol - using mock data
       setDataSource('mock')
     } finally {
       setLoading(false)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [symbolInput])
 
   // Load options chain when expiration changes
@@ -130,8 +125,8 @@ export default function OptionsAnalysis() {
       setChainData(result.data)
       // Update data source based on actual result
       setDataSource(result.dataSource)
-    } catch (error) {
-      console.error('Failed to load options chain:', error)
+    } catch {
+      // Failed to load options chain
       setChainData([])
       setDataSource('mock')
     } finally {
@@ -147,175 +142,187 @@ export default function OptionsAnalysis() {
   }, [symbol, selectedExpiration, underlyingPrice, loadOptionsChain])
 
   // Handle option selection from chain
-  const handleOptionSelect = useCallback((option) => {
+  const handleOptionSelect = useCallback(option => {
     setPositionLegs(prev => {
-      const exists = prev.find(
-        l => l.type === option.type && l.strike === option.strike
-      )
+      const exists = prev.find(l => l.type === option.type && l.strike === option.strike)
       if (exists) {
         return prev.filter(l => !(l.type === option.type && l.strike === option.strike))
       }
-      return [...prev, {
-        ...option,
-        position: 'long',
-        contracts: 1
-      }]
+      return [
+        ...prev,
+        {
+          ...option,
+          position: 'long',
+          contracts: 1,
+        },
+      ]
     })
   }, [])
 
   // Update leg properties
   const updateLeg = useCallback((index, updates) => {
-    setPositionLegs(prev => prev.map((leg, i) =>
-      i === index ? { ...leg, ...updates } : leg
-    ))
+    setPositionLegs(prev => prev.map((leg, i) => (i === index ? { ...leg, ...updates } : leg)))
   }, [])
 
   // Remove leg
-  const removeLeg = useCallback((index) => {
+  const removeLeg = useCallback(index => {
     setPositionLegs(prev => prev.filter((_, i) => i !== index))
   }, [])
 
   // Add strategy template
-  const addStrategy = useCallback((strategyKey) => {
-    const strategy = OPTION_STRATEGIES[strategyKey]
-    if (!strategy || !underlyingPrice) return
+  const addStrategy = useCallback(
+    strategyKey => {
+      const strategy = OPTION_STRATEGIES[strategyKey]
+      if (!strategy || !underlyingPrice) return
 
-    const atm = Math.round(underlyingPrice / 5) * 5
-    const daysToExp = selectedExpiration
-      ? daysToExpiration(selectedExpiration)
-      : 30
-    const T = daysToYears(daysToExp)
-    const vol = 0.3
+      const atm = Math.round(underlyingPrice / 5) * 5
+      const daysToExp = selectedExpiration ? daysToExpiration(selectedExpiration) : 30
+      const T = daysToYears(daysToExp)
+      const vol = 0.3
 
-    let legs = []
+      let legs = []
 
-    switch (strategyKey) {
-      case 'LONG_CALL':
-        legs = [{
-          type: 'call',
-          position: 'long',
-          strike: atm,
-          premium: blackScholes('call', underlyingPrice, atm, T, 0.05, vol),
-          contracts: 1
-        }]
-        break
+      switch (strategyKey) {
+        case 'LONG_CALL':
+          legs = [
+            {
+              type: 'call',
+              position: 'long',
+              strike: atm,
+              premium: blackScholes('call', underlyingPrice, atm, T, 0.05, vol),
+              contracts: 1,
+            },
+          ]
+          break
 
-      case 'LONG_PUT':
-        legs = [{
-          type: 'put',
-          position: 'long',
-          strike: atm,
-          premium: blackScholes('put', underlyingPrice, atm, T, 0.05, vol),
-          contracts: 1
-        }]
-        break
+        case 'LONG_PUT':
+          legs = [
+            {
+              type: 'put',
+              position: 'long',
+              strike: atm,
+              premium: blackScholes('put', underlyingPrice, atm, T, 0.05, vol),
+              contracts: 1,
+            },
+          ]
+          break
 
-      case 'BULL_CALL_SPREAD':
-        legs = [
-          {
-            type: 'call',
-            position: 'long',
-            strike: atm,
-            premium: blackScholes('call', underlyingPrice, atm, T, 0.05, vol),
-            contracts: 1
-          },
-          {
-            type: 'call',
-            position: 'short',
-            strike: atm + 10,
-            premium: blackScholes('call', underlyingPrice, atm + 10, T, 0.05, vol),
-            contracts: 1
-          }
-        ]
-        break
+        case 'BULL_CALL_SPREAD':
+          legs = [
+            {
+              type: 'call',
+              position: 'long',
+              strike: atm,
+              premium: blackScholes('call', underlyingPrice, atm, T, 0.05, vol),
+              contracts: 1,
+            },
+            {
+              type: 'call',
+              position: 'short',
+              strike: atm + 10,
+              premium: blackScholes('call', underlyingPrice, atm + 10, T, 0.05, vol),
+              contracts: 1,
+            },
+          ]
+          break
 
-      case 'BEAR_PUT_SPREAD':
-        legs = [
-          {
-            type: 'put',
-            position: 'long',
-            strike: atm,
-            premium: blackScholes('put', underlyingPrice, atm, T, 0.05, vol),
-            contracts: 1
-          },
-          {
-            type: 'put',
-            position: 'short',
-            strike: atm - 10,
-            premium: blackScholes('put', underlyingPrice, atm - 10, T, 0.05, vol),
-            contracts: 1
-          }
-        ]
-        break
+        case 'BEAR_PUT_SPREAD':
+          legs = [
+            {
+              type: 'put',
+              position: 'long',
+              strike: atm,
+              premium: blackScholes('put', underlyingPrice, atm, T, 0.05, vol),
+              contracts: 1,
+            },
+            {
+              type: 'put',
+              position: 'short',
+              strike: atm - 10,
+              premium: blackScholes('put', underlyingPrice, atm - 10, T, 0.05, vol),
+              contracts: 1,
+            },
+          ]
+          break
 
-      case 'LONG_STRADDLE':
-        legs = [
-          {
-            type: 'call',
-            position: 'long',
-            strike: atm,
-            premium: blackScholes('call', underlyingPrice, atm, T, 0.05, vol),
-            contracts: 1
-          },
-          {
-            type: 'put',
-            position: 'long',
-            strike: atm,
-            premium: blackScholes('put', underlyingPrice, atm, T, 0.05, vol),
-            contracts: 1
-          }
-        ]
-        break
+        case 'LONG_STRADDLE':
+          legs = [
+            {
+              type: 'call',
+              position: 'long',
+              strike: atm,
+              premium: blackScholes('call', underlyingPrice, atm, T, 0.05, vol),
+              contracts: 1,
+            },
+            {
+              type: 'put',
+              position: 'long',
+              strike: atm,
+              premium: blackScholes('put', underlyingPrice, atm, T, 0.05, vol),
+              contracts: 1,
+            },
+          ]
+          break
 
-      case 'IRON_CONDOR':
-        legs = [
-          {
-            type: 'put',
-            position: 'long',
-            strike: atm - 20,
-            premium: blackScholes('put', underlyingPrice, atm - 20, T, 0.05, vol),
-            contracts: 1
-          },
-          {
-            type: 'put',
-            position: 'short',
-            strike: atm - 10,
-            premium: blackScholes('put', underlyingPrice, atm - 10, T, 0.05, vol),
-            contracts: 1
-          },
-          {
-            type: 'call',
-            position: 'short',
-            strike: atm + 10,
-            premium: blackScholes('call', underlyingPrice, atm + 10, T, 0.05, vol),
-            contracts: 1
-          },
-          {
-            type: 'call',
-            position: 'long',
-            strike: atm + 20,
-            premium: blackScholes('call', underlyingPrice, atm + 20, T, 0.05, vol),
-            contracts: 1
-          }
-        ]
-        break
+        case 'IRON_CONDOR':
+          legs = [
+            {
+              type: 'put',
+              position: 'long',
+              strike: atm - 20,
+              premium: blackScholes('put', underlyingPrice, atm - 20, T, 0.05, vol),
+              contracts: 1,
+            },
+            {
+              type: 'put',
+              position: 'short',
+              strike: atm - 10,
+              premium: blackScholes('put', underlyingPrice, atm - 10, T, 0.05, vol),
+              contracts: 1,
+            },
+            {
+              type: 'call',
+              position: 'short',
+              strike: atm + 10,
+              premium: blackScholes('call', underlyingPrice, atm + 10, T, 0.05, vol),
+              contracts: 1,
+            },
+            {
+              type: 'call',
+              position: 'long',
+              strike: atm + 20,
+              premium: blackScholes('call', underlyingPrice, atm + 20, T, 0.05, vol),
+              contracts: 1,
+            },
+          ]
+          break
 
-      default:
-        return
-    }
+        default:
+          return
+      }
 
-    // Add Greeks to each leg
-    legs = legs.map(leg => ({
-      ...leg,
-      greeks: calculateGreeks(leg.type, underlyingPrice, leg.strike, T, 0.05, vol)
-    }))
+      // Add Greeks to each leg
+      legs = legs.map(leg => ({
+        ...leg,
+        greeks: calculateGreeks(leg.type, underlyingPrice, leg.strike, T, 0.05, vol),
+      }))
 
-    setPositionLegs(legs)
-  }, [underlyingPrice, selectedExpiration])
+      setPositionLegs(legs)
+    },
+    [underlyingPrice, selectedExpiration]
+  )
 
   // Calculator results
   const calcResults = useMemo(() => {
-    const { optionType, spotPrice, strikePrice, daysToExp, riskFreeRate, volatility, dividendYield } = calcParams
+    const {
+      optionType,
+      spotPrice,
+      strikePrice,
+      daysToExp,
+      riskFreeRate,
+      volatility,
+      dividendYield,
+    } = calcParams
 
     const S = parseFloat(spotPrice)
     const K = parseFloat(strikePrice)
@@ -333,13 +340,23 @@ export default function OptionsAnalysis() {
     return {
       price: price.toFixed(2),
       ...greeks,
-      intrinsicValue: optionType === 'call'
-        ? Math.max(0, S - K).toFixed(2)
-        : Math.max(0, K - S).toFixed(2),
-      timeValue: (price - (optionType === 'call' ? Math.max(0, S - K) : Math.max(0, K - S))).toFixed(2),
-      moneyness: optionType === 'call'
-        ? S > K ? 'ITM' : S < K ? 'OTM' : 'ATM'
-        : S < K ? 'ITM' : S > K ? 'OTM' : 'ATM'
+      intrinsicValue:
+        optionType === 'call' ? Math.max(0, S - K).toFixed(2) : Math.max(0, K - S).toFixed(2),
+      timeValue: (
+        price - (optionType === 'call' ? Math.max(0, S - K) : Math.max(0, K - S))
+      ).toFixed(2),
+      moneyness:
+        optionType === 'call'
+          ? S > K
+            ? 'ITM'
+            : S < K
+              ? 'OTM'
+              : 'ATM'
+          : S < K
+            ? 'ITM'
+            : S > K
+              ? 'OTM'
+              : 'ATM',
     }
   }, [calcParams])
 
@@ -372,15 +389,11 @@ export default function OptionsAnalysis() {
               type="text"
               placeholder="Enter symbol (e.g., AAPL, MSFT, SPY)"
               value={symbolInput}
-              onChange={(e) => setSymbolInput(e.target.value.toUpperCase())}
-              onKeyDown={(e) => e.key === 'Enter' && loadSymbolData()}
+              onChange={e => setSymbolInput(e.target.value.toUpperCase())}
+              onKeyDown={e => e.key === 'Enter' && loadSymbolData()}
               className="search-input"
             />
-            <button
-              className="btn btn-primary"
-              onClick={loadSymbolData}
-              disabled={loading}
-            >
+            <button className="btn btn-primary" onClick={loadSymbolData} disabled={loading}>
               {loading ? <RefreshCw size={16} className="spinning" /> : 'Load'}
             </button>
           </div>
@@ -389,7 +402,14 @@ export default function OptionsAnalysis() {
             <div className="underlying-info">
               <span className="symbol-badge">{symbol}</span>
               <span className="price">${underlyingPrice.toFixed(2)}</span>
-              <span className={`data-source-badge ${dataSource}`} title={dataSource === 'live' ? 'Live data from ' + optionsDataService.getProviderName() : 'Simulated data using Black-Scholes'}>
+              <span
+                className={`data-source-badge ${dataSource}`}
+                title={
+                  dataSource === 'live'
+                    ? 'Live data from ' + optionsDataService.getProviderName()
+                    : 'Simulated data using Black-Scholes'
+                }
+              >
                 {dataSource === 'live' ? <Wifi size={12} /> : <WifiOff size={12} />}
                 {dataSource === 'live' ? 'Live' : 'Simulated'}
               </span>
@@ -452,8 +472,14 @@ export default function OptionsAnalysis() {
 
                   <div className="calc-form">
                     <div className="form-row">
-                      <label>Option Type</label>
-                      <div className="toggle-group">
+                      <span id="option-type-label" className="form-label">
+                        Option Type
+                      </span>
+                      <div
+                        className="toggle-group"
+                        role="group"
+                        aria-labelledby="option-type-label"
+                      >
                         <button
                           className={`toggle-btn ${calcParams.optionType === 'call' ? 'active' : ''}`}
                           onClick={() => setCalcParams(p => ({ ...p, optionType: 'call' }))}
@@ -470,63 +496,71 @@ export default function OptionsAnalysis() {
                     </div>
 
                     <div className="form-row">
-                      <label>Spot Price ($)</label>
+                      <label htmlFor="spot-price">Spot Price ($)</label>
                       <input
+                        id="spot-price"
                         type="number"
                         value={calcParams.spotPrice}
-                        onChange={(e) => setCalcParams(p => ({ ...p, spotPrice: e.target.value }))}
+                        onChange={e => setCalcParams(p => ({ ...p, spotPrice: e.target.value }))}
                         placeholder="100.00"
                       />
                     </div>
 
                     <div className="form-row">
-                      <label>Strike Price ($)</label>
+                      <label htmlFor="strike-price">Strike Price ($)</label>
                       <input
+                        id="strike-price"
                         type="number"
                         value={calcParams.strikePrice}
-                        onChange={(e) => setCalcParams(p => ({ ...p, strikePrice: e.target.value }))}
+                        onChange={e => setCalcParams(p => ({ ...p, strikePrice: e.target.value }))}
                         placeholder="100.00"
                       />
                     </div>
 
                     <div className="form-row">
-                      <label>Days to Expiration</label>
+                      <label htmlFor="days-to-exp">Days to Expiration</label>
                       <input
+                        id="days-to-exp"
                         type="number"
                         value={calcParams.daysToExp}
-                        onChange={(e) => setCalcParams(p => ({ ...p, daysToExp: e.target.value }))}
+                        onChange={e => setCalcParams(p => ({ ...p, daysToExp: e.target.value }))}
                         placeholder="30"
                       />
                     </div>
 
                     <div className="form-row">
-                      <label>Risk-Free Rate (%)</label>
+                      <label htmlFor="risk-free-rate">Risk-Free Rate (%)</label>
                       <input
+                        id="risk-free-rate"
                         type="number"
                         value={calcParams.riskFreeRate}
-                        onChange={(e) => setCalcParams(p => ({ ...p, riskFreeRate: e.target.value }))}
+                        onChange={e => setCalcParams(p => ({ ...p, riskFreeRate: e.target.value }))}
                         placeholder="5"
                         step="0.1"
                       />
                     </div>
 
                     <div className="form-row">
-                      <label>Volatility (%)</label>
+                      <label htmlFor="volatility">Volatility (%)</label>
                       <input
+                        id="volatility"
                         type="number"
                         value={calcParams.volatility}
-                        onChange={(e) => setCalcParams(p => ({ ...p, volatility: e.target.value }))}
+                        onChange={e => setCalcParams(p => ({ ...p, volatility: e.target.value }))}
                         placeholder="30"
                         step="1"
                       />
                     </div>
 
                     <div className="form-row">
-                      <label>Dividend Yield (%)</label>
+                      <label htmlFor="dividend-yield">Dividend Yield (%)</label>
                       <input
+                        id="dividend-yield"
                         type="number"
                         value={calcParams.dividendYield}
-                        onChange={(e) => setCalcParams(p => ({ ...p, dividendYield: e.target.value }))}
+                        onChange={e =>
+                          setCalcParams(p => ({ ...p, dividendYield: e.target.value }))
+                        }
                         placeholder="0"
                         step="0.1"
                       />
@@ -615,28 +649,23 @@ export default function OptionsAnalysis() {
                   <div key={i} className="leg-row">
                     <select
                       value={leg.position}
-                      onChange={(e) => updateLeg(i, { position: e.target.value })}
+                      onChange={e => updateLeg(i, { position: e.target.value })}
                       className={`position-select ${leg.position}`}
                     >
                       <option value="long">BUY</option>
                       <option value="short">SELL</option>
                     </select>
-                    <span className={`type-badge ${leg.type}`}>
-                      {leg.type.toUpperCase()}
-                    </span>
+                    <span className={`type-badge ${leg.type}`}>{leg.type.toUpperCase()}</span>
                     <span className="strike">${leg.strike}</span>
                     <span className="premium">${leg.premium.toFixed(2)}</span>
                     <input
                       type="number"
                       value={leg.contracts}
-                      onChange={(e) => updateLeg(i, { contracts: parseInt(e.target.value) || 1 })}
+                      onChange={e => updateLeg(i, { contracts: parseInt(e.target.value) || 1 })}
                       min="1"
                       className="qty-input"
                     />
-                    <button
-                      className="remove-btn"
-                      onClick={() => removeLeg(i)}
-                    >
+                    <button className="remove-btn" onClick={() => removeLeg(i)}>
                       <Trash2 size={14} />
                     </button>
                   </div>
@@ -649,7 +678,9 @@ export default function OptionsAnalysis() {
                   <div className="analysis-metrics">
                     <div className="metric">
                       <span className="label">Net Premium</span>
-                      <span className={`value ${positionAnalysis.netPremium >= 0 ? 'positive' : 'negative'}`}>
+                      <span
+                        className={`value ${positionAnalysis.netPremium >= 0 ? 'positive' : 'negative'}`}
+                      >
                         ${Math.abs(positionAnalysis.netPremium).toFixed(2)}
                         <small>{positionAnalysis.netPremium >= 0 ? ' Credit' : ' Debit'}</small>
                       </span>
@@ -657,13 +688,17 @@ export default function OptionsAnalysis() {
                     <div className="metric">
                       <span className="label">Max Profit</span>
                       <span className="value positive">
-                        {positionAnalysis.maxProfit === 'Unlimited' ? 'Unlimited' : `$${positionAnalysis.maxProfit}`}
+                        {positionAnalysis.maxProfit === 'Unlimited'
+                          ? 'Unlimited'
+                          : `$${positionAnalysis.maxProfit}`}
                       </span>
                     </div>
                     <div className="metric">
                       <span className="label">Max Loss</span>
                       <span className="value negative">
-                        {positionAnalysis.maxLoss === 'Unlimited' ? 'Unlimited' : `$${Math.abs(positionAnalysis.maxLoss)}`}
+                        {positionAnalysis.maxLoss === 'Unlimited'
+                          ? 'Unlimited'
+                          : `$${Math.abs(positionAnalysis.maxLoss)}`}
                       </span>
                     </div>
                     <div className="metric">
@@ -683,18 +718,11 @@ export default function OptionsAnalysis() {
               {/* P&L Diagram */}
               <div className="pnl-section">
                 <h4>P&L at Expiration</h4>
-                <PnLDiagram
-                  legs={positionLegs}
-                  currentPrice={underlyingPrice}
-                  height={300}
-                />
+                <PnLDiagram legs={positionLegs} currentPrice={underlyingPrice} height={300} />
               </div>
 
               {/* Clear Position */}
-              <button
-                className="btn btn-secondary clear-btn"
-                onClick={() => setPositionLegs([])}
-              >
+              <button className="btn btn-secondary clear-btn" onClick={() => setPositionLegs([])}>
                 <Trash2 size={14} />
                 Clear Position
               </button>

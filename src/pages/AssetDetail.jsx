@@ -12,15 +12,13 @@ import {
   RefreshCcw,
   ExternalLink,
   BarChart3,
-  Calendar,
   DollarSign,
   Activity,
   Layers,
-  Clock
 } from 'lucide-react'
 import { createChart } from 'lightweight-charts'
 import Card from '../components/common/Card'
-import { formatCurrency, formatCompact, formatPercent } from '../utils/formatters'
+import { formatCurrency, formatCompact } from '../utils/formatters'
 import { refreshStockPrices, refreshCryptoPrices } from '../services/marketLookup'
 import { fetchHistoricalData } from '../services/historicalData'
 import { marketCatalogCrypto } from '../data/dummyData'
@@ -43,8 +41,8 @@ function loadWatchlist(key) {
 function saveWatchlist(key, data) {
   try {
     localStorage.setItem(key, JSON.stringify(data))
-  } catch (err) {
-    console.warn('Failed to save watchlist:', err)
+  } catch {
+    // Failed to save watchlist - silently ignore
   }
 }
 
@@ -122,7 +120,7 @@ function AssetDetail() {
         changePercent: quote?.changePercent ?? 0,
         volume: quote?.volume ?? null,
         marketCap: quote?.marketCap ?? null,
-        ...(assetType === 'crypto' ? { id: getCryptoId(symbol) } : {})
+        ...(assetType === 'crypto' ? { id: getCryptoId(symbol) } : {}),
       }
       saveWatchlist(key, [...list, newItem])
       setIsInWatchlist(true)
@@ -130,7 +128,7 @@ function AssetDetail() {
   }, [symbol, assetType, isInWatchlist, quote])
 
   // Calculate date range based on period
-  const getDateRange = useCallback((period) => {
+  const getDateRange = useCallback(period => {
     const endDate = new Date()
     const startDate = new Date()
 
@@ -163,7 +161,7 @@ function AssetDetail() {
     return {
       startDate: startDate.toISOString().split('T')[0],
       endDate: endDate.toISOString().split('T')[0],
-      isIntraday: period === '1D'
+      isIntraday: period === '1D',
     }
   }, [])
 
@@ -192,8 +190,8 @@ function AssetDetail() {
           setQuote(quotes[symbol.toUpperCase()])
         }
       }
-    } catch (err) {
-      console.error('Failed to fetch quote:', err)
+    } catch {
+      // Failed to fetch quote - silently ignore
     } finally {
       setIsRefreshing(false)
     }
@@ -209,7 +207,7 @@ function AssetDetail() {
 
       const data = await fetchHistoricalData(symbolToFetch, startDate, endDate, {
         assetType: assetType === 'crypto' ? 'crypto' : 'stock',
-        interval: isIntraday ? '5min' : '1day'
+        interval: isIntraday ? '5min' : '1day',
       })
 
       if (data && data.data && data.data.length > 0) {
@@ -218,7 +216,7 @@ function AssetDetail() {
         setError('No historical data available for this period')
       }
     } catch (err) {
-      console.error('Failed to fetch historical data:', err)
+      // Failed to fetch historical data
       setError(err.message || 'Failed to load chart data')
     } finally {
       setIsLoading(false)
@@ -248,47 +246,47 @@ function AssetDetail() {
       layout: {
         background: { type: 'solid', color: 'transparent' },
         textColor: '#848d97',
-        fontSize: 12
+        fontSize: 12,
       },
       grid: {
         vertLines: { color: 'rgba(255, 255, 255, 0.05)' },
-        horzLines: { color: 'rgba(255, 255, 255, 0.05)' }
+        horzLines: { color: 'rgba(255, 255, 255, 0.05)' },
       },
       crosshair: {
         mode: 1,
         vertLine: {
           color: 'rgba(88, 166, 255, 0.5)',
           width: 1,
-          style: 2
+          style: 2,
         },
         horzLine: {
           color: 'rgba(88, 166, 255, 0.5)',
           width: 1,
-          style: 2
-        }
+          style: 2,
+        },
       },
       rightPriceScale: {
         borderColor: 'rgba(255, 255, 255, 0.1)',
         scaleMargins: {
           top: 0.1,
-          bottom: 0.2
-        }
+          bottom: 0.2,
+        },
       },
       timeScale: {
         borderColor: 'rgba(255, 255, 255, 0.1)',
         timeVisible: true,
-        secondsVisible: false
+        secondsVisible: false,
       },
       handleScale: {
         mouseWheel: true,
-        pinch: true
+        pinch: true,
       },
       handleScroll: {
         mouseMove: true,
         pressedMouseMove: true,
         horzTouchDrag: true,
-        vertTouchDrag: false
-      }
+        vertTouchDrag: false,
+      },
     })
 
     // Add candlestick series
@@ -298,17 +296,19 @@ function AssetDetail() {
       borderUpColor: '#3fb950',
       borderDownColor: '#f85149',
       wickUpColor: '#3fb950',
-      wickDownColor: '#f85149'
+      wickDownColor: '#f85149',
     })
 
     // Format and set data
-    const chartData = historicalData.map(bar => ({
-      time: bar.date,
-      open: bar.open,
-      high: bar.high,
-      low: bar.low,
-      close: bar.close
-    })).sort((a, b) => a.time.localeCompare(b.time))
+    const chartData = historicalData
+      .map(bar => ({
+        time: bar.date,
+        open: bar.open,
+        high: bar.high,
+        low: bar.low,
+        close: bar.close,
+      }))
+      .sort((a, b) => a.time.localeCompare(b.time))
 
     candlestickSeries.setData(chartData)
 
@@ -316,20 +316,22 @@ function AssetDetail() {
     const volumeSeries = chart.addHistogramSeries({
       color: '#58a6ff',
       priceFormat: {
-        type: 'volume'
+        type: 'volume',
       },
       priceScaleId: '',
       scaleMargins: {
         top: 0.85,
-        bottom: 0
-      }
+        bottom: 0,
+      },
     })
 
-    const volumeData = historicalData.map(bar => ({
-      time: bar.date,
-      value: bar.volume,
-      color: bar.close >= bar.open ? 'rgba(63, 185, 80, 0.3)' : 'rgba(248, 81, 73, 0.3)'
-    })).sort((a, b) => a.time.localeCompare(b.time))
+    const volumeData = historicalData
+      .map(bar => ({
+        time: bar.date,
+        value: bar.volume,
+        color: bar.close >= bar.open ? 'rgba(63, 185, 80, 0.3)' : 'rgba(248, 81, 73, 0.3)',
+      }))
+      .sort((a, b) => a.time.localeCompare(b.time))
 
     volumeSeries.setData(volumeData)
 
@@ -342,7 +344,7 @@ function AssetDetail() {
     const handleResize = () => {
       if (chartRef.current && chartContainerRef.current) {
         chartRef.current.applyOptions({
-          width: chartContainerRef.current.clientWidth
+          width: chartContainerRef.current.clientWidth,
         })
       }
     }
@@ -365,7 +367,7 @@ function AssetDetail() {
         high52w: null,
         low52w: null,
         avgVolume: null,
-        volatility: null
+        volatility: null,
       }
     }
 
@@ -380,7 +382,8 @@ function AssetDetail() {
       returns.push((prices[i] - prices[i - 1]) / prices[i - 1])
     }
     const avgReturn = returns.reduce((a, b) => a + b, 0) / returns.length
-    const variance = returns.reduce((sum, r) => sum + Math.pow(r - avgReturn, 2), 0) / returns.length
+    const variance =
+      returns.reduce((sum, r) => sum + Math.pow(r - avgReturn, 2), 0) / returns.length
     const dailyVol = Math.sqrt(variance)
     const annualizedVol = dailyVol * Math.sqrt(252) * 100
 
@@ -388,7 +391,7 @@ function AssetDetail() {
       high52w: Math.max(...highs),
       low52w: Math.min(...lows),
       avgVolume: volumes.length > 0 ? volumes.reduce((a, b) => a + b, 0) / volumes.length : null,
-      volatility: annualizedVol
+      volatility: annualizedVol,
     }
   })()
 
@@ -405,22 +408,24 @@ function AssetDetail() {
       {/* Asset Header */}
       <div className="asset-header">
         <div className="asset-title-section">
-          <div className="asset-icon">
-            {symbol.slice(0, 2).toUpperCase()}
-          </div>
+          <div className="asset-icon">{symbol.slice(0, 2).toUpperCase()}</div>
           <div className="asset-title-info">
             <h1 className="asset-symbol">{symbol.toUpperCase()}</h1>
             <span className="asset-name">{quote?.name || 'Loading...'}</span>
-            <span className="asset-type-badge">{assetType === 'crypto' ? 'Cryptocurrency' : 'Stock'}</span>
+            <span className="asset-type-badge">
+              {assetType === 'crypto' ? 'Cryptocurrency' : 'Stock'}
+            </span>
           </div>
         </div>
 
         <div className="asset-price-section">
           <div className="asset-current-price">
             {quote?.price != null ? (
-              assetType === 'crypto' && quote.price < 1
-                ? `$${quote.price.toFixed(6)}`
-                : formatCurrency(quote.price, { maximumFractionDigits: 2 })
+              assetType === 'crypto' && quote.price < 1 ? (
+                `$${quote.price.toFixed(6)}`
+              ) : (
+                formatCurrency(quote.price, { maximumFractionDigits: 2 })
+              )
             ) : (
               <span className="loading-placeholder">--</span>
             )}
@@ -430,8 +435,7 @@ function AssetDetail() {
             <span>
               {quote?.changePercent != null
                 ? `${isPositive ? '+' : ''}${quote.changePercent.toFixed(2)}%`
-                : '--'
-              }
+                : '--'}
             </span>
             <span className="change-period">24h</span>
           </div>
@@ -567,9 +571,7 @@ function AssetDetail() {
                       <DollarSign size={14} />
                       Market Cap
                     </span>
-                    <span className="stat-value">
-                      {formatCompact(quote.marketCap)}
-                    </span>
+                    <span className="stat-value">{formatCompact(quote.marketCap)}</span>
                   </div>
                 )}
               </div>

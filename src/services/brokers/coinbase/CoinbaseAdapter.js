@@ -19,32 +19,31 @@ import {
   ORDER_STATUS,
   ORDER_SIDE,
   ORDER_TYPE,
-  TIME_IN_FORCE
 } from '../base/BrokerAdapter'
 
 // Coinbase Advanced Trade API endpoints
 const COINBASE_ENDPOINTS = {
   rest: 'https://api.coinbase.com',
-  stream: 'wss://advanced-trade-ws.coinbase.com'
+  stream: 'wss://advanced-trade-ws.coinbase.com',
 }
 
 // Map Coinbase order status to standard status
 const COINBASE_ORDER_STATUS_MAP = {
-  'PENDING': ORDER_STATUS.PENDING,
-  'OPEN': ORDER_STATUS.OPEN,
-  'FILLED': ORDER_STATUS.FILLED,
-  'CANCELLED': ORDER_STATUS.CANCELLED,
-  'EXPIRED': ORDER_STATUS.CANCELLED,
-  'FAILED': ORDER_STATUS.REJECTED,
-  'UNKNOWN_ORDER_STATUS': ORDER_STATUS.PENDING
+  PENDING: ORDER_STATUS.PENDING,
+  OPEN: ORDER_STATUS.OPEN,
+  FILLED: ORDER_STATUS.FILLED,
+  CANCELLED: ORDER_STATUS.CANCELLED,
+  EXPIRED: ORDER_STATUS.CANCELLED,
+  FAILED: ORDER_STATUS.REJECTED,
+  UNKNOWN_ORDER_STATUS: ORDER_STATUS.PENDING,
 }
 
 // Map order types
-const COINBASE_ORDER_TYPE_MAP = {
-  'MARKET': ORDER_TYPE.MARKET,
-  'LIMIT': ORDER_TYPE.LIMIT,
-  'STOP': ORDER_TYPE.STOP,
-  'STOP_LIMIT': ORDER_TYPE.STOP_LIMIT
+const _COINBASE_ORDER_TYPE_MAP = {
+  MARKET: ORDER_TYPE.MARKET,
+  LIMIT: ORDER_TYPE.LIMIT,
+  STOP: ORDER_TYPE.STOP,
+  STOP_LIMIT: ORDER_TYPE.STOP_LIMIT,
 }
 
 /**
@@ -61,7 +60,7 @@ export class CoinbaseAdapter extends BrokerAdapter {
     this.reconnectAttempts = 0
     this.maxReconnectAttempts = 5
     this.reconnectDelay = 1000
-    this.isPaper = options.paper !== false  // Coinbase doesn't have testnet, but we track this
+    this.isPaper = options.paper !== false // Coinbase doesn't have testnet, but we track this
     this.products = new Map()
   }
 
@@ -110,7 +109,7 @@ export class CoinbaseAdapter extends BrokerAdapter {
             asset: account.currency,
             free: available,
             locked: hold,
-            total: total
+            total: total,
           })
 
           // Track USD/USDC for portfolio value
@@ -133,7 +132,7 @@ export class CoinbaseAdapter extends BrokerAdapter {
         lastEquity: totalValue,
         balances: balances,
         pnl: 0,
-        pnlPercent: 0
+        pnlPercent: 0,
       }
 
       // Start WebSocket for real-time updates
@@ -144,15 +143,16 @@ export class CoinbaseAdapter extends BrokerAdapter {
 
       return {
         success: true,
-        account: this.account
+        account: this.account,
       }
-
     } catch (error) {
       this._setConnectionStatus(CONNECTION_STATUS.ERROR)
       this._setError(error)
 
       if (error.message.includes('401') || error.message.includes('Unauthorized')) {
-        throw new Error('Invalid API key or secret. Ensure your API key has the correct permissions.')
+        throw new Error(
+          'Invalid API key or secret. Ensure your API key has the correct permissions.'
+        )
       }
 
       throw new Error(`Authentication failed: ${error.message}`)
@@ -195,7 +195,7 @@ export class CoinbaseAdapter extends BrokerAdapter {
           asset: account.currency,
           free: available,
           locked: hold,
-          total: total
+          total: total,
         })
 
         if (account.currency === 'USD' || account.currency === 'USDC') {
@@ -217,7 +217,7 @@ export class CoinbaseAdapter extends BrokerAdapter {
       lastEquity: totalValue,
       balances: balances,
       pnl: 0,
-      pnlPercent: 0
+      pnlPercent: 0,
     }
 
     return this.account
@@ -252,7 +252,7 @@ export class CoinbaseAdapter extends BrokerAdapter {
         const ticker = await this._request('GET', `/api/v3/brokerage/products/${productId}/ticker`)
         currentPrice = parseFloat(ticker.price)
         marketValue = total * currentPrice
-      } catch (e) {
+      } catch (_e) {
         // Product might not exist
       }
 
@@ -274,7 +274,7 @@ export class CoinbaseAdapter extends BrokerAdapter {
         currentPrice: currentPrice,
         free: available,
         locked: hold,
-        currency: 'USD'
+        currency: 'USD',
       })
     }
 
@@ -295,7 +295,7 @@ export class CoinbaseAdapter extends BrokerAdapter {
       symbol: `${symbol}-USD`,
       qty: position.free,
       side: ORDER_SIDE.SELL,
-      type: ORDER_TYPE.MARKET
+      type: ORDER_TYPE.MARKET,
     })
 
     this.emit('positionClosed', { symbol, result })
@@ -357,21 +357,23 @@ export class CoinbaseAdapter extends BrokerAdapter {
       orderConfig.limit_limit_gtc = {
         base_size: order.qty.toString(),
         limit_price: order.limitPrice.toString(),
-        post_only: order.postOnly || false
+        post_only: order.postOnly || false,
       }
     } else if (order.type === ORDER_TYPE.STOP) {
       orderConfig.stop_limit_stop_limit_gtc = {
         base_size: order.qty.toString(),
         limit_price: order.stopPrice.toString(),
         stop_price: order.stopPrice.toString(),
-        stop_direction: order.side === ORDER_SIDE.BUY ? 'STOP_DIRECTION_STOP_UP' : 'STOP_DIRECTION_STOP_DOWN'
+        stop_direction:
+          order.side === ORDER_SIDE.BUY ? 'STOP_DIRECTION_STOP_UP' : 'STOP_DIRECTION_STOP_DOWN',
       }
     } else if (order.type === ORDER_TYPE.STOP_LIMIT) {
       orderConfig.stop_limit_stop_limit_gtc = {
         base_size: order.qty.toString(),
         limit_price: order.limitPrice.toString(),
         stop_price: order.stopPrice.toString(),
-        stop_direction: order.side === ORDER_SIDE.BUY ? 'STOP_DIRECTION_STOP_UP' : 'STOP_DIRECTION_STOP_DOWN'
+        stop_direction:
+          order.side === ORDER_SIDE.BUY ? 'STOP_DIRECTION_STOP_UP' : 'STOP_DIRECTION_STOP_DOWN',
       }
     }
 
@@ -379,7 +381,7 @@ export class CoinbaseAdapter extends BrokerAdapter {
       client_order_id: order.clientOrderId || this._generateClientOrderId(),
       product_id: productId,
       side: order.side.toUpperCase(),
-      order_configuration: orderConfig
+      order_configuration: orderConfig,
     }
 
     try {
@@ -389,12 +391,13 @@ export class CoinbaseAdapter extends BrokerAdapter {
         throw new Error(result.error_response?.message || 'Order placement failed')
       }
 
-      const mappedOrder = this._mapOrder(result.order_id ? { order_id: result.order_id, ...body } : result)
+      const mappedOrder = this._mapOrder(
+        result.order_id ? { order_id: result.order_id, ...body } : result
+      )
       this.orders.set(mappedOrder.id, mappedOrder)
       this.emit('orderPlaced', mappedOrder)
 
       return mappedOrder
-
     } catch (error) {
       this.emit('orderFailed', { order, error: error.message })
       throw error
@@ -405,7 +408,10 @@ export class CoinbaseAdapter extends BrokerAdapter {
    * Get order by ID
    */
   async getOrder(orderId) {
-    const result = await this._signedRequest('GET', `/api/v3/brokerage/orders/historical/${orderId}`)
+    const result = await this._signedRequest(
+      'GET',
+      `/api/v3/brokerage/orders/historical/${orderId}`
+    )
     return this._mapOrder(result.order)
   }
 
@@ -417,7 +423,10 @@ export class CoinbaseAdapter extends BrokerAdapter {
     if (productId) params.append('product_id', productId)
     params.append('order_status', 'OPEN')
 
-    const result = await this._signedRequest('GET', `/api/v3/brokerage/orders/historical/batch?${params}`)
+    const result = await this._signedRequest(
+      'GET',
+      `/api/v3/brokerage/orders/historical/batch?${params}`
+    )
     return (result.orders || []).map(o => this._mapOrder(o))
   }
 
@@ -431,7 +440,10 @@ export class CoinbaseAdapter extends BrokerAdapter {
     if (productId) params.append('product_id', productId)
     params.append('limit', limit.toString())
 
-    const result = await this._signedRequest('GET', `/api/v3/brokerage/orders/historical/batch?${params}`)
+    const result = await this._signedRequest(
+      'GET',
+      `/api/v3/brokerage/orders/historical/batch?${params}`
+    )
     return (result.orders || []).map(o => this._mapOrder(o))
   }
 
@@ -441,7 +453,7 @@ export class CoinbaseAdapter extends BrokerAdapter {
   async cancelOrder(orderId) {
     try {
       const result = await this._signedRequest('POST', '/api/v3/brokerage/orders/batch_cancel', {
-        order_ids: [orderId]
+        order_ids: [orderId],
       })
 
       const cancelResult = result.results?.[0]
@@ -471,7 +483,7 @@ export class CoinbaseAdapter extends BrokerAdapter {
 
     const orderIds = openOrders.map(o => o.id)
     const result = await this._signedRequest('POST', '/api/v3/brokerage/orders/batch_cancel', {
-      order_ids: orderIds
+      order_ids: orderIds,
     })
 
     const cancelledCount = (result.results || []).filter(r => r.success).length
@@ -494,7 +506,7 @@ export class CoinbaseAdapter extends BrokerAdapter {
 
     const [ticker, product] = await Promise.all([
       this._request('GET', `/api/v3/brokerage/products/${productId}/ticker`),
-      this._request('GET', `/api/v3/brokerage/products/${productId}`)
+      this._request('GET', `/api/v3/brokerage/products/${productId}`),
     ])
 
     return {
@@ -507,7 +519,7 @@ export class CoinbaseAdapter extends BrokerAdapter {
       volume: parseFloat(ticker.volume || product.volume_24h || 0),
       priceChange: 0,
       priceChangePercent: parseFloat(product.price_percentage_change_24h || 0),
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     }
   }
 
@@ -526,7 +538,7 @@ export class CoinbaseAdapter extends BrokerAdapter {
       symbol: productId,
       price: parseFloat(trades.price),
       size: parseFloat(trades.size || 0),
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     }
   }
 
@@ -546,7 +558,10 @@ export class CoinbaseAdapter extends BrokerAdapter {
     if (start) params.append('start', Math.floor(start / 1000).toString())
     if (end) params.append('end', Math.floor(end / 1000).toString())
 
-    const result = await this._request('GET', `/api/v3/brokerage/products/${productId}/candles?${params}`)
+    const result = await this._request(
+      'GET',
+      `/api/v3/brokerage/products/${productId}/candles?${params}`
+    )
 
     return (result.candles || []).map(c => ({
       timestamp: new Date(parseInt(c.start) * 1000).toISOString(),
@@ -554,7 +569,7 @@ export class CoinbaseAdapter extends BrokerAdapter {
       high: parseFloat(c.high),
       low: parseFloat(c.low),
       close: parseFloat(c.close),
-      volume: parseFloat(c.volume)
+      volume: parseFloat(c.volume),
     }))
   }
 
@@ -565,7 +580,7 @@ export class CoinbaseAdapter extends BrokerAdapter {
   /**
    * Subscribe to real-time updates
    */
-  subscribeToUpdates(options = {}) {
+  subscribeToUpdates(_options = {}) {
     // WebSocket subscription is handled in _startWebSocket
   }
 
@@ -593,8 +608,8 @@ export class CoinbaseAdapter extends BrokerAdapter {
     const response = await fetch(url, {
       method,
       headers: {
-        'Content-Type': 'application/json'
-      }
+        'Content-Type': 'application/json',
+      },
     })
 
     const data = await response.json()
@@ -623,12 +638,12 @@ export class CoinbaseAdapter extends BrokerAdapter {
       'Content-Type': 'application/json',
       'CB-ACCESS-KEY': this.apiKey,
       'CB-ACCESS-SIGN': signature,
-      'CB-ACCESS-TIMESTAMP': timestamp
+      'CB-ACCESS-TIMESTAMP': timestamp,
     }
 
     const options = {
       method,
-      headers
+      headers,
     }
 
     if (body) {
@@ -644,7 +659,6 @@ export class CoinbaseAdapter extends BrokerAdapter {
       }
 
       return data
-
     } catch (error) {
       console.error(`Coinbase API error: ${method} ${path}`, error)
       throw error
@@ -722,7 +736,7 @@ export class CoinbaseAdapter extends BrokerAdapter {
       filledAvgPrice: parseFloat(order.average_filled_price || 0),
       status: COINBASE_ORDER_STATUS_MAP[order.status] || order.status,
       createdAt: order.created_time || new Date().toISOString(),
-      updatedAt: order.last_fill_time || order.created_time || new Date().toISOString()
+      updatedAt: order.last_fill_time || order.created_time || new Date().toISOString(),
     }
   }
 
@@ -761,7 +775,7 @@ export class CoinbaseAdapter extends BrokerAdapter {
         // Subscribe to user channel
         const timestamp = Math.floor(Date.now() / 1000).toString()
         const channel = 'user'
-        const productIds = Array.from(this.products.keys()).slice(0, 10)  // Limit to 10 products
+        const productIds = Array.from(this.products.keys()).slice(0, 10) // Limit to 10 products
 
         // Note: Coinbase requires JWT auth for WebSocket, simplified here
         const subscribeMsg = {
@@ -769,17 +783,17 @@ export class CoinbaseAdapter extends BrokerAdapter {
           product_ids: productIds,
           channel: channel,
           api_key: this.apiKey,
-          timestamp: timestamp
+          timestamp: timestamp,
         }
 
         this.websocket.send(JSON.stringify(subscribeMsg))
       }
 
-      this.websocket.onmessage = (event) => {
+      this.websocket.onmessage = event => {
         try {
           const data = JSON.parse(event.data)
           this._handleWebSocketMessage(data)
-        } catch (e) {
+        } catch (_e) {
           // Ignore parse errors
         }
       }
@@ -789,10 +803,9 @@ export class CoinbaseAdapter extends BrokerAdapter {
         this._attemptReconnect()
       }
 
-      this.websocket.onerror = (error) => {
+      this.websocket.onerror = error => {
         this._setError(error)
       }
-
     } catch (error) {
       this._setError(error)
     }
@@ -836,7 +849,7 @@ export class CoinbaseAdapter extends BrokerAdapter {
                 this.emit('tickerUpdate', {
                   symbol: ticker.product_id,
                   price: parseFloat(ticker.price),
-                  volume: parseFloat(ticker.volume_24_h || 0)
+                  volume: parseFloat(ticker.volume_24_h || 0),
                 })
               }
             }
@@ -879,7 +892,7 @@ export class CoinbaseAdapter extends BrokerAdapter {
       qty,
       side: ORDER_SIDE.BUY,
       type: options.type || ORDER_TYPE.MARKET,
-      ...options
+      ...options,
     })
   }
 
@@ -892,7 +905,7 @@ export class CoinbaseAdapter extends BrokerAdapter {
       qty,
       side: ORDER_SIDE.SELL,
       type: options.type || ORDER_TYPE.MARKET,
-      ...options
+      ...options,
     })
   }
 
@@ -919,7 +932,7 @@ export class CoinbaseAdapter extends BrokerAdapter {
         status: p.status,
         baseMinSize: p.base_min_size,
         baseMaxSize: p.base_max_size,
-        quoteIncrement: p.quote_increment
+        quoteIncrement: p.quote_increment,
       }))
   }
 }

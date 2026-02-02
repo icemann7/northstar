@@ -10,7 +10,7 @@ import { useAuth } from './AuthContext'
 import {
   loadStrategies,
   saveVisualStrategy,
-  deleteStrategyHybrid as deleteStoredStrategy
+  deleteStrategyHybrid as deleteStoredStrategy,
 } from '../services/storage/hybridStorage'
 
 const StrategyContext = createContext(null)
@@ -34,7 +34,7 @@ export function StrategyProvider({ children }) {
         const loadedStrategies = result?.visual || []
         setStrategies(loadedStrategies)
       } catch (err) {
-        console.error('[StrategyContext] Failed to load strategies:', err)
+        // Failed to load strategies
         setError(err.message)
         setStrategies([])
       } finally {
@@ -47,7 +47,7 @@ export function StrategyProvider({ children }) {
 
   // Listen for strategy updates from other components
   useEffect(() => {
-    const handleStrategyUpdate = (event) => {
+    const handleStrategyUpdate = event => {
       const { action, strategy, strategyId } = event.detail || {}
 
       if (action === 'save' && strategy) {
@@ -70,29 +70,29 @@ export function StrategyProvider({ children }) {
   }, [])
 
   // Save a strategy
-  const saveStrategy = useCallback(async (strategy) => {
-    try {
+  const saveStrategy = useCallback(
+    async strategy => {
       const userId = user?.id || null
       const saved = await saveVisualStrategy(userId, strategy)
 
       // Dispatch event for cross-component updates
-      window.dispatchEvent(new CustomEvent('strategyUpdated', {
-        detail: { action: 'save', strategy: saved }
-      }))
+      window.dispatchEvent(
+        new CustomEvent('strategyUpdated', {
+          detail: { action: 'save', strategy: saved },
+        })
+      )
 
       return saved
-    } catch (err) {
-      console.error('[StrategyContext] Failed to save strategy:', err)
-      throw err
-    }
-  }, [user?.id])
+    },
+    [user?.id]
+  )
 
   // Delete a strategy
-  const deleteStrategy = useCallback(async (strategyId) => {
-    try {
+  const deleteStrategy = useCallback(
+    async strategyId => {
       const strategy = strategies.find(s => s.id === strategyId)
       if (!strategy) {
-        console.warn('[StrategyContext] Strategy not found:', strategyId)
+        // Strategy not found - return early
         return
       }
 
@@ -100,33 +100,31 @@ export function StrategyProvider({ children }) {
       await deleteStoredStrategy(userId, strategy)
 
       // Dispatch event for cross-component updates
-      window.dispatchEvent(new CustomEvent('strategyUpdated', {
-        detail: { action: 'delete', strategyId }
-      }))
-    } catch (err) {
-      console.error('[StrategyContext] Failed to delete strategy:', err)
-      throw err
-    }
-  }, [user?.id, strategies])
+      window.dispatchEvent(
+        new CustomEvent('strategyUpdated', {
+          detail: { action: 'delete', strategyId },
+        })
+      )
+    },
+    [user?.id, strategies]
+  )
 
   // Toggle strategy public/private status
-  const togglePublic = useCallback(async (strategyId) => {
-    const strategy = strategies.find(s => s.id === strategyId)
-    if (!strategy) return
+  const togglePublic = useCallback(
+    async strategyId => {
+      const strategy = strategies.find(s => s.id === strategyId)
+      if (!strategy) return
 
-    try {
       const updated = {
         ...strategy,
         isPublic: !strategy.isPublic,
-        updatedAt: new Date().toISOString()
+        updatedAt: new Date().toISOString(),
       }
 
       await saveStrategy(updated)
-    } catch (err) {
-      console.error('[StrategyContext] Failed to toggle public:', err)
-      throw err
-    }
-  }, [strategies, saveStrategy])
+    },
+    [strategies, saveStrategy]
+  )
 
   // Get user's strategies (owned by current user)
   const getUserStrategies = useCallback(() => {
@@ -161,14 +159,10 @@ export function StrategyProvider({ children }) {
     deleteStrategy,
     togglePublic,
     getUserStrategies,
-    getPublicStrategies
+    getPublicStrategies,
   }
 
-  return (
-    <StrategyContext.Provider value={value}>
-      {children}
-    </StrategyContext.Provider>
-  )
+  return <StrategyContext.Provider value={value}>{children}</StrategyContext.Provider>
 }
 
 /**

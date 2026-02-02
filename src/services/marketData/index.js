@@ -22,14 +22,14 @@ import {
   ASSET_TYPES,
   getProviderForAsset,
   getFallbackProvider,
-  logProviderConfig
+  logProviderConfig,
 } from './config'
 
 // Provider singletons (lazy initialized)
 const providers = {
   [PROVIDER_TYPES.POLYGON]: null,
   [PROVIDER_TYPES.YAHOO]: null,
-  [PROVIDER_TYPES.COINGECKO]: null
+  [PROVIDER_TYPES.COINGECKO]: null,
 }
 
 /**
@@ -81,8 +81,10 @@ export async function fetchHistoricalData(symbol, startDate, endDate, options = 
   // Try primary provider first
   if (primaryProvider && primaryProvider.isAvailable()) {
     try {
-      console.log(`[MarketData] Fetching ${symbol} from ${primaryProviderName} (interval: ${interval})`)
-      const result = await primaryProvider.getHistoricalData(symbol, startDate, endDate, { signal, interval })
+      const result = await primaryProvider.getHistoricalData(symbol, startDate, endDate, {
+        signal,
+        interval,
+      })
       return result
     } catch (error) {
       console.warn(`[MarketData] ${primaryProviderName} failed for ${symbol}:`, error.message)
@@ -97,8 +99,10 @@ export async function fetchHistoricalData(symbol, startDate, endDate, options = 
   // Try fallback provider
   const fallbackProvider = getProvider(fallbackProviderName)
   if (fallbackProvider && fallbackProvider.isAvailable()) {
-    console.log(`[MarketData] Falling back to ${fallbackProviderName} for ${symbol}`)
-    return await fallbackProvider.getHistoricalData(symbol, startDate, endDate, { signal, interval })
+    return await fallbackProvider.getHistoricalData(symbol, startDate, endDate, {
+      signal,
+      interval,
+    })
   }
 
   throw new Error(`No available provider for ${symbol} (${assetType})`)
@@ -203,7 +207,7 @@ export function getActiveProviders() {
     stock: getProviderForAsset(ASSET_TYPES.STOCK),
     crypto: getProviderForAsset(ASSET_TYPES.CRYPTO),
     stockFallback: getFallbackProvider(ASSET_TYPES.STOCK),
-    cryptoFallback: getFallbackProvider(ASSET_TYPES.CRYPTO)
+    cryptoFallback: getFallbackProvider(ASSET_TYPES.CRYPTO),
   }
 }
 

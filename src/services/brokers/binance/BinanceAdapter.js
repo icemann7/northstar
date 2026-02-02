@@ -19,7 +19,7 @@ import {
   ORDER_STATUS,
   ORDER_SIDE,
   ORDER_TYPE,
-  TIME_IN_FORCE
+  TIME_IN_FORCE,
 } from '../base/BrokerAdapter'
 
 // Binance API endpoints
@@ -27,39 +27,39 @@ const BINANCE_ENDPOINTS = {
   // Main Binance (international)
   main: {
     rest: 'https://api.binance.com',
-    stream: 'wss://stream.binance.com:9443/ws'
+    stream: 'wss://stream.binance.com:9443/ws',
   },
   // Binance.US (US users)
   us: {
     rest: 'https://api.binance.us',
-    stream: 'wss://stream.binance.us:9443/ws'
+    stream: 'wss://stream.binance.us:9443/ws',
   },
   // Testnet (paper trading)
   testnet: {
     rest: 'https://testnet.binance.vision',
-    stream: 'wss://testnet.binance.vision/ws'
-  }
+    stream: 'wss://testnet.binance.vision/ws',
+  },
 }
 
 // Map Binance order status to standard status
 const BINANCE_ORDER_STATUS_MAP = {
-  'NEW': ORDER_STATUS.OPEN,
-  'PARTIALLY_FILLED': ORDER_STATUS.PARTIAL,
-  'FILLED': ORDER_STATUS.FILLED,
-  'CANCELED': ORDER_STATUS.CANCELLED,
-  'PENDING_CANCEL': ORDER_STATUS.PENDING,
-  'REJECTED': ORDER_STATUS.REJECTED,
-  'EXPIRED': ORDER_STATUS.CANCELLED
+  NEW: ORDER_STATUS.OPEN,
+  PARTIALLY_FILLED: ORDER_STATUS.PARTIAL,
+  FILLED: ORDER_STATUS.FILLED,
+  CANCELED: ORDER_STATUS.CANCELLED,
+  PENDING_CANCEL: ORDER_STATUS.PENDING,
+  REJECTED: ORDER_STATUS.REJECTED,
+  EXPIRED: ORDER_STATUS.CANCELLED,
 }
 
 // Map order types
 const BINANCE_ORDER_TYPE_MAP = {
-  'MARKET': ORDER_TYPE.MARKET,
-  'LIMIT': ORDER_TYPE.LIMIT,
-  'STOP_LOSS': ORDER_TYPE.STOP,
-  'STOP_LOSS_LIMIT': ORDER_TYPE.STOP_LIMIT,
-  'TAKE_PROFIT': ORDER_TYPE.LIMIT,
-  'TAKE_PROFIT_LIMIT': ORDER_TYPE.STOP_LIMIT
+  MARKET: ORDER_TYPE.MARKET,
+  LIMIT: ORDER_TYPE.LIMIT,
+  STOP_LOSS: ORDER_TYPE.STOP,
+  STOP_LOSS_LIMIT: ORDER_TYPE.STOP_LIMIT,
+  TAKE_PROFIT: ORDER_TYPE.LIMIT,
+  TAKE_PROFIT_LIMIT: ORDER_TYPE.STOP_LIMIT,
 }
 
 /**
@@ -78,8 +78,8 @@ export class BinanceAdapter extends BrokerAdapter {
     this.reconnectAttempts = 0
     this.maxReconnectAttempts = 5
     this.reconnectDelay = 1000
-    this.isPaper = options.paper !== false  // Default to testnet/paper
-    this.isUS = options.us === true  // Use Binance.US
+    this.isPaper = options.paper !== false // Default to testnet/paper
+    this.isUS = options.us === true // Use Binance.US
     this.exchangeInfo = null
   }
 
@@ -125,8 +125,8 @@ export class BinanceAdapter extends BrokerAdapter {
       await this._loadExchangeInfo()
 
       // Calculate account value
-      const balances = accountInfo.balances.filter(b =>
-        parseFloat(b.free) > 0 || parseFloat(b.locked) > 0
+      const balances = accountInfo.balances.filter(
+        b => parseFloat(b.free) > 0 || parseFloat(b.locked) > 0
       )
 
       // Get USDT value of account (simplified)
@@ -154,8 +154,8 @@ export class BinanceAdapter extends BrokerAdapter {
         balances: balances.map(b => ({
           asset: b.asset,
           free: parseFloat(b.free),
-          locked: parseFloat(b.locked)
-        }))
+          locked: parseFloat(b.locked),
+        })),
       }
 
       // Start user data stream for real-time updates
@@ -166,15 +166,16 @@ export class BinanceAdapter extends BrokerAdapter {
 
       return {
         success: true,
-        account: this.account
+        account: this.account,
       }
-
     } catch (error) {
       this._setConnectionStatus(CONNECTION_STATUS.ERROR)
       this._setError(error)
 
       if (error.message.includes('-2015')) {
-        throw new Error('Invalid API key or permissions. Ensure your API key has spot trading enabled.')
+        throw new Error(
+          'Invalid API key or permissions. Ensure your API key has spot trading enabled.'
+        )
       }
 
       throw new Error(`Authentication failed: ${error.message}`)
@@ -204,8 +205,8 @@ export class BinanceAdapter extends BrokerAdapter {
   async getAccount() {
     const accountInfo = await this._signedRequest('GET', '/api/v3/account')
 
-    const balances = accountInfo.balances.filter(b =>
-      parseFloat(b.free) > 0 || parseFloat(b.locked) > 0
+    const balances = accountInfo.balances.filter(
+      b => parseFloat(b.free) > 0 || parseFloat(b.locked) > 0
     )
 
     // Get USDT value
@@ -230,10 +231,10 @@ export class BinanceAdapter extends BrokerAdapter {
       balances: balances.map(b => ({
         asset: b.asset,
         free: parseFloat(b.free),
-        locked: parseFloat(b.locked)
+        locked: parseFloat(b.locked),
       })),
       pnl: 0,
-      pnlPercent: 0
+      pnlPercent: 0,
     }
 
     return this.account
@@ -263,10 +264,13 @@ export class BinanceAdapter extends BrokerAdapter {
       let currentPrice = 0
       let marketValue = 0
       try {
-        const ticker = await this._request('GET', `/api/v3/ticker/price?symbol=${balance.asset}USDT`)
+        const ticker = await this._request(
+          'GET',
+          `/api/v3/ticker/price?symbol=${balance.asset}USDT`
+        )
         currentPrice = parseFloat(ticker.price)
         marketValue = total * currentPrice
-      } catch (e) {
+      } catch (_e) {
         // Symbol might not have USDT pair
       }
 
@@ -274,21 +278,21 @@ export class BinanceAdapter extends BrokerAdapter {
         symbol: balance.asset,
         assetClass: 'crypto',
         exchange: 'BINANCE',
-        avgCost: 0,  // Binance doesn't track cost basis
+        avgCost: 0, // Binance doesn't track cost basis
         avgEntryPrice: 0,
         quantity: total,
         qty: total,
-        side: 'long',  // Spot is always long
+        side: 'long', // Spot is always long
         marketValue: marketValue,
         costBasis: 0,
-        unrealizedPnL: 0,  // Would need cost basis to calculate
+        unrealizedPnL: 0, // Would need cost basis to calculate
         unrealizedPL: 0,
         unrealizedPnLPercent: 0,
         unrealizedPLPercent: 0,
         currentPrice: currentPrice,
         free: free,
         locked: locked,
-        currency: 'USDT'
+        currency: 'USDT',
       })
     }
 
@@ -310,7 +314,7 @@ export class BinanceAdapter extends BrokerAdapter {
       symbol: `${symbol}USDT`,
       qty: position.free,
       side: ORDER_SIDE.SELL,
-      type: ORDER_TYPE.MARKET
+      type: ORDER_TYPE.MARKET,
     })
 
     this.emit('positionClosed', { symbol, result })
@@ -366,7 +370,7 @@ export class BinanceAdapter extends BrokerAdapter {
     const params = {
       symbol: symbol,
       side: order.side.toUpperCase(),
-      type: this._mapOrderType(order.type || ORDER_TYPE.MARKET)
+      type: this._mapOrderType(order.type || ORDER_TYPE.MARKET),
     }
 
     // Quantity
@@ -377,7 +381,11 @@ export class BinanceAdapter extends BrokerAdapter {
     }
 
     // Time in force (required for limit orders)
-    if (params.type === 'LIMIT' || params.type === 'STOP_LOSS_LIMIT' || params.type === 'TAKE_PROFIT_LIMIT') {
+    if (
+      params.type === 'LIMIT' ||
+      params.type === 'STOP_LOSS_LIMIT' ||
+      params.type === 'TAKE_PROFIT_LIMIT'
+    ) {
       params.timeInForce = this._mapTimeInForce(order.timeInForce || TIME_IN_FORCE.GTC)
     }
 
@@ -410,7 +418,6 @@ export class BinanceAdapter extends BrokerAdapter {
       this.emit('orderPlaced', mappedOrder)
 
       return mappedOrder
-
     } catch (error) {
       this.emit('orderFailed', { order, error: error.message })
       throw error
@@ -427,7 +434,7 @@ export class BinanceAdapter extends BrokerAdapter {
 
     const order = await this._signedRequest('GET', '/api/v3/order', {
       symbol: symbol.toUpperCase(),
-      orderId: orderId
+      orderId: orderId,
     })
 
     return this._mapOrder(order)
@@ -459,10 +466,10 @@ export class BinanceAdapter extends BrokerAdapter {
         try {
           const orders = await this._signedRequest('GET', '/api/v3/allOrders', {
             symbol: pair,
-            limit: Math.floor(limit / commonPairs.length)
+            limit: Math.floor(limit / commonPairs.length),
           })
           allOrders.push(...orders.map(o => this._mapOrder(o)))
-        } catch (e) {
+        } catch (_e) {
           // Symbol might not exist
         }
       }
@@ -472,7 +479,7 @@ export class BinanceAdapter extends BrokerAdapter {
 
     const orders = await this._signedRequest('GET', '/api/v3/allOrders', {
       symbol: symbol.toUpperCase(),
-      limit
+      limit,
     })
 
     return orders.map(o => this._mapOrder(o))
@@ -489,13 +496,13 @@ export class BinanceAdapter extends BrokerAdapter {
     try {
       await this._signedRequest('DELETE', '/api/v3/order', {
         symbol: symbol.toUpperCase(),
-        orderId: orderId
+        orderId: orderId,
       })
       this.emit('orderCancelled', { orderId, symbol })
       return true
     } catch (error) {
       if (error.message.includes('-2011')) {
-        return false  // Order not found
+        return false // Order not found
       }
       throw error
     }
@@ -507,7 +514,7 @@ export class BinanceAdapter extends BrokerAdapter {
   async cancelAllOrders(symbol = null) {
     if (symbol) {
       await this._signedRequest('DELETE', '/api/v3/openOrders', {
-        symbol: symbol.toUpperCase()
+        symbol: symbol.toUpperCase(),
       })
       this.emit('allOrdersCancelled', { symbol })
       return true
@@ -546,7 +553,7 @@ export class BinanceAdapter extends BrokerAdapter {
 
     const [ticker, bookTicker] = await Promise.all([
       this._request('GET', `/api/v3/ticker/24hr?symbol=${pair}`),
-      this._request('GET', `/api/v3/ticker/bookTicker?symbol=${pair}`)
+      this._request('GET', `/api/v3/ticker/bookTicker?symbol=${pair}`),
     ])
 
     return {
@@ -562,7 +569,7 @@ export class BinanceAdapter extends BrokerAdapter {
       priceChangePercent: parseFloat(ticker.priceChangePercent),
       high: parseFloat(ticker.highPrice),
       low: parseFloat(ticker.lowPrice),
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     }
   }
 
@@ -587,7 +594,7 @@ export class BinanceAdapter extends BrokerAdapter {
       price: parseFloat(trade.price),
       size: parseFloat(trade.qty),
       time: trade.time,
-      timestamp: new Date(trade.time).toISOString()
+      timestamp: new Date(trade.time).toISOString(),
     }
   }
 
@@ -605,7 +612,7 @@ export class BinanceAdapter extends BrokerAdapter {
     const params = new URLSearchParams({
       symbol: pair,
       interval: interval,
-      limit: limit.toString()
+      limit: limit.toString(),
     })
 
     if (startTime) params.append('startTime', startTime.toString())
@@ -622,7 +629,7 @@ export class BinanceAdapter extends BrokerAdapter {
       volume: parseFloat(k[5]),
       closeTime: new Date(k[6]).toISOString(),
       quoteVolume: parseFloat(k[7]),
-      trades: k[8]
+      trades: k[8],
     }))
   }
 
@@ -633,7 +640,7 @@ export class BinanceAdapter extends BrokerAdapter {
   /**
    * Subscribe to real-time updates
    */
-  subscribeToUpdates(options = {}) {
+  subscribeToUpdates(_options = {}) {
     if (this.websocket) {
       this.unsubscribeFromUpdates()
     }
@@ -651,11 +658,11 @@ export class BinanceAdapter extends BrokerAdapter {
         this.reconnectAttempts = 0
       }
 
-      this.websocket.onmessage = (event) => {
+      this.websocket.onmessage = event => {
         try {
           const data = JSON.parse(event.data)
           this._handleStreamMessage(data)
-        } catch (e) {
+        } catch (_e) {
           // Ignore parse errors
         }
       }
@@ -665,10 +672,9 @@ export class BinanceAdapter extends BrokerAdapter {
         this._attemptReconnect()
       }
 
-      this.websocket.onerror = (error) => {
+      this.websocket.onerror = error => {
         this._setError(error)
       }
-
     } catch (error) {
       this._setError(error)
     }
@@ -698,8 +704,8 @@ export class BinanceAdapter extends BrokerAdapter {
     const options = {
       method,
       headers: {
-        'Content-Type': 'application/json'
-      }
+        'Content-Type': 'application/json',
+      },
     }
 
     if (this.apiKey) {
@@ -719,7 +725,6 @@ export class BinanceAdapter extends BrokerAdapter {
       }
 
       return data
-
     } catch (error) {
       console.error(`Binance API error: ${method} ${path}`, error)
       throw error
@@ -746,16 +751,17 @@ export class BinanceAdapter extends BrokerAdapter {
     const signature = await this._sign(queryString)
     const signedQuery = `${queryString}&signature=${signature}`
 
-    const url = method === 'GET' || method === 'DELETE'
-      ? `${this.baseUrl}${path}?${signedQuery}`
-      : `${this.baseUrl}${path}?${signedQuery}`
+    const url =
+      method === 'GET' || method === 'DELETE'
+        ? `${this.baseUrl}${path}?${signedQuery}`
+        : `${this.baseUrl}${path}?${signedQuery}`
 
     const options = {
       method,
       headers: {
         'X-MBX-APIKEY': this.apiKey,
-        'Content-Type': 'application/x-www-form-urlencoded'
-      }
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
     }
 
     try {
@@ -767,7 +773,6 @@ export class BinanceAdapter extends BrokerAdapter {
       }
 
       return data
-
     } catch (error) {
       console.error(`Binance signed API error: ${method} ${path}`, error)
       throw error
@@ -862,7 +867,9 @@ export class BinanceAdapter extends BrokerAdapter {
       filledAvgPrice: order.avgPrice ? parseFloat(order.avgPrice) : null,
       status: BINANCE_ORDER_STATUS_MAP[order.status] || order.status,
       createdAt: order.time ? new Date(order.time).toISOString() : new Date().toISOString(),
-      updatedAt: order.updateTime ? new Date(order.updateTime).toISOString() : new Date().toISOString()
+      updatedAt: order.updateTime
+        ? new Date(order.updateTime).toISOString()
+        : new Date().toISOString(),
     }
   }
 
@@ -874,7 +881,7 @@ export class BinanceAdapter extends BrokerAdapter {
       [ORDER_TYPE.MARKET]: 'MARKET',
       [ORDER_TYPE.LIMIT]: 'LIMIT',
       [ORDER_TYPE.STOP]: 'STOP_LOSS',
-      [ORDER_TYPE.STOP_LIMIT]: 'STOP_LOSS_LIMIT'
+      [ORDER_TYPE.STOP_LIMIT]: 'STOP_LOSS_LIMIT',
     }
     return typeMap[type] || 'MARKET'
   }
@@ -884,10 +891,10 @@ export class BinanceAdapter extends BrokerAdapter {
    */
   _mapTimeInForce(tif) {
     const tifMap = {
-      [TIME_IN_FORCE.DAY]: 'GTC',  // Binance doesn't have DAY
+      [TIME_IN_FORCE.DAY]: 'GTC', // Binance doesn't have DAY
       [TIME_IN_FORCE.GTC]: 'GTC',
       [TIME_IN_FORCE.IOC]: 'IOC',
-      [TIME_IN_FORCE.FOK]: 'FOK'
+      [TIME_IN_FORCE.FOK]: 'FOK',
     }
     return tifMap[tif] || 'GTC'
   }
@@ -902,17 +909,19 @@ export class BinanceAdapter extends BrokerAdapter {
       this.listenKey = result.listenKey
 
       // Keep-alive every 30 minutes
-      this.listenKeyInterval = setInterval(async () => {
-        try {
-          await this._request('PUT', `/api/v3/userDataStream?listenKey=${this.listenKey}`)
-        } catch (e) {
-          console.error('Failed to refresh listen key:', e)
-        }
-      }, 30 * 60 * 1000)
+      this.listenKeyInterval = setInterval(
+        async () => {
+          try {
+            await this._request('PUT', `/api/v3/userDataStream?listenKey=${this.listenKey}`)
+          } catch (e) {
+            console.error('Failed to refresh listen key:', e)
+          }
+        },
+        30 * 60 * 1000
+      )
 
       // Start WebSocket
       this.subscribeToUpdates()
-
     } catch (error) {
       console.error('Failed to start user data stream:', error)
     }
@@ -930,7 +939,7 @@ export class BinanceAdapter extends BrokerAdapter {
     if (this.listenKey) {
       try {
         await this._request('DELETE', `/api/v3/userDataStream?listenKey=${this.listenKey}`)
-      } catch (e) {
+      } catch (_e) {
         // Ignore errors
       }
       this.listenKey = null
@@ -944,7 +953,7 @@ export class BinanceAdapter extends BrokerAdapter {
     const eventType = data.e
 
     switch (eventType) {
-      case 'executionReport':
+      case 'executionReport': {
         // Order update
         const order = {
           orderId: data.i,
@@ -958,7 +967,7 @@ export class BinanceAdapter extends BrokerAdapter {
           executedQty: data.z,
           status: data.X,
           time: data.T,
-          updateTime: data.E
+          updateTime: data.E,
         }
         const mappedOrder = this._mapOrder(order)
         this.orders.set(mappedOrder.id, mappedOrder)
@@ -973,23 +982,25 @@ export class BinanceAdapter extends BrokerAdapter {
           this.emit('orderUpdate', mappedOrder)
         }
         break
+      }
 
-      case 'outboundAccountPosition':
+      case 'outboundAccountPosition': {
         // Account balance update
         const balances = data.B.map(b => ({
           asset: b.a,
           free: parseFloat(b.f),
-          locked: parseFloat(b.l)
+          locked: parseFloat(b.l),
         }))
         this.emit('accountUpdate', { balances })
         break
+      }
 
       case 'balanceUpdate':
         // Balance update
         this.emit('balanceUpdate', {
           asset: data.a,
           delta: parseFloat(data.d),
-          clearTime: data.T
+          clearTime: data.T,
         })
         break
     }
@@ -1028,7 +1039,7 @@ export class BinanceAdapter extends BrokerAdapter {
       qty,
       side: ORDER_SIDE.BUY,
       type: options.type || ORDER_TYPE.MARKET,
-      ...options
+      ...options,
     })
   }
 
@@ -1041,7 +1052,7 @@ export class BinanceAdapter extends BrokerAdapter {
       qty,
       side: ORDER_SIDE.SELL,
       type: options.type || ORDER_TYPE.MARKET,
-      ...options
+      ...options,
     })
   }
 
@@ -1075,7 +1086,7 @@ export class BinanceAdapter extends BrokerAdapter {
         symbol: s.symbol,
         baseAsset: s.baseAsset,
         quoteAsset: s.quoteAsset,
-        status: s.status
+        status: s.status,
       }))
   }
 }

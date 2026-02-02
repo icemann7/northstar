@@ -10,7 +10,7 @@ export default function RollingMetricsChart({
   rollingData,
   selectedMetric = 'rollingSharpe',
   height = 250,
-  onMetricChange
+  onMetricChange,
 }) {
   const [hoveredIndex, setHoveredIndex] = useState(null)
   const svgRef = useRef(null)
@@ -20,55 +20,56 @@ export default function RollingMetricsChart({
     rollingSharpe: {
       label: 'Rolling Sharpe Ratio',
       shortLabel: 'Sharpe',
-      format: (v) => v.toFixed(2),
+      format: v => v.toFixed(2),
       color: 'var(--accent-blue)',
       icon: Activity,
       threshold: 0,
-      thresholdLabel: '0 (neutral)'
+      thresholdLabel: '0 (neutral)',
     },
     rollingReturns: {
       label: 'Rolling Annualized Returns',
       shortLabel: 'Returns',
-      format: (v) => `${v.toFixed(1)}%`,
+      format: v => `${v.toFixed(1)}%`,
       color: 'var(--accent-green)',
       icon: TrendingUp,
       threshold: 0,
-      thresholdLabel: '0% (breakeven)'
+      thresholdLabel: '0% (breakeven)',
     },
     rollingVolatility: {
       label: 'Rolling Volatility',
       shortLabel: 'Volatility',
-      format: (v) => `${v.toFixed(1)}%`,
+      format: v => `${v.toFixed(1)}%`,
       color: 'var(--accent-orange)',
       icon: BarChart3,
       threshold: 20,
-      thresholdLabel: '20% (avg market)'
+      thresholdLabel: '20% (avg market)',
     },
     rollingMaxDrawdown: {
       label: 'Rolling Max Drawdown',
       shortLabel: 'Max DD',
-      format: (v) => `-${v.toFixed(1)}%`,
+      format: v => `-${v.toFixed(1)}%`,
       color: 'var(--accent-red)',
       icon: TrendingDown,
       threshold: 10,
-      thresholdLabel: '10% (moderate)'
-    }
+      thresholdLabel: '10% (moderate)',
+    },
   }
 
   const config = metricConfig[selectedMetric] || metricConfig.rollingSharpe
-  const Icon = config.icon
+  // Icon available for potential future use
+  // const Icon = config.icon
 
   // Window colors
   const windowColors = {
-    '63d': '#22c55e',   // Green - 3 months
-    '126d': '#3b82f6',  // Blue - 6 months
-    '252d': '#f59e0b'   // Orange - 1 year
+    '63d': '#22c55e', // Green - 3 months
+    '126d': '#3b82f6', // Blue - 6 months
+    '252d': '#f59e0b', // Orange - 1 year
   }
 
   const windowLabels = {
     '63d': '3 Month',
     '126d': '6 Month',
-    '252d': '1 Year'
+    '252d': '1 Year',
   }
 
   // Process data for chart
@@ -86,13 +87,13 @@ export default function RollingMetricsChart({
       date,
       '3M': rollingData['63d']?.[selectedMetric]?.[i] ?? null,
       '6M': rollingData['126d']?.[selectedMetric]?.[i] ?? null,
-      '1Y': baseMetric[i] ?? null
+      '1Y': baseMetric[i] ?? null,
     }))
 
     // Calculate bounds
-    const allValues = [
-      ...Object.values(rollingData).flatMap(w => w[selectedMetric] || [])
-    ].filter(v => v !== null && !isNaN(v))
+    const allValues = [...Object.values(rollingData).flatMap(w => w[selectedMetric] || [])].filter(
+      v => v !== null && !isNaN(v)
+    )
 
     if (allValues.length === 0) return null
 
@@ -105,7 +106,7 @@ export default function RollingMetricsChart({
       minY: minValue - padding,
       maxY: maxValue + padding,
       minX: 0,
-      maxX: combined.length - 1
+      maxX: combined.length - 1,
     }
   }, [rollingData, selectedMetric])
 
@@ -120,9 +121,10 @@ export default function RollingMetricsChart({
 
       const sorted = [...values].sort((a, b) => a - b)
       const mean = values.reduce((a, b) => a + b, 0) / values.length
-      const median = sorted.length % 2 === 0
-        ? (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2
-        : sorted[Math.floor(sorted.length / 2)]
+      const median =
+        sorted.length % 2 === 0
+          ? (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2
+          : sorted[Math.floor(sorted.length / 2)]
 
       stats[windowKey] = {
         current: values[values.length - 1],
@@ -130,7 +132,10 @@ export default function RollingMetricsChart({
         median,
         min: sorted[0],
         max: sorted[sorted.length - 1],
-        percentPositive: (values.filter(v => v > config.threshold).length / values.length * 100).toFixed(0)
+        percentPositive: (
+          (values.filter(v => v > config.threshold).length / values.length) *
+          100
+        ).toFixed(0),
       }
     }
 
@@ -138,24 +143,30 @@ export default function RollingMetricsChart({
   }, [rollingData, selectedMetric, config.threshold])
 
   // SVG coordinate transformations
-  const toSvgX = (index) => {
+  const toSvgX = index => {
     if (!chartData) return 50
     const width = 560
     const padding = 50
     if (chartData.maxX === chartData.minX) return padding
-    return padding + ((index - chartData.minX) / (chartData.maxX - chartData.minX)) * (width - padding - 20)
+    return (
+      padding +
+      ((index - chartData.minX) / (chartData.maxX - chartData.minX)) * (width - padding - 20)
+    )
   }
 
-  const toSvgY = (value) => {
+  const toSvgY = value => {
     if (!chartData) return height / 2
     const svgHeight = height - 40
     const padding = 20
     if (chartData.maxY === chartData.minY) return svgHeight / 2
-    return padding + ((chartData.maxY - value) / (chartData.maxY - chartData.minY)) * (svgHeight - padding)
+    return (
+      padding +
+      ((chartData.maxY - value) / (chartData.maxY - chartData.minY)) * (svgHeight - padding)
+    )
   }
 
   // Generate line path for a window
-  const generatePath = (windowKey) => {
+  const generatePath = windowKey => {
     if (!chartData) return ''
 
     const fieldMap = { '63d': '3M', '126d': '6M', '252d': '1Y' }
@@ -180,15 +191,15 @@ export default function RollingMetricsChart({
   }
 
   // Mouse handlers
-  const handleMouseMove = (e) => {
+  const handleMouseMove = e => {
     if (!svgRef.current || !chartData) return
     const rect = svgRef.current.getBoundingClientRect()
     const mouseX = e.clientX - rect.left
     const normalizedX = (mouseX - 50) / (rect.width - 70)
-    const dataIndex = Math.max(0, Math.min(
-      Math.floor(normalizedX * chartData.data.length),
-      chartData.data.length - 1
-    ))
+    const dataIndex = Math.max(
+      0,
+      Math.min(Math.floor(normalizedX * chartData.data.length), chartData.data.length - 1)
+    )
     setHoveredIndex(dataIndex)
   }
 
@@ -215,7 +226,7 @@ export default function RollingMetricsChart({
         <div className="metric-selector">
           <select
             value={selectedMetric}
-            onChange={(e) => onMetricChange && onMetricChange(e.target.value)}
+            onChange={e => onMetricChange && onMetricChange(e.target.value)}
             className="metric-dropdown"
           >
             <option value="rollingSharpe">Rolling Sharpe Ratio</option>
@@ -240,7 +251,11 @@ export default function RollingMetricsChart({
       {summaryStats && (
         <div className="rolling-stats">
           {Object.entries(summaryStats).map(([windowKey, stats]) => (
-            <div key={windowKey} className="stat-card" style={{ borderColor: windowColors[windowKey] }}>
+            <div
+              key={windowKey}
+              className="stat-card"
+              style={{ borderColor: windowColors[windowKey] }}
+            >
               <div className="stat-header">
                 <span className="stat-window" style={{ color: windowColors[windowKey] }}>
                   {windowLabels[windowKey]}
@@ -308,28 +323,30 @@ export default function RollingMetricsChart({
         </g>
 
         {/* Threshold line */}
-        {config.threshold !== undefined && chartData.minY <= config.threshold && chartData.maxY >= config.threshold && (
-          <g className="threshold-line">
-            <line
-              x1="50"
-              y1={toSvgY(config.threshold)}
-              x2="580"
-              y2={toSvgY(config.threshold)}
-              stroke="var(--text-muted)"
-              strokeDasharray="4,4"
-              strokeWidth="1.5"
-            />
-            <text
-              x="575"
-              y={toSvgY(config.threshold) - 8}
-              fill="var(--text-muted)"
-              fontSize="9"
-              textAnchor="end"
-            >
-              {config.thresholdLabel}
-            </text>
-          </g>
-        )}
+        {config.threshold !== undefined &&
+          chartData.minY <= config.threshold &&
+          chartData.maxY >= config.threshold && (
+            <g className="threshold-line">
+              <line
+                x1="50"
+                y1={toSvgY(config.threshold)}
+                x2="580"
+                y2={toSvgY(config.threshold)}
+                stroke="var(--text-muted)"
+                strokeDasharray="4,4"
+                strokeWidth="1.5"
+              />
+              <text
+                x="575"
+                y={toSvgY(config.threshold) - 8}
+                fill="var(--text-muted)"
+                fontSize="9"
+                textAnchor="end"
+              >
+                {config.thresholdLabel}
+              </text>
+            </g>
+          )}
 
         {/* Lines for each window */}
         {Object.entries(windowColors).map(([windowKey, color]) => (
@@ -399,10 +416,7 @@ export default function RollingMetricsChart({
             if (value === null || isNaN(value)) return null
             return (
               <div key={windowKey} className="tooltip-row">
-                <span
-                  className="tooltip-dot"
-                  style={{ background: windowColors[windowKey] }}
-                />
+                <span className="tooltip-dot" style={{ background: windowColors[windowKey] }} />
                 <span className="label">{label}</span>
                 <span className="value">{config.format(value)}</span>
               </div>

@@ -19,7 +19,7 @@ export function useNews(options = {}) {
   const {
     category = 'all',
     limit = 30,
-    refreshInterval = 5 * 60 * 1000 // 5 minutes default
+    refreshInterval = 5 * 60 * 1000, // 5 minutes default
   } = options
 
   const [news, setNews] = useState([])
@@ -39,35 +39,38 @@ export function useNews(options = {}) {
   }, [])
 
   // Fetch news data
-  const loadNews = useCallback(async (forceRefresh = false) => {
-    try {
-      setIsLoading(true)
-      setError(null)
+  const loadNews = useCallback(
+    async (forceRefresh = false) => {
+      try {
+        setIsLoading(true)
+        setError(null)
 
-      console.log('[useNews] Loading news...', { category, limit, forceRefresh })
+        // Debug: console.log('[useNews] Loading news...', { category, limit, forceRefresh })
 
-      const data = forceRefresh
-        ? await refreshNews({ category, limit })
-        : await fetchNews({ category, limit })
+        const data = forceRefresh
+          ? await refreshNews({ category, limit })
+          : await fetchNews({ category, limit })
 
-      console.log('[useNews] Received data:', { count: data?.length, isArray: Array.isArray(data), sample: data?.[0] })
+        // Debug: console.log('[useNews] Received data:', { count: data?.length, isArray: Array.isArray(data), sample: data?.[0] })
 
-      if (mountedRef.current) {
-        setNews(data || [])
-        setProviders(getActiveNewsProviders())
+        if (mountedRef.current) {
+          setNews(data || [])
+          setProviders(getActiveNewsProviders())
+        }
+      } catch (err) {
+        if (mountedRef.current) {
+          setError(err.message)
+          console.error('[useNews] Error:', err)
+        }
+      } finally {
+        if (mountedRef.current) {
+          // Debug: console.log('[useNews] Setting isLoading to false')
+          setIsLoading(false)
+        }
       }
-    } catch (err) {
-      if (mountedRef.current) {
-        setError(err.message)
-        console.error('[useNews] Error:', err)
-      }
-    } finally {
-      if (mountedRef.current) {
-        console.log('[useNews] Setting isLoading to false')
-        setIsLoading(false)
-      }
-    }
-  }, [category, limit])
+    },
+    [category, limit]
+  )
 
   // Manual refresh function
   const refresh = useCallback(() => {
@@ -100,7 +103,7 @@ export function useNews(options = {}) {
     error,
     refresh,
     providers,
-    hasProviders: providers.length > 0
+    hasProviders: providers.length > 0,
   }
 }
 
@@ -161,7 +164,7 @@ export function useSymbolNews(symbol, options = {}) {
     news,
     isLoading,
     error,
-    refresh: loadNews
+    refresh: loadNews,
   }
 }
 

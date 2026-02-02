@@ -4,7 +4,7 @@ import { Download, X, Smartphone } from 'lucide-react'
 // Context for sharing install state across components
 const InstallContext = createContext({
   isInstallable: false,
-  triggerInstall: () => {}
+  triggerInstall: () => {},
 })
 
 export const useInstallPrompt = () => useContext(InstallContext)
@@ -41,7 +41,7 @@ export default function InstallPrompt({ children }) {
     setIsIOS(isIOSDevice)
 
     // Listen for beforeinstallprompt (Chrome, Edge, etc.)
-    const handleBeforeInstallPrompt = (e) => {
+    const handleBeforeInstallPrompt = e => {
       e.preventDefault()
       setDeferredPrompt(e)
       setIsInstallable(true)
@@ -76,7 +76,7 @@ export default function InstallPrompt({ children }) {
     const { outcome } = await deferredPrompt.userChoice
 
     if (outcome === 'accepted') {
-      console.log('PWA installed')
+      // PWA was installed successfully
     }
 
     setDeferredPrompt(null)
@@ -132,7 +132,7 @@ export default function InstallPrompt({ children }) {
                   Tap the <strong>Share</strong> button
                   <span className="ios-share-icon">
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-                      <path d="M16 5l-1.42 1.42-1.59-1.59V16h-2V4.83L9.41 6.42 8 5l4-4 4 4zm4 5v11c0 1.1-.9 2-2 2H6c-1.11 0-2-.9-2-2V10c0-1.11.89-2 2-2h3v2H6v11h12V10h-3V8h3c1.1 0 2 .89 2 2z"/>
+                      <path d="M16 5l-1.42 1.42-1.59-1.59V16h-2V4.83L9.41 6.42 8 5l4-4 4 4zm4 5v11c0 1.1-.9 2-2 2H6c-1.11 0-2-.9-2-2V10c0-1.11.89-2 2-2h3v2H6v11h12V10h-3V8h3c1.1 0 2 .89 2 2z" />
                     </svg>
                   </span>
                 </span>
@@ -174,16 +174,10 @@ export default function InstallPrompt({ children }) {
           </div>
         </div>
         <div className="install-prompt-actions">
-          <button
-            className="install-prompt-btn install"
-            onClick={handleInstall}
-          >
+          <button className="install-prompt-btn install" onClick={handleInstall}>
             Install
           </button>
-          <button
-            className="install-prompt-btn dismiss"
-            onClick={handleRemindLater}
-          >
+          <button className="install-prompt-btn dismiss" onClick={handleRemindLater}>
             Later
           </button>
         </div>

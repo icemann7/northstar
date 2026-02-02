@@ -16,12 +16,12 @@ export const FUTURES_CONTRACTS = {
     underlying: 'S&P 500 Index',
     multiplier: 50,
     tickSize: 0.25,
-    tickValue: 12.50,
+    tickValue: 12.5,
     tradingHours: '17:00-16:00 CT (Sun-Fri)',
     expirationMonths: ['H', 'M', 'U', 'Z'], // Mar, Jun, Sep, Dec
     marginInitial: 12650,
     marginMaintenance: 11500,
-    settlementType: 'cash'
+    settlementType: 'cash',
   },
   NQ: {
     name: 'E-mini NASDAQ-100',
@@ -30,12 +30,12 @@ export const FUTURES_CONTRACTS = {
     underlying: 'NASDAQ-100 Index',
     multiplier: 20,
     tickSize: 0.25,
-    tickValue: 5.00,
+    tickValue: 5.0,
     tradingHours: '17:00-16:00 CT (Sun-Fri)',
     expirationMonths: ['H', 'M', 'U', 'Z'],
     marginInitial: 17600,
     marginMaintenance: 16000,
-    settlementType: 'cash'
+    settlementType: 'cash',
   },
   YM: {
     name: 'E-mini Dow',
@@ -44,12 +44,12 @@ export const FUTURES_CONTRACTS = {
     underlying: 'Dow Jones Industrial Average',
     multiplier: 5,
     tickSize: 1,
-    tickValue: 5.00,
+    tickValue: 5.0,
     tradingHours: '17:00-16:00 CT (Sun-Fri)',
     expirationMonths: ['H', 'M', 'U', 'Z'],
     marginInitial: 9350,
     marginMaintenance: 8500,
-    settlementType: 'cash'
+    settlementType: 'cash',
   },
   RTY: {
     name: 'E-mini Russell 2000',
@@ -58,12 +58,12 @@ export const FUTURES_CONTRACTS = {
     underlying: 'Russell 2000 Index',
     multiplier: 50,
     tickSize: 0.1,
-    tickValue: 5.00,
+    tickValue: 5.0,
     tradingHours: '17:00-16:00 CT (Sun-Fri)',
     expirationMonths: ['H', 'M', 'U', 'Z'],
     marginInitial: 7150,
     marginMaintenance: 6500,
-    settlementType: 'cash'
+    settlementType: 'cash',
   },
 
   // Commodity Futures
@@ -74,13 +74,13 @@ export const FUTURES_CONTRACTS = {
     underlying: 'West Texas Intermediate Crude',
     multiplier: 1000,
     tickSize: 0.01,
-    tickValue: 10.00,
+    tickValue: 10.0,
     tradingHours: '17:00-16:00 CT (Sun-Fri)',
     expirationMonths: ['F', 'G', 'H', 'J', 'K', 'M', 'N', 'Q', 'U', 'V', 'X', 'Z'], // All months
     marginInitial: 6160,
     marginMaintenance: 5600,
     settlementType: 'physical',
-    unit: 'barrels'
+    unit: 'barrels',
   },
   GC: {
     name: 'Gold',
@@ -89,13 +89,13 @@ export const FUTURES_CONTRACTS = {
     underlying: 'Gold',
     multiplier: 100,
     tickSize: 0.1,
-    tickValue: 10.00,
+    tickValue: 10.0,
     tradingHours: '17:00-16:00 CT (Sun-Fri)',
     expirationMonths: ['G', 'J', 'M', 'Q', 'V', 'Z'], // Feb, Apr, Jun, Aug, Oct, Dec
     marginInitial: 10450,
     marginMaintenance: 9500,
     settlementType: 'physical',
-    unit: 'troy ounces'
+    unit: 'troy ounces',
   },
   SI: {
     name: 'Silver',
@@ -104,13 +104,13 @@ export const FUTURES_CONTRACTS = {
     underlying: 'Silver',
     multiplier: 5000,
     tickSize: 0.005,
-    tickValue: 25.00,
+    tickValue: 25.0,
     tradingHours: '17:00-16:00 CT (Sun-Fri)',
     expirationMonths: ['H', 'K', 'N', 'U', 'Z'], // Mar, May, Jul, Sep, Dec
     marginInitial: 9900,
     marginMaintenance: 9000,
     settlementType: 'physical',
-    unit: 'troy ounces'
+    unit: 'troy ounces',
   },
   NG: {
     name: 'Natural Gas',
@@ -119,13 +119,13 @@ export const FUTURES_CONTRACTS = {
     underlying: 'Henry Hub Natural Gas',
     multiplier: 10000,
     tickSize: 0.001,
-    tickValue: 10.00,
+    tickValue: 10.0,
     tradingHours: '17:00-16:00 CT (Sun-Fri)',
     expirationMonths: ['F', 'G', 'H', 'J', 'K', 'M', 'N', 'Q', 'U', 'V', 'X', 'Z'],
     marginInitial: 2970,
     marginMaintenance: 2700,
     settlementType: 'physical',
-    unit: 'MMBtu'
+    unit: 'MMBtu',
   },
 
   // Agricultural Futures
@@ -136,13 +136,13 @@ export const FUTURES_CONTRACTS = {
     underlying: 'Corn',
     multiplier: 5000,
     tickSize: 0.25,
-    tickValue: 12.50,
+    tickValue: 12.5,
     tradingHours: '19:00-07:45, 08:30-13:20 CT',
     expirationMonths: ['H', 'K', 'N', 'U', 'Z'], // Mar, May, Jul, Sep, Dec
     marginInitial: 1650,
     marginMaintenance: 1500,
     settlementType: 'physical',
-    unit: 'bushels'
+    unit: 'bushels',
   },
   ZS: {
     name: 'Soybeans',
@@ -151,13 +151,13 @@ export const FUTURES_CONTRACTS = {
     underlying: 'Soybeans',
     multiplier: 5000,
     tickSize: 0.25,
-    tickValue: 12.50,
+    tickValue: 12.5,
     tradingHours: '19:00-07:45, 08:30-13:20 CT',
     expirationMonths: ['F', 'H', 'K', 'N', 'Q', 'U', 'X'], // Jan, Mar, May, Jul, Aug, Sep, Nov
     marginInitial: 2200,
     marginMaintenance: 2000,
     settlementType: 'physical',
-    unit: 'bushels'
+    unit: 'bushels',
   },
   ZW: {
     name: 'Wheat',
@@ -166,13 +166,13 @@ export const FUTURES_CONTRACTS = {
     underlying: 'Chicago SRW Wheat',
     multiplier: 5000,
     tickSize: 0.25,
-    tickValue: 12.50,
+    tickValue: 12.5,
     tradingHours: '19:00-07:45, 08:30-13:20 CT',
     expirationMonths: ['H', 'K', 'N', 'U', 'Z'],
     marginInitial: 1815,
     marginMaintenance: 1650,
     settlementType: 'physical',
-    unit: 'bushels'
+    unit: 'bushels',
   },
 
   // Currency Futures
@@ -189,7 +189,7 @@ export const FUTURES_CONTRACTS = {
     marginInitial: 2420,
     marginMaintenance: 2200,
     settlementType: 'physical',
-    unit: 'euros'
+    unit: 'euros',
   },
   _6J: {
     name: 'Japanese Yen',
@@ -204,7 +204,7 @@ export const FUTURES_CONTRACTS = {
     marginInitial: 3300,
     marginMaintenance: 3000,
     settlementType: 'physical',
-    unit: 'yen'
+    unit: 'yen',
   },
 
   // Interest Rate Futures
@@ -221,7 +221,7 @@ export const FUTURES_CONTRACTS = {
     marginInitial: 2200,
     marginMaintenance: 2000,
     settlementType: 'physical',
-    unit: 'face value'
+    unit: 'face value',
   },
   ZB: {
     name: 'T-Bond',
@@ -236,8 +236,8 @@ export const FUTURES_CONTRACTS = {
     marginInitial: 4290,
     marginMaintenance: 3900,
     settlementType: 'physical',
-    unit: 'face value'
-  }
+    unit: 'face value',
+  },
 }
 
 /**
@@ -255,7 +255,7 @@ export const MONTH_CODES = {
   U: { month: 9, name: 'September' },
   V: { month: 10, name: 'October' },
   X: { month: 11, name: 'November' },
-  Z: { month: 12, name: 'December' }
+  Z: { month: 12, name: 'December' },
 }
 
 /**
@@ -299,7 +299,7 @@ export function parseFuturesSymbol(symbol) {
     month: MONTH_CODES[monthCode]?.month,
     monthName: MONTH_CODES[monthCode]?.name,
     year,
-    fullSymbol: symbol
+    fullSymbol: symbol,
   }
 }
 
@@ -322,7 +322,13 @@ export function buildFuturesSymbol(root, month, year) {
  * @param {number} daysToExpiry - Days until contract expiration
  * @returns {number} Theoretical futures price
  */
-export function calculateTheoreticalPrice(spotPrice, riskFreeRate, dividendYield = 0, storageCost = 0, daysToExpiry) {
+export function calculateTheoreticalPrice(
+  spotPrice,
+  riskFreeRate,
+  dividendYield = 0,
+  storageCost = 0,
+  daysToExpiry
+) {
   const T = daysToExpiry / 365
   // F = S * e^((r - d + c) * T)
   return spotPrice * Math.exp((riskFreeRate - dividendYield + storageCost) * T)
@@ -434,7 +440,7 @@ export function getNextExpiration(symbol, fromDate = new Date()) {
     monthCode: getMonthCode(nextMonth),
     year: nextYear,
     expirationDate,
-    daysToExpiry: Math.ceil((expirationDate - fromDate) / (1000 * 60 * 60 * 24))
+    daysToExpiry: Math.ceil((expirationDate - fromDate) / (1000 * 60 * 60 * 24)),
   }
 }
 
@@ -473,7 +479,12 @@ export function getRollDate(expirationDate, rollDaysBefore = 3) {
  * @param {string} adjustmentMethod - 'ratio' or 'difference'
  * @returns {Array} Adjusted continuous contract data
  */
-export function createContinuousContract(frontMonthData, backMonthData, rollDate, adjustmentMethod = 'ratio') {
+export function createContinuousContract(
+  frontMonthData,
+  backMonthData,
+  rollDate,
+  adjustmentMethod = 'ratio'
+) {
   const rollTimestamp = rollDate.getTime()
 
   // Find prices at roll date for adjustment
@@ -497,16 +508,15 @@ export function createContinuousContract(frontMonthData, backMonthData, rollDate
   for (const point of frontMonthData) {
     const pointDate = new Date(point.date)
     if (pointDate < rollDate) {
-      const adjustedPrice = adjustmentMethod === 'ratio'
-        ? point.price * adjustment
-        : point.price + adjustment
+      const adjustedPrice =
+        adjustmentMethod === 'ratio' ? point.price * adjustment : point.price + adjustment
 
       continuousData.push({
         date: point.date,
         price: adjustedPrice,
         originalPrice: point.price,
         symbol: point.symbol,
-        adjusted: true
+        adjusted: true,
       })
     }
   }
@@ -520,7 +530,7 @@ export function createContinuousContract(frontMonthData, backMonthData, rollDate
         price: point.price,
         originalPrice: point.price,
         symbol: point.symbol,
-        adjusted: false
+        adjusted: false,
       })
     }
   }
@@ -538,11 +548,17 @@ export function analyzePosition(symbol, position, entryPrice, currentPrice, cont
   const contract = FUTURES_CONTRACTS[symbol]
   if (!contract) return null
 
-  const pnl = calculateFuturesPnL(position, entryPrice, currentPrice, contracts, contract.multiplier)
+  const pnl = calculateFuturesPnL(
+    position,
+    entryPrice,
+    currentPrice,
+    contracts,
+    contract.multiplier
+  )
   const notional = calculateNotionalValue(currentPrice, contracts, contract.multiplier)
   const marginRequired = calculateMarginRequired(symbol, contracts, true)
   const ticks = calculateTicks(entryPrice, currentPrice, contract.tickSize)
-  const tickPnl = calculateTickPnL(ticks, contract.tickValue, contracts)
+  const _tickPnl = calculateTickPnL(ticks, contract.tickValue, contracts)
 
   return {
     symbol,
@@ -558,7 +574,7 @@ export function analyzePosition(symbol, position, entryPrice, currentPrice, cont
     leverage: Number((notional / marginRequired).toFixed(1)),
     ticks,
     tickValue: contract.tickValue,
-    multiplier: contract.multiplier
+    multiplier: contract.multiplier,
   }
 }
 
@@ -579,5 +595,5 @@ export default {
   getNextExpiration,
   getRollDate,
   createContinuousContract,
-  analyzePosition
+  analyzePosition,
 }

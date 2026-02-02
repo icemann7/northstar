@@ -16,7 +16,7 @@ import {
   ALERT_PRIORITY,
   NOTIFICATION_CHANNELS,
   getAlertEngine,
-  playTestSound,
+  playTestSound as _playTestSound,
 } from './AlertEngine'
 
 // Mock the marketData module

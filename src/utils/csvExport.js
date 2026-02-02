@@ -19,22 +19,26 @@ function toCSV(data, headers, headerLabels = {}) {
   const headerRow = headers.map(h => headerLabels[h] || h).join(',')
 
   // Create data rows
-  const dataRows = data.map(row => {
-    return headers.map(h => {
-      const value = row[h]
-      // Handle undefined/null
-      if (value === undefined || value === null) return ''
-      // Handle strings that might contain commas
-      if (typeof value === 'string' && (value.includes(',') || value.includes('"'))) {
-        return `"${value.replace(/"/g, '""')}"`
-      }
-      // Handle numbers
-      if (typeof value === 'number') {
-        return isNaN(value) ? '' : value
-      }
-      return value
-    }).join(',')
-  }).join('\n')
+  const dataRows = data
+    .map(row => {
+      return headers
+        .map(h => {
+          const value = row[h]
+          // Handle undefined/null
+          if (value === undefined || value === null) return ''
+          // Handle strings that might contain commas
+          if (typeof value === 'string' && (value.includes(',') || value.includes('"'))) {
+            return `"${value.replace(/"/g, '""')}"`
+          }
+          // Handle numbers
+          if (typeof value === 'number') {
+            return isNaN(value) ? '' : value
+          }
+          return value
+        })
+        .join(',')
+    })
+    .join('\n')
 
   return `${headerRow}\n${dataRows}`
 }
@@ -81,7 +85,7 @@ export function exportTradeLog(trades, filename = 'trade_log.csv') {
     'pnl',
     'pnlPercent',
     'commission',
-    'slippage'
+    'slippage',
   ]
 
   const headerLabels = {
@@ -95,7 +99,7 @@ export function exportTradeLog(trades, filename = 'trade_log.csv') {
     pnl: 'P&L',
     pnlPercent: 'P&L %',
     commission: 'Commission',
-    slippage: 'Slippage'
+    slippage: 'Slippage',
   }
 
   const csv = toCSV(trades, headers, headerLabels)
@@ -117,7 +121,7 @@ export function exportEquityCurve(equityWithDates, filename = 'equity_curve.csv'
   const headers = ['date', 'value']
   const headerLabels = {
     date: 'Date',
-    value: 'Portfolio Value'
+    value: 'Portfolio Value',
   }
 
   const csv = toCSV(equityWithDates, headers, headerLabels)
@@ -183,7 +187,7 @@ export function exportMetricsSummary(metrics, filename = 'metrics_summary.csv') 
     informationRatio: 'Information Ratio',
 
     // Other
-    tradingDays: 'Trading Days'
+    tradingDays: 'Trading Days',
   }
 
   // Convert metrics object to array format
@@ -191,13 +195,13 @@ export function exportMetricsSummary(metrics, filename = 'metrics_summary.csv') 
     .filter(([key]) => metrics[key] !== undefined)
     .map(([key, label]) => ({
       metric: label,
-      value: metrics[key]
+      value: metrics[key],
     }))
 
   const headers = ['metric', 'value']
   const headerLabels = {
     metric: 'Metric',
-    value: 'Value'
+    value: 'Value',
   }
 
   const csv = toCSV(data, headers, headerLabels)
@@ -219,7 +223,7 @@ export function exportMonthlyReturns(monthlyReturns, filename = 'monthly_returns
   const headers = ['month', 'return']
   const headerLabels = {
     month: 'Month',
-    return: 'Return (%)'
+    return: 'Return (%)',
   }
 
   const csv = toCSV(monthlyReturns, headers, headerLabels)
@@ -263,7 +267,7 @@ export function exportFullReport(results, filename = 'backtest_report.csv') {
     ['Calmar Ratio', metrics.calmarRatio],
     ['Win Rate', `${metrics.winRate}%`],
     ['Profit Factor', metrics.profitFactor],
-    ['Total Trades', metrics.totalTrades]
+    ['Total Trades', metrics.totalTrades],
   ]
 
   metricRows.forEach(([label, value]) => {
@@ -327,7 +331,7 @@ export function exportOptimizationResults(results, filename = 'optimization_resu
     'sharpeRatio',
     'maxDrawdown',
     'winRate',
-    'totalTrades'
+    'totalTrades',
   ]
 
   const headerLabels = {
@@ -335,7 +339,7 @@ export function exportOptimizationResults(results, filename = 'optimization_resu
     sharpeRatio: 'Sharpe',
     maxDrawdown: 'Max DD (%)',
     winRate: 'Win Rate (%)',
-    totalTrades: 'Trades'
+    totalTrades: 'Trades',
   }
 
   // Flatten params into row
@@ -345,7 +349,7 @@ export function exportOptimizationResults(results, filename = 'optimization_resu
     sharpeRatio: r.sharpeRatio,
     maxDrawdown: r.maxDrawdown,
     winRate: r.winRate,
-    totalTrades: r.totalTrades
+    totalTrades: r.totalTrades,
   }))
 
   const csv = toCSV(data, headers, headerLabels)
@@ -422,13 +426,12 @@ let pdfModulesPromise = null
  */
 async function loadPdfModules() {
   if (!pdfModulesPromise) {
-    pdfModulesPromise = Promise.all([
-      import('jspdf'),
-      import('jspdf-autotable')
-    ]).then(([jspdfModule, autoTableModule]) => ({
-      jsPDF: jspdfModule.jsPDF,
-      autoTable: autoTableModule.default
-    }))
+    pdfModulesPromise = Promise.all([import('jspdf'), import('jspdf-autotable')]).then(
+      ([jspdfModule, autoTableModule]) => ({
+        jsPDF: jspdfModule.jsPDF,
+        autoTable: autoTableModule.default,
+      })
+    )
   }
   return pdfModulesPromise
 }
@@ -440,7 +443,7 @@ function formatNumberPdf(num, decimals = 2) {
   if (num === null || num === undefined || isNaN(num)) return 'N/A'
   return Number(num).toLocaleString('en-US', {
     minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals
+    maximumFractionDigits: decimals,
   })
 }
 
@@ -467,7 +470,7 @@ function formatPercentPdf(num) {
  * @param {Object} options - Export options
  * @param {string} filename - Optional filename
  */
-export async function exportPDFReport(results, options = {}, filename = 'backtest_report.pdf') {
+export async function exportPDFReport(results, _options = {}, filename = 'backtest_report.pdf') {
   if (!results) {
     console.warn('No results to export')
     return
@@ -479,7 +482,7 @@ export async function exportPDFReport(results, options = {}, filename = 'backtes
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
-    format: 'a4'
+    format: 'a4',
   })
 
   const pageWidth = doc.internal.pageSize.getWidth()
@@ -523,7 +526,7 @@ export async function exportPDFReport(results, options = {}, filename = 'backtes
     ['Strategy', results.strategyId || results.strategy || 'Custom'],
     ['Symbols', Array.isArray(results.symbols) ? results.symbols.join(', ') : 'N/A'],
     ['Date Range', `${results.startDate || 'N/A'} to ${results.endDate || 'N/A'}`],
-    ['Initial Capital', formatCurrencyPdf(results.initialCapital)]
+    ['Initial Capital', formatCurrencyPdf(results.initialCapital)],
   ]
 
   configItems.forEach(([label, value]) => {
@@ -548,10 +551,30 @@ export async function exportPDFReport(results, options = {}, filename = 'backtes
 
   // Create metrics table
   const performanceData = [
-    ['Total Return', formatPercentPdf(metrics.totalReturn), 'Sharpe Ratio', formatNumberPdf(metrics.sharpeRatio)],
-    ['CAGR', formatPercentPdf(metrics.cagr), 'Sortino Ratio', formatNumberPdf(metrics.sortinoRatio)],
-    ['Max Drawdown', formatPercentPdf(metrics.maxDrawdown), 'Calmar Ratio', formatNumberPdf(metrics.calmarRatio)],
-    ['Final Value', formatCurrencyPdf(metrics.finalValue), 'Profit Factor', formatNumberPdf(metrics.profitFactor)]
+    [
+      'Total Return',
+      formatPercentPdf(metrics.totalReturn),
+      'Sharpe Ratio',
+      formatNumberPdf(metrics.sharpeRatio),
+    ],
+    [
+      'CAGR',
+      formatPercentPdf(metrics.cagr),
+      'Sortino Ratio',
+      formatNumberPdf(metrics.sortinoRatio),
+    ],
+    [
+      'Max Drawdown',
+      formatPercentPdf(metrics.maxDrawdown),
+      'Calmar Ratio',
+      formatNumberPdf(metrics.calmarRatio),
+    ],
+    [
+      'Final Value',
+      formatCurrencyPdf(metrics.finalValue),
+      'Profit Factor',
+      formatNumberPdf(metrics.profitFactor),
+    ],
   ]
 
   autoTable(doc, {
@@ -561,15 +584,15 @@ export async function exportPDFReport(results, options = {}, filename = 'backtes
     theme: 'plain',
     styles: {
       fontSize: 10,
-      cellPadding: 3
+      cellPadding: 3,
     },
     columnStyles: {
       0: { fontStyle: 'bold', cellWidth: 40 },
       1: { cellWidth: 35 },
       2: { fontStyle: 'bold', cellWidth: 40 },
-      3: { cellWidth: 35 }
+      3: { cellWidth: 35 },
     },
-    margin: { left: margin, right: margin }
+    margin: { left: margin, right: margin },
   })
 
   yPos = doc.lastAutoTable.finalY + 10
@@ -586,7 +609,12 @@ export async function exportPDFReport(results, options = {}, filename = 'backtes
     ['Total Trades', metrics.totalTrades || 0, 'Win Rate', formatPercentPdf(metrics.winRate)],
     ['Winning Trades', metrics.winningTrades || 0, 'Avg Win', formatCurrencyPdf(metrics.avgWin)],
     ['Losing Trades', metrics.losingTrades || 0, 'Avg Loss', formatCurrencyPdf(metrics.avgLoss)],
-    ['Largest Win', formatCurrencyPdf(metrics.largestWin), 'Largest Loss', formatCurrencyPdf(metrics.largestLoss)]
+    [
+      'Largest Win',
+      formatCurrencyPdf(metrics.largestWin),
+      'Largest Loss',
+      formatCurrencyPdf(metrics.largestLoss),
+    ],
   ]
 
   autoTable(doc, {
@@ -596,15 +624,15 @@ export async function exportPDFReport(results, options = {}, filename = 'backtes
     theme: 'plain',
     styles: {
       fontSize: 10,
-      cellPadding: 3
+      cellPadding: 3,
     },
     columnStyles: {
       0: { fontStyle: 'bold', cellWidth: 40 },
       1: { cellWidth: 35 },
       2: { fontStyle: 'bold', cellWidth: 40 },
-      3: { cellWidth: 35 }
+      3: { cellWidth: 35 },
     },
-    margin: { left: margin, right: margin }
+    margin: { left: margin, right: margin },
   })
 
   yPos = doc.lastAutoTable.finalY + 10
@@ -618,10 +646,30 @@ export async function exportPDFReport(results, options = {}, filename = 'backtes
   yPos += 8
 
   const riskMetrics = [
-    ['Value at Risk (95%)', formatPercentPdf(metrics.valueAtRisk), 'Recovery Factor', formatNumberPdf(metrics.recoveryFactor)],
-    ['Conditional VaR', formatPercentPdf(metrics.conditionalVaR), 'Ulcer Index', formatNumberPdf(metrics.ulcerIndex)],
-    ['Max DD Duration', `${metrics.maxDrawdownDuration || 0} days`, 'Tail Ratio', formatNumberPdf(metrics.tailRatio)],
-    ['Avg DD Duration', `${metrics.avgDrawdownDuration || 0} days`, 'Omega Ratio', formatNumberPdf(metrics.omegaRatio)]
+    [
+      'Value at Risk (95%)',
+      formatPercentPdf(metrics.valueAtRisk),
+      'Recovery Factor',
+      formatNumberPdf(metrics.recoveryFactor),
+    ],
+    [
+      'Conditional VaR',
+      formatPercentPdf(metrics.conditionalVaR),
+      'Ulcer Index',
+      formatNumberPdf(metrics.ulcerIndex),
+    ],
+    [
+      'Max DD Duration',
+      `${metrics.maxDrawdownDuration || 0} days`,
+      'Tail Ratio',
+      formatNumberPdf(metrics.tailRatio),
+    ],
+    [
+      'Avg DD Duration',
+      `${metrics.avgDrawdownDuration || 0} days`,
+      'Omega Ratio',
+      formatNumberPdf(metrics.omegaRatio),
+    ],
   ]
 
   autoTable(doc, {
@@ -631,15 +679,15 @@ export async function exportPDFReport(results, options = {}, filename = 'backtes
     theme: 'plain',
     styles: {
       fontSize: 10,
-      cellPadding: 3
+      cellPadding: 3,
     },
     columnStyles: {
       0: { fontStyle: 'bold', cellWidth: 40 },
       1: { cellWidth: 35 },
       2: { fontStyle: 'bold', cellWidth: 40 },
-      3: { cellWidth: 35 }
+      3: { cellWidth: 35 },
     },
-    margin: { left: margin, right: margin }
+    margin: { left: margin, right: margin },
   })
 
   yPos = doc.lastAutoTable.finalY + 15
@@ -659,15 +707,17 @@ export async function exportPDFReport(results, options = {}, filename = 'backtes
 
     yPos += 8
 
-    const tradeTableData = results.trades.slice(0, 20).map(trade => [
-      trade.executionDate || '',
-      trade.symbol || '',
-      trade.type || '',
-      formatCurrencyPdf(trade.executionPrice),
-      trade.shares || 0,
-      trade.pnl !== undefined ? formatCurrencyPdf(trade.pnl) : '',
-      trade.pnlPercent !== undefined ? formatPercentPdf(trade.pnlPercent) : ''
-    ])
+    const tradeTableData = results.trades
+      .slice(0, 20)
+      .map(trade => [
+        trade.executionDate || '',
+        trade.symbol || '',
+        trade.type || '',
+        formatCurrencyPdf(trade.executionPrice),
+        trade.shares || 0,
+        trade.pnl !== undefined ? formatCurrencyPdf(trade.pnl) : '',
+        trade.pnlPercent !== undefined ? formatPercentPdf(trade.pnlPercent) : '',
+      ])
 
     autoTable(doc, {
       startY: yPos,
@@ -678,11 +728,11 @@ export async function exportPDFReport(results, options = {}, filename = 'backtes
         fillColor: [30, 41, 59],
         textColor: 255,
         fontStyle: 'bold',
-        fontSize: 9
+        fontSize: 9,
       },
       styles: {
         fontSize: 8,
-        cellPadding: 2
+        cellPadding: 2,
       },
       columnStyles: {
         0: { cellWidth: 25 },
@@ -691,9 +741,9 @@ export async function exportPDFReport(results, options = {}, filename = 'backtes
         3: { cellWidth: 25 },
         4: { cellWidth: 18 },
         5: { cellWidth: 25 },
-        6: { cellWidth: 20 }
+        6: { cellWidth: 20 },
       },
-      margin: { left: margin, right: margin }
+      margin: { left: margin, right: margin },
     })
 
     yPos = doc.lastAutoTable.finalY + 10
@@ -705,12 +755,9 @@ export async function exportPDFReport(results, options = {}, filename = 'backtes
     doc.setPage(i)
     doc.setFontSize(8)
     doc.setTextColor(150)
-    doc.text(
-      `Page ${i} of ${pageCount}`,
-      pageWidth / 2,
-      doc.internal.pageSize.getHeight() - 10,
-      { align: 'center' }
-    )
+    doc.text(`Page ${i} of ${pageCount}`, pageWidth / 2, doc.internal.pageSize.getHeight() - 10, {
+      align: 'center',
+    })
   }
 
   // Save PDF
@@ -735,7 +782,7 @@ export async function exportTradeLogPDF(trades, filename = 'trade_log.pdf') {
   const doc = new jsPDF({
     orientation: 'landscape',
     unit: 'mm',
-    format: 'a4'
+    format: 'a4',
   })
 
   const pageWidth = doc.internal.pageSize.getWidth()
@@ -765,25 +812,39 @@ export async function exportTradeLogPDF(trades, filename = 'trade_log.pdf') {
     trade.pnl !== undefined ? formatCurrencyPdf(trade.pnl) : '',
     trade.pnlPercent !== undefined ? formatPercentPdf(trade.pnlPercent) : '',
     trade.commission !== undefined ? formatCurrencyPdf(trade.commission) : '',
-    trade.exitReason || ''
+    trade.exitReason || '',
   ])
 
   autoTable(doc, {
     startY: 35,
-    head: [['Date', 'Symbol', 'Type', 'Price', 'Shares', 'Cost', 'Proceeds', 'P&L', 'P&L %', 'Commission', 'Exit Reason']],
+    head: [
+      [
+        'Date',
+        'Symbol',
+        'Type',
+        'Price',
+        'Shares',
+        'Cost',
+        'Proceeds',
+        'P&L',
+        'P&L %',
+        'Commission',
+        'Exit Reason',
+      ],
+    ],
     body: tableData,
     theme: 'striped',
     headStyles: {
       fillColor: [30, 41, 59],
       textColor: 255,
       fontStyle: 'bold',
-      fontSize: 8
+      fontSize: 8,
     },
     styles: {
       fontSize: 7,
-      cellPadding: 2
+      cellPadding: 2,
     },
-    margin: { left: margin, right: margin }
+    margin: { left: margin, right: margin },
   })
 
   // Page numbers
@@ -792,12 +853,9 @@ export async function exportTradeLogPDF(trades, filename = 'trade_log.pdf') {
     doc.setPage(i)
     doc.setFontSize(8)
     doc.setTextColor(150)
-    doc.text(
-      `Page ${i} of ${pageCount}`,
-      pageWidth / 2,
-      doc.internal.pageSize.getHeight() - 10,
-      { align: 'center' }
-    )
+    doc.text(`Page ${i} of ${pageCount}`, pageWidth / 2, doc.internal.pageSize.getHeight() - 10, {
+      align: 'center',
+    })
   }
 
   doc.save(filename)
@@ -821,10 +879,10 @@ export async function exportMetricsSummaryPDF(metrics, filename = 'metrics_summa
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
-    format: 'a4'
+    format: 'a4',
   })
 
-  const pageWidth = doc.internal.pageSize.getWidth()
+  const _pageWidth = doc.internal.pageSize.getWidth()
   const margin = 15
   let yPos = 20
 
@@ -845,8 +903,8 @@ export async function exportMetricsSummaryPDF(metrics, filename = 'metrics_summa
         ['CAGR', formatPercentPdf(metrics.cagr)],
         ['Total Profit', formatCurrencyPdf(metrics.totalProfit)],
         ['Initial Capital', formatCurrencyPdf(metrics.initialCapital)],
-        ['Final Value', formatCurrencyPdf(metrics.finalValue)]
-      ]
+        ['Final Value', formatCurrencyPdf(metrics.finalValue)],
+      ],
     },
     {
       title: 'Risk-Adjusted Returns',
@@ -855,8 +913,8 @@ export async function exportMetricsSummaryPDF(metrics, filename = 'metrics_summa
         ['Sortino Ratio', formatNumberPdf(metrics.sortinoRatio)],
         ['Calmar Ratio', formatNumberPdf(metrics.calmarRatio)],
         ['Omega Ratio', formatNumberPdf(metrics.omegaRatio)],
-        ['Tail Ratio', formatNumberPdf(metrics.tailRatio)]
-      ]
+        ['Tail Ratio', formatNumberPdf(metrics.tailRatio)],
+      ],
     },
     {
       title: 'Risk Metrics',
@@ -865,8 +923,8 @@ export async function exportMetricsSummaryPDF(metrics, filename = 'metrics_summa
         ['Value at Risk (95%)', formatPercentPdf(metrics.valueAtRisk)],
         ['Conditional VaR', formatPercentPdf(metrics.conditionalVaR)],
         ['Ulcer Index', formatNumberPdf(metrics.ulcerIndex)],
-        ['Recovery Factor', formatNumberPdf(metrics.recoveryFactor)]
-      ]
+        ['Recovery Factor', formatNumberPdf(metrics.recoveryFactor)],
+      ],
     },
     {
       title: 'Trade Statistics',
@@ -875,9 +933,9 @@ export async function exportMetricsSummaryPDF(metrics, filename = 'metrics_summa
         ['Win Rate', formatPercentPdf(metrics.winRate)],
         ['Profit Factor', formatNumberPdf(metrics.profitFactor)],
         ['Expectancy', formatCurrencyPdf(metrics.expectancy)],
-        ['Avg Trade', formatCurrencyPdf(metrics.avgTrade)]
-      ]
-    }
+        ['Avg Trade', formatCurrencyPdf(metrics.avgTrade)],
+      ],
+    },
   ]
 
   metricGroups.forEach(group => {
@@ -894,13 +952,13 @@ export async function exportMetricsSummaryPDF(metrics, filename = 'metrics_summa
       theme: 'plain',
       styles: {
         fontSize: 10,
-        cellPadding: 3
+        cellPadding: 3,
       },
       columnStyles: {
         0: { fontStyle: 'bold', cellWidth: 50 },
-        1: { cellWidth: 40 }
+        1: { cellWidth: 40 },
       },
-      margin: { left: margin, right: margin }
+      margin: { left: margin, right: margin },
     })
 
     yPos = doc.lastAutoTable.finalY + 10

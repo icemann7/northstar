@@ -7,8 +7,9 @@ import { TrendingDown, Clock, AlertTriangle, Info } from 'lucide-react'
  */
 export default function DrawdownChart({
   equityWithDates,
-  initialCapital = 10000,
-  height = 200
+  // initialCapital kept for API compatibility
+  initialCapital: _initialCapital = 10000,
+  height = 200,
 }) {
   const [hoveredIndex, setHoveredIndex] = useState(null)
   const svgRef = useRef(null)
@@ -46,9 +47,11 @@ export default function DrawdownChart({
             endDate: equityWithDates[periodEnd].date,
             recoveryDate,
             peakValue: currentPeriodPeakValue,
-            troughValue: Math.min(...equityWithDates.slice(currentPeriodStart, i).map(e => e.value)),
+            troughValue: Math.min(
+              ...equityWithDates.slice(currentPeriodStart, i).map(e => e.value)
+            ),
             duration: periodEnd - currentPeriodStart + 1,
-            recoveryDays: i - currentPeriodStart
+            recoveryDays: i - currentPeriodStart,
           })
 
           currentPeriodStart = null
@@ -63,7 +66,7 @@ export default function DrawdownChart({
       drawdowns.push({
         date: equityWithDates[i].date,
         value: -drawdown, // Negative for display
-        equity: value
+        equity: value,
       })
 
       // Track max drawdown
@@ -93,22 +96,24 @@ export default function DrawdownChart({
         troughValue: Math.min(...equityWithDates.slice(currentPeriodStart).map(e => e.value)),
         duration: lastIdx - currentPeriodStart + 1,
         recoveryDays: null,
-        ongoing: true
+        ongoing: true,
       })
     }
 
     // Calculate stats
-    const avgDuration = periods.length > 0
-      ? periods.reduce((sum, p) => sum + p.duration, 0) / periods.length
-      : 0
+    const avgDuration =
+      periods.length > 0 ? periods.reduce((sum, p) => sum + p.duration, 0) / periods.length : 0
 
     const recoveredPeriods = periods.filter(p => p.recoveryIdx !== null)
-    const avgRecovery = recoveredPeriods.length > 0
-      ? recoveredPeriods.reduce((sum, p) => sum + p.recoveryDays, 0) / recoveredPeriods.length
-      : 0
+    const avgRecovery =
+      recoveredPeriods.length > 0
+        ? recoveredPeriods.reduce((sum, p) => sum + p.recoveryDays, 0) / recoveredPeriods.length
+        : 0
 
-    const longestPeriod = periods.reduce((max, p) =>
-      p.duration > (max?.duration || 0) ? p : max, null)
+    const longestPeriod = periods.reduce(
+      (max, p) => (p.duration > (max?.duration || 0) ? p : max),
+      null
+    )
 
     return {
       drawdowns,
@@ -117,7 +122,7 @@ export default function DrawdownChart({
       maxDrawdownIdx,
       avgDuration: Math.round(avgDuration),
       avgRecovery: Math.round(avgRecovery),
-      longestPeriod
+      longestPeriod,
     }
   }, [equityWithDates])
 
@@ -133,23 +138,29 @@ export default function DrawdownChart({
       minY: Math.min(minDrawdown * 1.1, -5), // At least show -5%
       maxY: 0,
       minX: 0,
-      maxX: drawdownAnalysis.drawdowns.length - 1
+      maxX: drawdownAnalysis.drawdowns.length - 1,
     }
   }, [drawdownAnalysis])
 
   // Convert data to SVG coordinates
-  const toSvgX = (index) => {
+  const toSvgX = index => {
     const width = 560
     const padding = 50
     if (chartBounds.maxX === chartBounds.minX) return padding
-    return padding + ((index - chartBounds.minX) / (chartBounds.maxX - chartBounds.minX)) * (width - padding - 20)
+    return (
+      padding +
+      ((index - chartBounds.minX) / (chartBounds.maxX - chartBounds.minX)) * (width - padding - 20)
+    )
   }
 
-  const toSvgY = (value) => {
+  const toSvgY = value => {
     const svgHeight = height - 40
     const padding = 20
     if (chartBounds.maxY === chartBounds.minY) return svgHeight / 2
-    return padding + ((chartBounds.maxY - value) / (chartBounds.maxY - chartBounds.minY)) * (svgHeight - padding)
+    return (
+      padding +
+      ((chartBounds.maxY - value) / (chartBounds.maxY - chartBounds.minY)) * (svgHeight - padding)
+    )
   }
 
   // Generate area path
@@ -168,18 +179,22 @@ export default function DrawdownChart({
     path += ' Z'
 
     return path
-  }, [drawdownAnalysis, chartBounds])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [drawdownAnalysis, chartBounds, toSvgX, toSvgY])
 
   // Mouse handlers
-  const handleMouseMove = (e) => {
+  const handleMouseMove = e => {
     if (!svgRef.current || !drawdownAnalysis) return
     const rect = svgRef.current.getBoundingClientRect()
     const mouseX = e.clientX - rect.left
     const normalizedX = (mouseX - 50) / (rect.width - 70)
-    const dataIndex = Math.max(0, Math.min(
-      Math.floor(normalizedX * drawdownAnalysis.drawdowns.length),
-      drawdownAnalysis.drawdowns.length - 1
-    ))
+    const dataIndex = Math.max(
+      0,
+      Math.min(
+        Math.floor(normalizedX * drawdownAnalysis.drawdowns.length),
+        drawdownAnalysis.drawdowns.length - 1
+      )
+    )
     setHoveredIndex(dataIndex)
   }
 
@@ -236,29 +251,31 @@ export default function DrawdownChart({
       >
         {/* Grid lines */}
         <g className="grid-lines">
-          {[0, -10, -20, -30, -40, -50].filter(v => v >= chartBounds.minY).map(pct => (
-            <g key={pct}>
-              <line
-                x1="50"
-                y1={toSvgY(pct)}
-                x2="580"
-                y2={toSvgY(pct)}
-                stroke="var(--border-subtle)"
-                strokeDasharray={pct === 0 ? 'none' : '2,4'}
-                strokeWidth={pct === 0 ? 2 : 1}
-              />
-              <text
-                x="45"
-                y={toSvgY(pct)}
-                fill="var(--text-muted)"
-                fontSize="10"
-                textAnchor="end"
-                dominantBaseline="middle"
-              >
-                {pct}%
-              </text>
-            </g>
-          ))}
+          {[0, -10, -20, -30, -40, -50]
+            .filter(v => v >= chartBounds.minY)
+            .map(pct => (
+              <g key={pct}>
+                <line
+                  x1="50"
+                  y1={toSvgY(pct)}
+                  x2="580"
+                  y2={toSvgY(pct)}
+                  stroke="var(--border-subtle)"
+                  strokeDasharray={pct === 0 ? 'none' : '2,4'}
+                  strokeWidth={pct === 0 ? 2 : 1}
+                />
+                <text
+                  x="45"
+                  y={toSvgY(pct)}
+                  fill="var(--text-muted)"
+                  fontSize="10"
+                  textAnchor="end"
+                  dominantBaseline="middle"
+                >
+                  {pct}%
+                </text>
+              </g>
+            ))}
         </g>
 
         {/* Drawdown area */}
@@ -280,7 +297,8 @@ export default function DrawdownChart({
 
         {/* Drawdown periods markers */}
         {drawdownAnalysis.periods.map((period, idx) => {
-          const maxDDInPeriod = Math.min(...drawdownAnalysis.drawdowns.slice(period.startIdx, period.endIdx + 1).map(d => d.value))
+          // maxDDInPeriod calculated for potential tooltip use
+          // const maxDDInPeriod = Math.min(...drawdownAnalysis.drawdowns.slice(period.startIdx, period.endIdx + 1).map(d => d.value))
           return (
             <rect
               key={idx}
@@ -340,7 +358,9 @@ export default function DrawdownChart({
           </div>
           <div className="tooltip-row">
             <span className="label">Equity</span>
-            <span className="value">${hoveredData.equity.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
+            <span className="value">
+              ${hoveredData.equity.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+            </span>
           </div>
         </div>
       )}
@@ -373,9 +393,7 @@ export default function DrawdownChart({
             })}
           </div>
           {drawdownAnalysis.periods.length > 5 && (
-            <div className="periods-more">
-              +{drawdownAnalysis.periods.length - 5} more periods
-            </div>
+            <div className="periods-more">+{drawdownAnalysis.periods.length - 5} more periods</div>
           )}
         </div>
       )}

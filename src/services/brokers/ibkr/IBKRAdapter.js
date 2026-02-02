@@ -20,38 +20,40 @@ import {
   ORDER_STATUS,
   ORDER_SIDE,
   ORDER_TYPE,
-  TIME_IN_FORCE
+  TIME_IN_FORCE,
 } from '../base/BrokerAdapter'
+
+// ORDER_STATUS is used in IBKR_ORDER_STATUS_MAP
 
 // IBKR Client Portal API endpoints
 const IBKR_ENDPOINTS = {
   // Client Portal Gateway runs locally by default
   gateway: 'https://localhost:5000',
   // Paper trading gateway (if configured separately)
-  paperGateway: 'https://localhost:5000'
+  paperGateway: 'https://localhost:5000',
 }
 
 // Map IBKR order status to standard status
 const IBKR_ORDER_STATUS_MAP = {
-  'Submitted': ORDER_STATUS.OPEN,
-  'Filled': ORDER_STATUS.FILLED,
-  'Cancelled': ORDER_STATUS.CANCELLED,
-  'Inactive': ORDER_STATUS.PENDING,
-  'PendingSubmit': ORDER_STATUS.PENDING,
-  'PendingCancel': ORDER_STATUS.PENDING,
-  'PreSubmitted': ORDER_STATUS.PENDING,
-  'ApiPending': ORDER_STATUS.PENDING,
-  'ApiCancelled': ORDER_STATUS.CANCELLED,
-  'Error': ORDER_STATUS.REJECTED
+  Submitted: ORDER_STATUS.OPEN,
+  Filled: ORDER_STATUS.FILLED,
+  Cancelled: ORDER_STATUS.CANCELLED,
+  Inactive: ORDER_STATUS.PENDING,
+  PendingSubmit: ORDER_STATUS.PENDING,
+  PendingCancel: ORDER_STATUS.PENDING,
+  PreSubmitted: ORDER_STATUS.PENDING,
+  ApiPending: ORDER_STATUS.PENDING,
+  ApiCancelled: ORDER_STATUS.CANCELLED,
+  Error: ORDER_STATUS.REJECTED,
 }
 
 // Map IBKR order types
 const IBKR_ORDER_TYPE_MAP = {
-  'MKT': ORDER_TYPE.MARKET,
-  'LMT': ORDER_TYPE.LIMIT,
-  'STP': ORDER_TYPE.STOP,
+  MKT: ORDER_TYPE.MARKET,
+  LMT: ORDER_TYPE.LIMIT,
+  STP: ORDER_TYPE.STOP,
   'STP LMT': ORDER_TYPE.STOP_LIMIT,
-  'MIT': ORDER_TYPE.MARKET  // Market if touched
+  MIT: ORDER_TYPE.MARKET, // Market if touched
 }
 
 /**
@@ -61,7 +63,7 @@ export class IBKRAdapter extends BrokerAdapter {
   constructor(options = {}) {
     super('Interactive Brokers')
     this.gatewayUrl = options.gatewayUrl || IBKR_ENDPOINTS.gateway
-    this.isPaper = options.paper !== false  // Default to paper trading
+    this.isPaper = options.paper !== false // Default to paper trading
     this.accountId = null
     this.sessionId = null
     this.websocket = null
@@ -133,15 +135,17 @@ export class IBKRAdapter extends BrokerAdapter {
 
       return {
         success: true,
-        account: this.account
+        account: this.account,
       }
-
     } catch (error) {
       this._setConnectionStatus(CONNECTION_STATUS.ERROR)
       this._setError(error)
 
       if (error.message.includes('ECONNREFUSED') || error.message.includes('fetch')) {
-        throw new Error('Cannot connect to IBKR Gateway. Ensure Client Portal Gateway is running on ' + this.gatewayUrl)
+        throw new Error(
+          'Cannot connect to IBKR Gateway. Ensure Client Portal Gateway is running on ' +
+            this.gatewayUrl
+        )
       }
 
       throw new Error(`Authentication failed: ${error.message}`)
@@ -158,7 +162,7 @@ export class IBKRAdapter extends BrokerAdapter {
     try {
       // Logout from session
       await this._request('POST', '/v1/api/logout')
-    } catch (e) {
+    } catch (_e) {
       // Ignore logout errors
     }
 
@@ -182,19 +186,13 @@ export class IBKRAdapter extends BrokerAdapter {
     }
 
     // Get account summary
-    const summary = await this._request(
-      'GET',
-      `/v1/api/portfolio/${this.accountId}/summary`
-    )
+    const summary = await this._request('GET', `/v1/api/portfolio/${this.accountId}/summary`)
 
     // Get account ledger for more details
     let ledger = {}
     try {
-      ledger = await this._request(
-        'GET',
-        `/v1/api/portfolio/${this.accountId}/ledger`
-      )
-    } catch (e) {
+      ledger = await this._request('GET', `/v1/api/portfolio/${this.accountId}/ledger`)
+    } catch (_e) {
       // Ledger might not be available for all account types
     }
 
@@ -207,11 +205,14 @@ export class IBKRAdapter extends BrokerAdapter {
       status: 'active',
       currency: baseCurrency,
       buyingPower: this._parseValue(summary.buyingpower?.amount) || 0,
-      cash: this._parseValue(ledgerData.cashbalance) || this._parseValue(summary.totalcashvalue?.amount) || 0,
+      cash:
+        this._parseValue(ledgerData.cashbalance) ||
+        this._parseValue(summary.totalcashvalue?.amount) ||
+        0,
       portfolioValue: this._parseValue(summary.netliquidation?.amount) || 0,
       equity: this._parseValue(summary.netliquidation?.amount) || 0,
       lastEquity: this._parseValue(summary.netliquidation?.amount) || 0,
-      dayTradeCount: 0,  // IBKR doesn't expose this directly
+      dayTradeCount: 0, // IBKR doesn't expose this directly
       tradingBlocked: false,
       accountBlocked: false,
       patternDayTrader: false,
@@ -223,8 +224,10 @@ export class IBKRAdapter extends BrokerAdapter {
       initialMargin: this._parseValue(summary.initmarginreq?.amount) || 0,
       unrealizedPnl: this._parseValue(ledgerData.unrealizedpnl) || 0,
       realizedPnl: this._parseValue(ledgerData.realizedpnl) || 0,
-      pnl: (this._parseValue(ledgerData.unrealizedpnl) || 0) + (this._parseValue(ledgerData.realizedpnl) || 0),
-      pnlPercent: 0  // Calculate if needed
+      pnl:
+        (this._parseValue(ledgerData.unrealizedpnl) || 0) +
+        (this._parseValue(ledgerData.realizedpnl) || 0),
+      pnlPercent: 0, // Calculate if needed
     }
 
     return this.account
@@ -242,10 +245,7 @@ export class IBKRAdapter extends BrokerAdapter {
       throw new Error('Not authenticated')
     }
 
-    const positions = await this._request(
-      'GET',
-      `/v1/api/portfolio/${this.accountId}/positions/0`
-    )
+    const positions = await this._request('GET', `/v1/api/portfolio/${this.accountId}/positions/0`)
 
     if (!Array.isArray(positions)) {
       return []
@@ -269,7 +269,7 @@ export class IBKRAdapter extends BrokerAdapter {
       unrealizedPLPercent: this._parseValue(pos.unrealizedPnlPercent) || 0,
       currentPrice: this._parseValue(pos.mktPrice) || 0,
       realizedPnl: this._parseValue(pos.realizedPnl) || 0,
-      currency: pos.currency || 'USD'
+      currency: pos.currency || 'USD',
     }))
 
     this.positions = new Map(mapped.map(p => [p.symbol, p]))
@@ -295,7 +295,7 @@ export class IBKRAdapter extends BrokerAdapter {
       qty,
       side,
       type: ORDER_TYPE.MARKET,
-      timeInForce: TIME_IN_FORCE.DAY
+      timeInForce: TIME_IN_FORCE.DAY,
     })
 
     this.emit('positionClosed', { symbol, result })
@@ -359,7 +359,7 @@ export class IBKRAdapter extends BrokerAdapter {
       orderType: this._mapOrderType(order.type || ORDER_TYPE.MARKET),
       side: order.side.toUpperCase(),
       quantity: Math.abs(order.qty),
-      tif: this._mapTimeInForce(order.timeInForce || TIME_IN_FORCE.DAY)
+      tif: this._mapTimeInForce(order.timeInForce || TIME_IN_FORCE.DAY),
     }
 
     // Add limit price if needed
@@ -412,11 +412,9 @@ export class IBKRAdapter extends BrokerAdapter {
         // Check if confirmation needed
         if (result[0].message && result[0].message.includes('confirm')) {
           // Auto-confirm for now (in production, might want user confirmation)
-          const confirmResult = await this._request(
-            'POST',
-            `/v1/api/iserver/reply/${orderId}`,
-            { confirmed: true }
-          )
+          const confirmResult = await this._request('POST', `/v1/api/iserver/reply/${orderId}`, {
+            confirmed: true,
+          })
 
           if (confirmResult && confirmResult[0]) {
             const mappedOrder = this._mapOrder(confirmResult[0], order.symbol)
@@ -433,7 +431,6 @@ export class IBKRAdapter extends BrokerAdapter {
       }
 
       throw new Error('Order placement failed: ' + JSON.stringify(result))
-
     } catch (error) {
       this.emit('orderFailed', { order, error: error.message })
       throw error
@@ -481,9 +478,7 @@ export class IBKRAdapter extends BrokerAdapter {
       return []
     }
 
-    return result.orders
-      .slice(0, limit)
-      .map(o => this._mapOrder(o))
+    return result.orders.slice(0, limit).map(o => this._mapOrder(o))
   }
 
   /**
@@ -491,10 +486,7 @@ export class IBKRAdapter extends BrokerAdapter {
    */
   async cancelOrder(orderId) {
     try {
-      await this._request(
-        'DELETE',
-        `/v1/api/iserver/account/${this.accountId}/order/${orderId}`
-      )
+      await this._request('DELETE', `/v1/api/iserver/account/${this.accountId}/order/${orderId}`)
       this.emit('orderCancelled', { orderId })
       return true
     } catch (error) {
@@ -549,13 +541,13 @@ export class IBKRAdapter extends BrokerAdapter {
     return {
       symbol: symbol,
       conid: contractInfo.conid,
-      askPrice: this._parseValue(data['84']),  // Ask price
-      askSize: this._parseValue(data['85']),   // Ask size
-      bidPrice: this._parseValue(data['86']),  // Bid price
-      bidSize: this._parseValue(data['87']),   // Bid size
+      askPrice: this._parseValue(data['84']), // Ask price
+      askSize: this._parseValue(data['85']), // Ask size
+      bidPrice: this._parseValue(data['86']), // Bid price
+      bidSize: this._parseValue(data['87']), // Bid size
       lastPrice: this._parseValue(data['31']), // Last price
-      volume: this._parseValue(data['88']),    // Volume
-      timestamp: new Date().toISOString()
+      volume: this._parseValue(data['88']), // Volume
+      timestamp: new Date().toISOString(),
     }
   }
 
@@ -568,8 +560,8 @@ export class IBKRAdapter extends BrokerAdapter {
     return {
       symbol: symbol,
       price: quote.lastPrice,
-      size: 0,  // IBKR doesn't provide last trade size in snapshot
-      timestamp: quote.timestamp
+      size: 0, // IBKR doesn't provide last trade size in snapshot
+      timestamp: quote.timestamp,
     }
   }
 
@@ -596,7 +588,7 @@ export class IBKRAdapter extends BrokerAdapter {
       high: bar.h,
       low: bar.l,
       close: bar.c,
-      volume: bar.v
+      volume: bar.v,
     }))
   }
 
@@ -607,7 +599,7 @@ export class IBKRAdapter extends BrokerAdapter {
   /**
    * Subscribe to real-time updates via WebSocket
    */
-  subscribeToUpdates(options = {}) {
+  subscribeToUpdates(_options = {}) {
     if (this.websocket) {
       this.unsubscribeFromUpdates()
     }
@@ -621,17 +613,19 @@ export class IBKRAdapter extends BrokerAdapter {
         this.emit('streamConnected')
 
         // Subscribe to order updates
-        this.websocket.send(JSON.stringify({
-          smd: true,  // Subscribe to market data
-          orders: true  // Subscribe to order updates
-        }))
+        this.websocket.send(
+          JSON.stringify({
+            smd: true, // Subscribe to market data
+            orders: true, // Subscribe to order updates
+          })
+        )
       }
 
-      this.websocket.onmessage = (event) => {
+      this.websocket.onmessage = event => {
         try {
           const data = JSON.parse(event.data)
           this._handleWebSocketMessage(data)
-        } catch (e) {
+        } catch (_e) {
           // Ignore parse errors
         }
       }
@@ -641,10 +635,9 @@ export class IBKRAdapter extends BrokerAdapter {
         this._attemptReconnect()
       }
 
-      this.websocket.onerror = (error) => {
+      this.websocket.onerror = error => {
         this._setError(error)
       }
-
     } catch (error) {
       this._setError(error)
     }
@@ -674,7 +667,7 @@ export class IBKRAdapter extends BrokerAdapter {
     const options = {
       method,
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
       },
       // IBKR Gateway uses self-signed certs
       // In browser, user must accept the certificate
@@ -696,7 +689,7 @@ export class IBKRAdapter extends BrokerAdapter {
       let data
       try {
         data = JSON.parse(text)
-      } catch (e) {
+      } catch (_e) {
         data = { message: text }
       }
 
@@ -705,7 +698,6 @@ export class IBKRAdapter extends BrokerAdapter {
       }
 
       return data
-
     } catch (error) {
       console.error(`IBKR API error: ${method} ${path}`, error)
       throw error
@@ -762,7 +754,7 @@ export class IBKRAdapter extends BrokerAdapter {
       filledAvgPrice: this._parseValue(order.avgPrice) || null,
       status: IBKR_ORDER_STATUS_MAP[order.status] || order.status,
       createdAt: order.lastExecutionTime || new Date().toISOString(),
-      updatedAt: order.lastExecutionTime || new Date().toISOString()
+      updatedAt: order.lastExecutionTime || new Date().toISOString(),
     }
   }
 
@@ -774,7 +766,7 @@ export class IBKRAdapter extends BrokerAdapter {
       [ORDER_TYPE.MARKET]: 'MKT',
       [ORDER_TYPE.LIMIT]: 'LMT',
       [ORDER_TYPE.STOP]: 'STP',
-      [ORDER_TYPE.STOP_LIMIT]: 'STP LMT'
+      [ORDER_TYPE.STOP_LIMIT]: 'STP LMT',
     }
     return typeMap[type] || 'MKT'
   }
@@ -787,7 +779,7 @@ export class IBKRAdapter extends BrokerAdapter {
       [TIME_IN_FORCE.DAY]: 'DAY',
       [TIME_IN_FORCE.GTC]: 'GTC',
       [TIME_IN_FORCE.IOC]: 'IOC',
-      [TIME_IN_FORCE.FOK]: 'FOK'
+      [TIME_IN_FORCE.FOK]: 'FOK',
     }
     return tifMap[tif] || 'DAY'
   }
@@ -831,7 +823,7 @@ export class IBKRAdapter extends BrokerAdapter {
           symbol: pos.contractDesc || pos.ticker,
           quantity: pos.position,
           unrealizedPnL: pos.unrealizedPnl,
-          currentPrice: pos.mktPrice
+          currentPrice: pos.mktPrice,
         }
         this.positions.set(mapped.symbol, { ...this.positions.get(mapped.symbol), ...mapped })
         this.emit('positionUpdate', mapped)
@@ -849,10 +841,10 @@ export class IBKRAdapter extends BrokerAdapter {
     this.tickleInterval = setInterval(async () => {
       try {
         await this._request('POST', '/v1/api/tickle')
-      } catch (e) {
+      } catch (_e) {
         // Ignore tickle errors
       }
-    }, 60000)  // Every minute
+    }, 60000) // Every minute
   }
 
   /**
@@ -899,7 +891,7 @@ export class IBKRAdapter extends BrokerAdapter {
       side: ORDER_SIDE.BUY,
       type: options.type || ORDER_TYPE.MARKET,
       timeInForce: options.timeInForce || TIME_IN_FORCE.DAY,
-      ...options
+      ...options,
     })
   }
 
@@ -913,7 +905,7 @@ export class IBKRAdapter extends BrokerAdapter {
       side: ORDER_SIDE.SELL,
       type: options.type || ORDER_TYPE.MARKET,
       timeInForce: options.timeInForce || TIME_IN_FORCE.DAY,
-      ...options
+      ...options,
     })
   }
 
@@ -924,7 +916,7 @@ export class IBKRAdapter extends BrokerAdapter {
     try {
       const hours = await this.getMarketHours()
       return hours.isOpen
-    } catch (e) {
+    } catch (_e) {
       return false
     }
   }
@@ -935,7 +927,10 @@ export class IBKRAdapter extends BrokerAdapter {
   async getMarketHours() {
     try {
       // IBKR provides trading schedule via /trsrv endpoint
-      const schedule = await this._request('GET', '/v1/api/trsrv/secdef/schedule?assetClass=STK&symbol=AAPL')
+      const schedule = await this._request(
+        'GET',
+        '/v1/api/trsrv/secdef/schedule?assetClass=STK&symbol=AAPL'
+      )
 
       const now = new Date()
       const tradingHours = schedule?.schedules?.[0]?.tradingSchedule
@@ -950,20 +945,21 @@ export class IBKRAdapter extends BrokerAdapter {
         const day = now.getDay()
 
         // US market hours (simplified)
-        if (day >= 1 && day <= 5) {  // Monday-Friday
+        if (day >= 1 && day <= 5) {
+          // Monday-Friday
           const marketMinutes = hour * 60 + minute
-          isOpen = marketMinutes >= 570 && marketMinutes < 960  // 9:30-16:00 EST
+          isOpen = marketMinutes >= 570 && marketMinutes < 960 // 9:30-16:00 EST
         }
       }
 
       return {
         isOpen,
-        timestamp: now.toISOString()
+        timestamp: now.toISOString(),
       }
-    } catch (e) {
+    } catch (_e) {
       return {
         isOpen: false,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       }
     }
   }

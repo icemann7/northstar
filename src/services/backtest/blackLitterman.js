@@ -25,7 +25,9 @@ export function calculateCovarianceMatrix(returns) {
   const means = returns.map(r => r.reduce((a, b) => a + b, 0) / m)
 
   // Calculate covariance matrix
-  const cov = Array(n).fill(null).map(() => Array(n).fill(0))
+  const cov = Array(n)
+    .fill(null)
+    .map(() => Array(n).fill(0))
 
   for (let i = 0; i < n; i++) {
     for (let j = 0; j < n; j++) {
@@ -71,7 +73,9 @@ function matMul(A, B) {
   }
 
   // Matrix-matrix multiplication
-  const result = Array(rowsA).fill(null).map(() => Array(colsB).fill(0))
+  const result = Array(rowsA)
+    .fill(null)
+    .map(() => Array(colsB).fill(0))
   for (let i = 0; i < rowsA; i++) {
     for (let j = 0; j < colsB; j++) {
       for (let k = 0; k < colsA; k++) {
@@ -135,7 +139,7 @@ function matInverse(A) {
     }
 
     // Swap rows
-    [augmented[col], augmented[maxRow]] = [augmented[maxRow], augmented[col]]
+    ;[augmented[col], augmented[maxRow]] = [augmented[maxRow], augmented[col]]
 
     // Check for singular matrix
     if (Math.abs(augmented[col][col]) < 1e-10) {
@@ -192,7 +196,9 @@ export function parseViews(views, assets) {
   const k = views.length // number of views
   const n = assets.length // number of assets
 
-  const P = Array(k).fill(null).map(() => Array(n).fill(0))
+  const P = Array(k)
+    .fill(null)
+    .map(() => Array(n).fill(0))
   const Q = Array(k).fill(0)
 
   views.forEach((view, i) => {
@@ -237,7 +243,9 @@ export function calculateOmega(P, sigma, confidences, tau = 0.05) {
   const PSigmaPt = matMul(PSigma, transpose(P))
 
   // Create diagonal Omega matrix
-  const omega = Array(k).fill(null).map(() => Array(k).fill(0))
+  const omega = Array(k)
+    .fill(null)
+    .map(() => Array(k).fill(0))
 
   for (let i = 0; i < k; i++) {
     // Scale uncertainty by inverse confidence
@@ -263,8 +271,8 @@ export function calculateOmega(P, sigma, confidences, tau = 0.05) {
  * @returns {number[]} Posterior expected returns
  */
 export function calculatePosteriorReturns(pi, sigma, P, Q, omega, tau = 0.05) {
-  const n = pi.length
-  const k = P.length
+  const _n = pi.length
+  const _k = P.length
 
   // tau * Sigma
   const tauSigma = scalarMul(tau, sigma)
@@ -396,7 +404,7 @@ export function runBlackLitterman({
   confidences = [],
   delta = 2.5,
   tau = 0.05,
-  constraints = { longOnly: true, maxWeight: 0.4 }
+  constraints = { longOnly: true, maxWeight: 0.4 },
 }) {
   const n = assets.length
 
@@ -434,9 +442,10 @@ export function runBlackLitterman({
       views: [],
       covarianceMatrix: sigma,
       riskContributions: calculateRiskContributions(optimalWeights, sigma),
-      expectedReturn: optimalWeights.reduce((sum, w, i) => sum + w * equilibriumReturns[i], 0) * 100,
+      expectedReturn:
+        optimalWeights.reduce((sum, w, i) => sum + w * equilibriumReturns[i], 0) * 100,
       expectedVolatility: calculatePortfolioVolatility(optimalWeights, sigma) * 100,
-      sharpeRatio: calculateSharpeRatio(optimalWeights, equilibriumReturns, sigma)
+      sharpeRatio: calculateSharpeRatio(optimalWeights, equilibriumReturns, sigma),
     }
   }
 
@@ -452,22 +461,10 @@ export function runBlackLitterman({
   const omega = calculateOmega(P, sigma, confidences, tau)
 
   // Calculate posterior returns
-  const posteriorReturns = calculatePosteriorReturns(
-    equilibriumReturns,
-    sigma,
-    P,
-    Q,
-    omega,
-    tau
-  )
+  const posteriorReturns = calculatePosteriorReturns(equilibriumReturns, sigma, P, Q, omega, tau)
 
   // Calculate optimal weights based on posterior returns
-  const optimalWeights = calculateConstrainedWeights(
-    posteriorReturns,
-    sigma,
-    delta,
-    constraints
-  )
+  const optimalWeights = calculateConstrainedWeights(posteriorReturns, sigma, delta, constraints)
 
   return {
     assets,
@@ -480,7 +477,7 @@ export function runBlackLitterman({
     riskContributions: calculateRiskContributions(optimalWeights, sigma),
     expectedReturn: optimalWeights.reduce((sum, w, i) => sum + w * posteriorReturns[i], 0) * 100,
     expectedVolatility: calculatePortfolioVolatility(optimalWeights, sigma) * 100,
-    sharpeRatio: calculateSharpeRatio(optimalWeights, posteriorReturns, sigma)
+    sharpeRatio: calculateSharpeRatio(optimalWeights, posteriorReturns, sigma),
   }
 }
 

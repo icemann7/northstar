@@ -10,7 +10,12 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { AlpacaAdapter } from './AlpacaAdapter'
-import { CONNECTION_STATUS, ORDER_SIDE, ORDER_TYPE, TIME_IN_FORCE } from '../base/BrokerAdapter'
+import {
+  CONNECTION_STATUS,
+  ORDER_SIDE as _ORDER_SIDE,
+  ORDER_TYPE as _ORDER_TYPE,
+  TIME_IN_FORCE as _TIME_IN_FORCE,
+} from '../base/BrokerAdapter'
 
 // Mock fetch
 const mockFetch = vi.fn()

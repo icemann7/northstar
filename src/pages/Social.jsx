@@ -11,7 +11,7 @@ import {
   Zap,
   Shield,
   Activity,
-  ChevronRight
+  ChevronRight,
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { StrategyBrowser, Leaderboard, CopyTradingModal } from '../components/Social'
@@ -47,8 +47,8 @@ function Social() {
     try {
       const data = await discoverStrategies({ limit: 10 })
       setStrategies(data || [])
-    } catch (error) {
-      console.error('Failed to load strategies:', error)
+    } catch {
+      // Failed to load strategies
       setStrategies([])
     } finally {
       setLoading(false)
@@ -57,20 +57,17 @@ function Social() {
 
   const loadCopyData = async () => {
     try {
-      const [copies, history] = await Promise.all([
-        getActiveCopies(),
-        getCopyHistory()
-      ])
+      const [copies, history] = await Promise.all([getActiveCopies(), getCopyHistory()])
       setActiveCopies(copies || [])
       setCopyHistory(history || [])
-    } catch (error) {
-      console.error('Failed to load copy data:', error)
+    } catch {
+      // Failed to load copy data
       setActiveCopies([])
       setCopyHistory([])
     }
   }
 
-  const handleNotifySubmit = (e) => {
+  const handleNotifySubmit = e => {
     e.preventDefault()
     if (notifyEmail) {
       setShowNotifySuccess(true)
@@ -79,15 +76,14 @@ function Social() {
     }
   }
 
-  const handleCopyStrategy = (strategy) => {
+  const handleCopyStrategy = strategy => {
     setSelectedStrategy(strategy)
     setShowCopyModal(true)
   }
 
-  const handleConfirmCopy = (config) => {
-    console.log('Starting copy trading:', config)
-    setShowCopyModal(false)
+  const handleConfirmCopy = _config => {
     // In production, this would call startCopying(config)
+    setShowCopyModal(false)
   }
 
   // Calculate total P&L from active copies
@@ -98,33 +94,33 @@ function Social() {
     {
       icon: Users,
       title: 'Follow Top Traders',
-      description: 'Discover and follow successful traders in our community'
+      description: 'Discover and follow successful traders in our community',
     },
     {
       icon: Copy,
       title: 'Copy Trading',
-      description: 'Automatically mirror trades from your favorite strategies'
+      description: 'Automatically mirror trades from your favorite strategies',
     },
     {
       icon: BarChart3,
       title: 'Performance Analytics',
-      description: 'Track verified returns, win rates, and risk metrics'
+      description: 'Track verified returns, win rates, and risk metrics',
     },
     {
       icon: Trophy,
       title: 'Leaderboards',
-      description: 'Compete for top spots in paper trading competitions'
+      description: 'Compete for top spots in paper trading competitions',
     },
     {
       icon: Zap,
       title: 'Strategy Marketplace',
-      description: 'Share and monetize your backtested trading strategies'
+      description: 'Share and monetize your backtested trading strategies',
     },
     {
       icon: Shield,
       title: 'Verified Performance',
-      description: 'All strategy returns are verified through our platform'
-    }
+      description: 'All strategy returns are verified through our platform',
+    },
   ]
 
   // Show full social trading experience
@@ -253,8 +249,10 @@ function Social() {
         {/* Leaderboard Tab */}
         {activeTab === 'leaderboard' && (
           <Leaderboard
-            onTraderClick={(trader) => console.log('View trader:', trader)}
-            onCopyTrader={(trader) => handleCopyStrategy(trader)}
+            onTraderClick={_trader => {
+              /* View trader handler */
+            }}
+            onCopyTrader={trader => handleCopyStrategy(trader)}
           />
         )}
 
@@ -269,7 +267,10 @@ function Social() {
                 </span>
                 <span className={`summary-stat ${totalPnl >= 0 ? 'positive' : 'negative'}`}>
                   <TrendingUp size={14} />
-                  <span className="value">{totalPnl >= 0 ? '+' : ''}${totalPnl.toFixed(2)}</span> Total P&L
+                  <span className="value">
+                    {totalPnl >= 0 ? '+' : ''}${totalPnl.toFixed(2)}
+                  </span>{' '}
+                  Total P&L
                 </span>
               </div>
             </div>
@@ -280,8 +281,12 @@ function Social() {
                   <ActiveCopyCard
                     key={copy.id}
                     copy={copy}
-                    onPause={() => console.log('Pause:', copy.id)}
-                    onStop={() => console.log('Stop:', copy.id)}
+                    onPause={() => {
+                      /* Pause handler */
+                    }}
+                    onStop={() => {
+                      /* Stop handler */
+                    }}
                   />
                 ))}
               </div>
@@ -313,13 +318,19 @@ function Social() {
                   <tbody>
                     {copyHistory.map(trade => (
                       <tr key={trade.id}>
-                        <td>{trade.executed_at ? new Date(trade.executed_at).toLocaleDateString() : '--'}</td>
+                        <td>
+                          {trade.executed_at
+                            ? new Date(trade.executed_at).toLocaleDateString()
+                            : '--'}
+                        </td>
                         <td className="symbol">{trade.symbol || '--'}</td>
                         <td className={trade.side}>{trade.side?.toUpperCase() || '--'}</td>
                         <td>{trade.quantity ?? '--'}</td>
                         <td>{trade.price != null ? `$${trade.price.toFixed(2)}` : '--'}</td>
                         <td className={trade.pnl >= 0 ? 'positive' : 'negative'}>
-                          {trade.pnl != null ? `${trade.pnl >= 0 ? '+' : ''}$${trade.pnl.toFixed(2)}` : '--'}
+                          {trade.pnl != null
+                            ? `${trade.pnl >= 0 ? '+' : ''}$${trade.pnl.toFixed(2)}`
+                            : '--'}
                         </td>
                         <td className="strategy-name">{trade.strategy_name || '--'}</td>
                       </tr>
@@ -362,7 +373,7 @@ function Social() {
   )
 
   // Show coming soon page for unauthenticated users or when not configured
-  const renderComingSoon = () => (
+  const _renderComingSoon = () => (
     <div className="page-container social-page-v2">
       <div className="page-header">
         <h1 className="page-title">Social Strategies</h1>
@@ -381,7 +392,7 @@ function Social() {
           <p className="coming-soon-hero-description">
             {isConfigured
               ? 'Create an account or sign in to browse community strategies, share your own, and connect with other traders.'
-              : "We're building a social trading platform where you can discover, follow, and learn from successful traders in our community. Be the first to know when we launch."}
+              : 'We are building a social trading platform where you can discover, follow, and learn from successful traders in our community. Be the first to know when we launch.'}
           </p>
 
           {!isConfigured && (
@@ -392,7 +403,7 @@ function Social() {
                   type="email"
                   placeholder="Enter your email for early access"
                   value={notifyEmail}
-                  onChange={(e) => setNotifyEmail(e.target.value)}
+                  onChange={e => setNotifyEmail(e.target.value)}
                   className="notify-input"
                   required
                 />
@@ -406,7 +417,7 @@ function Social() {
           {showNotifySuccess && (
             <div className="notify-success">
               <Star size={16} />
-              You're on the list! We'll notify you when we launch.
+              You&apos;re on the list! We&apos;ll notify you when we launch.
             </div>
           )}
         </div>
@@ -414,7 +425,7 @@ function Social() {
 
       {/* Features Preview */}
       <div className="coming-soon-features-section">
-        <h2 className="features-section-title">What's Coming</h2>
+        <h2 className="features-section-title">What&apos;s Coming</h2>
         <div className="features-grid">
           {upcomingFeatures.map((feature, index) => {
             const Icon = feature.icon
@@ -457,7 +468,7 @@ function Social() {
  * Enhanced Strategy Card with more details
  */
 function StrategyCardEnhanced({ strategy, onCopy }) {
-  const formatNumber = (num) => {
+  const formatNumber = num => {
     if (num >= 1000) return (num / 1000).toFixed(1) + 'K'
     return num?.toString() || '0'
   }
@@ -490,7 +501,9 @@ function StrategyCardEnhanced({ strategy, onCopy }) {
 
         <div className="strategy-tags">
           {strategy.tags?.slice(0, 3).map((tag, i) => (
-            <span key={i} className="strategy-tag">#{tag}</span>
+            <span key={i} className="strategy-tag">
+              #{tag}
+            </span>
           )) || null}
         </div>
       </div>
@@ -498,20 +511,22 @@ function StrategyCardEnhanced({ strategy, onCopy }) {
       <div className="strategy-card-stats">
         <div className="stat-item">
           <span className="stat-label">Return</span>
-          <span className={`stat-value ${(strategy.stats?.total_return || 0) >= 0 ? 'positive' : 'negative'}`}>
+          <span
+            className={`stat-value ${(strategy.stats?.total_return || 0) >= 0 ? 'positive' : 'negative'}`}
+          >
             {strategy.stats?.total_return != null
               ? `${strategy.stats.total_return >= 0 ? '+' : ''}${strategy.stats.total_return.toFixed(1)}%`
-              : '--'
-            }
+              : '--'}
           </span>
         </div>
         <div className="stat-item">
           <span className="stat-label">Monthly</span>
-          <span className={`stat-value ${(strategy.stats?.monthly_return || 0) >= 0 ? 'positive' : 'negative'}`}>
+          <span
+            className={`stat-value ${(strategy.stats?.monthly_return || 0) >= 0 ? 'positive' : 'negative'}`}
+          >
             {strategy.stats?.monthly_return != null
               ? `${strategy.stats.monthly_return >= 0 ? '+' : ''}${strategy.stats.monthly_return.toFixed(1)}%`
-              : '--'
-            }
+              : '--'}
           </span>
         </div>
         <div className="stat-item">
@@ -519,8 +534,7 @@ function StrategyCardEnhanced({ strategy, onCopy }) {
           <span className="stat-value">
             {strategy.stats?.total_followers != null
               ? formatNumber(strategy.stats.total_followers)
-              : '--'
-            }
+              : '--'}
           </span>
         </div>
       </div>

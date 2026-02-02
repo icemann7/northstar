@@ -1,10 +1,4 @@
-import {
-  Wallet,
-  TrendingUp,
-  TrendingDown,
-  PieChart,
-  DollarSign
-} from 'lucide-react'
+import { Wallet, TrendingUp, TrendingDown, PieChart, DollarSign } from 'lucide-react'
 import { formatCurrency, formatPercent } from '../../utils/formatters'
 import { usePortfolio } from '../../contexts/PortfolioContext'
 
@@ -17,14 +11,14 @@ function QuickStats() {
     dayChange,
     dayChangePercent,
     positionsCount,
-    loading
+    loading: _loading,
   } = usePortfolio()
 
   // Check if we have any real portfolio data
   const hasData = totalValue > 0 || totalCash > 0 || positionsCount > 0
 
   // Format value with fallback for empty state
-  const formatValue = (value) => {
+  const formatValue = value => {
     if (!hasData && value === 0) return '--'
     return formatCurrency(value)
   }
@@ -36,7 +30,7 @@ function QuickStats() {
       value: formatValue(totalValue),
       change: hasData ? dayChangePercent : undefined,
       icon: Wallet,
-      iconColor: 'blue'
+      iconColor: 'blue',
     },
     {
       id: 'day-change',
@@ -44,7 +38,7 @@ function QuickStats() {
       value: formatValue(dayChange),
       change: hasData ? dayChangePercent : undefined,
       icon: dayChange >= 0 ? TrendingUp : TrendingDown,
-      iconColor: dayChange >= 0 ? 'green' : 'red'
+      iconColor: dayChange >= 0 ? 'green' : 'red',
     },
     {
       id: 'total-gain',
@@ -52,7 +46,7 @@ function QuickStats() {
       value: formatValue(totalGain),
       change: hasData ? totalGainPercent : undefined,
       icon: PieChart,
-      iconColor: 'purple'
+      iconColor: 'purple',
     },
     {
       id: 'cash',
@@ -60,13 +54,13 @@ function QuickStats() {
       value: formatValue(totalCash),
       subtext: hasData ? `${positionsCount} positions` : 'Start paper trading',
       icon: DollarSign,
-      iconColor: 'orange'
-    }
+      iconColor: 'orange',
+    },
   ]
 
   return (
     <div className="quick-stats">
-      {stats.map((stat) => {
+      {stats.map(stat => {
         const Icon = stat.icon
         const isPositive = stat.change >= 0
 
@@ -81,7 +75,10 @@ function QuickStats() {
             <div className="stat-label">
               {stat.label}
               {stat.change !== undefined && (
-                <span className={`stat-change ${isPositive ? 'positive' : 'negative'}`} style={{ marginLeft: '8px' }}>
+                <span
+                  className={`stat-change ${isPositive ? 'positive' : 'negative'}`}
+                  style={{ marginLeft: '8px' }}
+                >
                   {isPositive ? '↑' : '↓'} {formatPercent(Math.abs(stat.change))}
                 </span>
               )}

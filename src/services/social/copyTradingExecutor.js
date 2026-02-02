@@ -37,14 +37,16 @@ export class CopyTradingExecutor {
       const supabase = await getSupabaseClientAsync()
       const { data, error } = await supabase
         .from('copy_trading')
-        .select(`
+        .select(
+          `
           *,
           strategy:strategy_id (
             id,
             name,
             user_id
           )
-        `)
+        `
+        )
         .eq('follower_id', userId)
         .in('status', [COPY_STATUS.ACTIVE])
 
@@ -62,7 +64,6 @@ export class CopyTradingExecutor {
       this._subscribeToTradeSignals(supabase, userId)
 
       this.isRunning = true
-      console.log(`[CopyTradingExecutor] Initialized with ${this.activeCopies.size} active copies`)
     } catch (error) {
       console.error('[CopyTradingExecutor] Initialization failed:', error)
     }
@@ -80,9 +81,9 @@ export class CopyTradingExecutor {
         {
           event: 'INSERT',
           schema: 'public',
-          table: 'strategy_signals'
+          table: 'strategy_signals',
         },
-        (payload) => {
+        payload => {
           this._handleTradeSignal(payload.new, userId)
         }
       )
@@ -94,7 +95,7 @@ export class CopyTradingExecutor {
   /**
    * Handle incoming trade signal from a source strategy
    */
-  async _handleTradeSignal(signal, followerId) {
+  async _handleTradeSignal(signal, _followerId) {
     const { strategy_id, symbol, action, price, quantity, timestamp } = signal
 
     // Find active copies that follow this strategy
@@ -108,7 +109,6 @@ export class CopyTradingExecutor {
       try {
         // Check if symbol is excluded
         if (copy.exclude_symbols?.includes(symbol)) {
-          console.log(`[CopyTradingExecutor] Skipping ${symbol} - excluded for copy ${copy.id}`)
           continue
         }
 
@@ -116,7 +116,6 @@ export class CopyTradingExecutor {
         const positionSize = this._calculatePositionSize(copy, price, quantity)
 
         if (positionSize <= 0) {
-          console.log(`[CopyTradingExecutor] Position size 0 for copy ${copy.id}`)
           continue
         }
 
@@ -127,7 +126,7 @@ export class CopyTradingExecutor {
           price,
           quantity: positionSize,
           sourceSignalId: signal.id,
-          timestamp
+          timestamp,
         })
       } catch (error) {
         console.error(`[CopyTradingExecutor] Failed to process signal for copy ${copy.id}:`, error)
@@ -139,11 +138,7 @@ export class CopyTradingExecutor {
    * Calculate position size based on copy trading configuration
    */
   _calculatePositionSize(copy, price, sourceQuantity) {
-    const {
-      mode,
-      allocation,
-      max_position_size
-    } = copy
+    const { mode, allocation, max_position_size } = copy
 
     // Get portfolio value (would need to be passed or fetched)
     const portfolioValue = 100000 // Default, should be fetched from user account
@@ -159,12 +154,14 @@ export class CopyTradingExecutor {
         positionValue = (allocation / 100) * portfolioValue
         break
 
-      case COPY_MODE.PROPORTIONAL:
+      case COPY_MODE.PROPORTIONAL: {
         // Match the source's percentage allocation
-        const sourceValue = price * sourceQuantity
+        // sourceValue is used for proportional calculation - could be extended
+        const _sourceValue = price * sourceQuantity
         const sourcePercentage = 0.1 // Would need source portfolio value
         positionValue = sourcePercentage * portfolioValue * (allocation / 100)
         break
+      }
 
       default:
         positionValue = (allocation / 100) * portfolioValue
@@ -184,7 +181,7 @@ export class CopyTradingExecutor {
    * Execute a copy trade
    */
   async _executeCopyTrade(copy, trade) {
-    const { symbol, action, price, quantity, sourceSignalId, timestamp } = trade
+    const { symbol, action, quantity } = trade
 
     try {
       // If broker is connected, execute via broker
@@ -198,7 +195,7 @@ export class CopyTradingExecutor {
             symbol,
             side: action === 'buy' ? 'buy' : 'sell',
             qty: quantity,
-            type: 'market'
+            type: 'market',
           })
         } else {
           // Execute via simulation
@@ -211,8 +208,6 @@ export class CopyTradingExecutor {
 
       // Record the copy trade
       await this._recordCopyTrade(copy, trade)
-
-      console.log(`[CopyTradingExecutor] Executed ${action} ${quantity} ${symbol} for copy ${copy.id}`)
     } catch (error) {
       console.error(`[CopyTradingExecutor] Trade execution failed:`, error)
       throw error
@@ -230,16 +225,14 @@ export class CopyTradingExecutor {
       const supabase = await getSupabaseClientAsync()
 
       if (action === 'buy') {
-        await supabase
-          .from('copy_positions')
-          .insert({
-            copy_id: copy.id,
-            symbol,
-            quantity,
-            entry_price: price,
-            status: 'open',
-            opened_at: new Date().toISOString()
-          })
+        await supabase.from('copy_positions').insert({
+          copy_id: copy.id,
+          symbol,
+          quantity,
+          entry_price: price,
+          status: 'open',
+          opened_at: new Date().toISOString(),
+        })
       } else {
         // Close position
         const { data: position } = await supabase
@@ -259,7 +252,7 @@ export class CopyTradingExecutor {
               exit_price: price,
               pnl,
               status: 'closed',
-              closed_at: new Date().toISOString()
+              closed_at: new Date().toISOString(),
             })
             .eq('id', position.id)
 
@@ -279,18 +272,16 @@ export class CopyTradingExecutor {
     const supabase = await getSupabaseClientAsync()
     const { symbol, action, price, quantity, sourceSignalId, timestamp } = trade
 
-    await supabase
-      .from('copy_trades')
-      .insert({
-        copy_id: copy.id,
-        follower_id: copy.follower_id,
-        symbol,
-        side: action,
-        quantity,
-        price,
-        source_signal_id: sourceSignalId,
-        executed_at: timestamp || new Date().toISOString()
-      })
+    await supabase.from('copy_trades').insert({
+      copy_id: copy.id,
+      follower_id: copy.follower_id,
+      symbol,
+      side: action,
+      quantity,
+      price,
+      source_signal_id: sourceSignalId,
+      executed_at: timestamp || new Date().toISOString(),
+    })
   }
 
   /**
@@ -312,7 +303,7 @@ export class CopyTradingExecutor {
       // Update existing
       const newTotalPnl = (existing.total_pnl || 0) + pnl
       const newTotalTrades = (existing.total_trades || 0) + 1
-      const newWins = pnl > 0 ? (existing.winning_trades || 0) + 1 : (existing.winning_trades || 0)
+      const newWins = pnl > 0 ? (existing.winning_trades || 0) + 1 : existing.winning_trades || 0
       const winRate = newTotalTrades > 0 ? (newWins / newTotalTrades) * 100 : 0
 
       await supabase
@@ -323,22 +314,20 @@ export class CopyTradingExecutor {
           winning_trades: newWins,
           win_rate: winRate,
           avg_return: newTotalPnl / newTotalTrades,
-          updated_at: new Date().toISOString()
+          updated_at: new Date().toISOString(),
         })
         .eq('copy_id', copyId)
     } else {
       // Create new
-      await supabase
-        .from('copy_performance')
-        .insert({
-          copy_id: copyId,
-          total_pnl: pnl,
-          total_trades: 1,
-          winning_trades: pnl > 0 ? 1 : 0,
-          win_rate: pnl > 0 ? 100 : 0,
-          avg_return: pnl,
-          created_at: new Date().toISOString()
-        })
+      await supabase.from('copy_performance').insert({
+        copy_id: copyId,
+        total_pnl: pnl,
+        total_trades: 1,
+        winning_trades: pnl > 0 ? 1 : 0,
+        win_rate: pnl > 0 ? 100 : 0,
+        avg_return: pnl,
+        created_at: new Date().toISOString(),
+      })
     }
   }
 
@@ -379,8 +368,6 @@ export class CopyTradingExecutor {
 
     this.subscriptions = []
     this.activeCopies.clear()
-
-    console.log('[CopyTradingExecutor] Shutdown complete')
   }
 }
 

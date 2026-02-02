@@ -45,6 +45,7 @@ export const logger = {
    */
   info: (module, message) => {
     if (isDev) {
+      // eslint-disable-next-line no-console
       console.log(`[${module}] ${message}`)
     }
   },
@@ -58,12 +59,14 @@ export const logger = {
   debug: (module, message, data) => {
     if (isDev) {
       if (data !== undefined) {
+        // eslint-disable-next-line no-console
         console.debug(`[${module}] ${message}`, data)
       } else {
+        // eslint-disable-next-line no-console
         console.debug(`[${module}] ${message}`)
       }
     }
-  }
+  },
 }
 
 /**
@@ -75,8 +78,8 @@ export function createLogger(module) {
   return {
     error: (message, error) => logger.error(module, message, error),
     warn: (message, error) => logger.warn(module, message, error),
-    info: (message) => logger.info(module, message),
-    debug: (message, data) => logger.debug(module, message, data)
+    info: message => logger.info(module, message),
+    debug: (message, data) => logger.debug(module, message, data),
   }
 }
 

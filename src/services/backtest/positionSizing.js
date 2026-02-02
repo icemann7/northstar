@@ -11,7 +11,7 @@ export const POSITION_SIZING_METHODS = {
   KELLY_CRITERION: 'kelly',
   FIXED_FRACTIONAL: 'fixed_fractional',
   VOLATILITY_BASED: 'volatility',
-  EQUAL_WEIGHT: 'equal_weight'
+  EQUAL_WEIGHT: 'equal_weight',
 }
 
 /**
@@ -22,9 +22,7 @@ export const POSITION_SIZING_CONFIG = {
     name: 'Fixed Percentage',
     description: 'Allocate a fixed percentage of portfolio to each position',
     defaultParams: { percentage: 95 },
-    params: [
-      { key: 'percentage', label: 'Portfolio %', min: 1, max: 100, step: 1, default: 95 }
-    ]
+    params: [{ key: 'percentage', label: 'Portfolio %', min: 1, max: 100, step: 1, default: 95 }],
   },
   [POSITION_SIZING_METHODS.KELLY_CRITERION]: {
     name: 'Kelly Criterion',
@@ -32,8 +30,8 @@ export const POSITION_SIZING_CONFIG = {
     defaultParams: { fraction: 0.5, maxPercent: 25 },
     params: [
       { key: 'fraction', label: 'Kelly Fraction', min: 0.1, max: 1, step: 0.1, default: 0.5 },
-      { key: 'maxPercent', label: 'Max Position %', min: 5, max: 50, step: 5, default: 25 }
-    ]
+      { key: 'maxPercent', label: 'Max Position %', min: 5, max: 50, step: 5, default: 25 },
+    ],
   },
   [POSITION_SIZING_METHODS.FIXED_FRACTIONAL]: {
     name: 'Fixed Fractional',
@@ -41,8 +39,8 @@ export const POSITION_SIZING_CONFIG = {
     defaultParams: { riskPercent: 2, stopLossPercent: 5 },
     params: [
       { key: 'riskPercent', label: 'Risk %', min: 0.5, max: 10, step: 0.5, default: 2 },
-      { key: 'stopLossPercent', label: 'Stop Loss %', min: 1, max: 20, step: 1, default: 5 }
-    ]
+      { key: 'stopLossPercent', label: 'Stop Loss %', min: 1, max: 20, step: 1, default: 5 },
+    ],
   },
   [POSITION_SIZING_METHODS.VOLATILITY_BASED]: {
     name: 'Volatility-Based',
@@ -50,17 +48,15 @@ export const POSITION_SIZING_CONFIG = {
     defaultParams: { targetRisk: 2, atrMultiple: 2 },
     params: [
       { key: 'targetRisk', label: 'Target Risk %', min: 0.5, max: 5, step: 0.5, default: 2 },
-      { key: 'atrMultiple', label: 'ATR Multiple', min: 1, max: 5, step: 0.5, default: 2 }
-    ]
+      { key: 'atrMultiple', label: 'ATR Multiple', min: 1, max: 5, step: 0.5, default: 2 },
+    ],
   },
   [POSITION_SIZING_METHODS.EQUAL_WEIGHT]: {
     name: 'Equal Weight',
     description: 'Divide portfolio equally among all positions',
     defaultParams: { maxPositions: 5 },
-    params: [
-      { key: 'maxPositions', label: 'Max Positions', min: 1, max: 20, step: 1, default: 5 }
-    ]
-  }
+    params: [{ key: 'maxPositions', label: 'Max Positions', min: 1, max: 20, step: 1, default: 5 }],
+  },
 }
 
 /**
@@ -207,23 +203,24 @@ export function fixedPercentSize({ portfolioValue, percentage, price }) {
  */
 export function calculatePositionSize(method, params) {
   switch (method) {
-    case POSITION_SIZING_METHODS.KELLY_CRITERION:
+    case POSITION_SIZING_METHODS.KELLY_CRITERION: {
       // For Kelly, we return the fraction and calculate shares separately
       const kellyFraction = kellyPositionSize({
         winRate: params.winRate || 50,
         avgWin: params.avgWin || 100,
         avgLoss: Math.abs(params.avgLoss || 100),
         fraction: params.fraction || 0.5,
-        maxPercent: params.maxPercent || 25
+        maxPercent: params.maxPercent || 25,
       })
       return Math.floor((params.portfolioValue * kellyFraction) / params.price)
+    }
 
     case POSITION_SIZING_METHODS.FIXED_FRACTIONAL:
       return fixedFractionalSize({
         portfolioValue: params.portfolioValue,
         riskPercent: params.riskPercent || 2,
         stopLossPercent: params.stopLossPercent || 5,
-        price: params.price
+        price: params.price,
       })
 
     case POSITION_SIZING_METHODS.VOLATILITY_BASED:
@@ -232,7 +229,7 @@ export function calculatePositionSize(method, params) {
         atr: params.atr,
         targetRisk: params.targetRisk || 2,
         atrMultiple: params.atrMultiple || 2,
-        price: params.price
+        price: params.price,
       })
 
     case POSITION_SIZING_METHODS.EQUAL_WEIGHT:
@@ -240,7 +237,7 @@ export function calculatePositionSize(method, params) {
         portfolioValue: params.portfolioValue,
         maxPositions: params.maxPositions || 5,
         currentPositions: params.currentPositions || 0,
-        price: params.price
+        price: params.price,
       })
 
     case POSITION_SIZING_METHODS.FIXED_PERCENT:
@@ -248,7 +245,7 @@ export function calculatePositionSize(method, params) {
       return fixedPercentSize({
         portfolioValue: params.portfolioValue,
         percentage: params.percentage || 95,
-        price: params.price
+        price: params.price,
       })
   }
 }

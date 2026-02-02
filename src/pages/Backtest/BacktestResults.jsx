@@ -29,7 +29,7 @@ import {
   Share2,
   ChevronUp,
   ChevronDown,
-  Filter
+  Filter,
 } from 'lucide-react'
 import Card from '../../components/common/Card'
 import { formatCurrency } from '../../utils/formatters'
@@ -48,8 +48,9 @@ import FactorAnalysisChart from '../../components/Backtest/FactorAnalysisChart'
 import RiskParityChart from '../../components/Backtest/RiskParityChart'
 import EfficientFrontierChart from '../../components/Backtest/EfficientFrontierChart'
 import BlackLittermanChart from '../../components/Backtest/BlackLittermanChart'
-import BlackLittermanConfig from '../../components/Backtest/BlackLittermanConfig'
-import { FlaskConical, Shield, Circle, Brain, HelpCircle } from 'lucide-react'
+// BlackLittermanConfig available for future use
+// import BlackLittermanConfig from '../../components/Backtest/BlackLittermanConfig'
+import { FlaskConical, Shield, Circle, Brain } from 'lucide-react'
 import { STRATEGIES } from './constants'
 import ShareStrategyModal from '../../components/Backtest/ShareStrategyModal'
 import InfoTooltip from '../../components/AIGuide/InfoTooltip'
@@ -127,17 +128,17 @@ export default function BacktestResults({ state, actions }) {
     riskParityAnalysis,
     efficientFrontier,
     blackLittermanAnalysis,
-    blackLittermanViews,
-    blackLittermanDelta,
-    blackLittermanTau,
+    blackLittermanViews: _blackLittermanViews,
+    blackLittermanDelta: _blackLittermanDelta,
+    blackLittermanTau: _blackLittermanTau,
     strategy,
-    strategyCode
+    strategyCode,
   } = state
 
   const isPositive = results?.totalReturn >= 0
 
   // Get robustness grade for walk-forward (thresholds aligned with validation.js)
-  const getRobustnessGrade = (score) => {
+  const getRobustnessGrade = score => {
     if (score >= 90) return { grade: 'A', color: 'var(--accent-green)' }
     if (score >= 80) return { grade: 'B', color: 'var(--accent-primary)' }
     if (score >= 70) return { grade: 'C', color: 'var(--accent-yellow)' }
@@ -154,7 +155,10 @@ export default function BacktestResults({ state, actions }) {
               <FlaskConical size={80} />
             </div>
             <h2>Ready to Test Your Strategy</h2>
-            <p>Select your symbols, choose a strategy, and run a backtest to see how it would have performed historically.</p>
+            <p>
+              Select your symbols, choose a strategy, and run a backtest to see how it would have
+              performed historically.
+            </p>
             <div className="empty-tips">
               <div className="tip">
                 <Info size={16} />
@@ -195,7 +199,7 @@ export default function BacktestResults({ state, actions }) {
         backtestResults={results}
         strategyConfig={{
           name: strategy ? STRATEGIES[strategy]?.name : 'Custom Strategy',
-          code: strategyCode || ''
+          code: strategyCode || '',
         }}
       />
 
@@ -234,10 +238,7 @@ export default function BacktestResults({ state, actions }) {
           )}
 
           {resultsTab === 'trades' && (
-            <TradesTab
-              results={results}
-              slippagePercent={slippagePercent}
-            />
+            <TradesTab results={results} slippagePercent={slippagePercent} />
           )}
 
           {resultsTab === 'analysis' && (
@@ -279,9 +280,7 @@ export default function BacktestResults({ state, actions }) {
             <RegimeTab regimeAnalysis={regimeAnalysis} />
           )}
 
-          {resultsTab === 'quality' && dataQuality && (
-            <DataQualityTab dataQuality={dataQuality} />
-          )}
+          {resultsTab === 'quality' && dataQuality && <DataQualityTab dataQuality={dataQuality} />}
 
           {resultsTab === 'comparison' && comparisonResults?.length >= 2 && (
             <ComparisonTab comparisonResults={comparisonResults} />
@@ -328,19 +327,26 @@ function MetricsRow({ results, isPositive, onShare }) {
           {isPositive ? <TrendingUp size={24} /> : <TrendingDown size={24} />}
         </div>
         <div className="metric-content">
-          <span className="metric-value">{isPositive ? '+' : ''}{results.totalReturn}%</span>
+          <span className="metric-value">
+            {isPositive ? '+' : ''}
+            {results.totalReturn}%
+          </span>
           <span className="metric-label">
             Total Return <InfoTooltip termKey="totalReturn" position="bottom" />
           </span>
         </div>
       </div>
 
-      <div className={`metric-card ${getMetricColorClass('sharpeRatio', parseFloat(results.sharpeRatio))}`}>
+      <div
+        className={`metric-card ${getMetricColorClass('sharpeRatio', parseFloat(results.sharpeRatio))}`}
+      >
         <div className="metric-icon blue">
           <Activity size={24} />
         </div>
         <div className="metric-content">
-          <span className={`metric-value ${getMetricColorClass('sharpeRatio', parseFloat(results.sharpeRatio))}`}>
+          <span
+            className={`metric-value ${getMetricColorClass('sharpeRatio', parseFloat(results.sharpeRatio))}`}
+          >
             {results.sharpeRatio}
           </span>
           <span className="metric-label">
@@ -349,12 +355,16 @@ function MetricsRow({ results, isPositive, onShare }) {
         </div>
       </div>
 
-      <div className={`metric-card ${getMetricColorClass('maxDrawdown', parseFloat(results.maxDrawdown))}`}>
+      <div
+        className={`metric-card ${getMetricColorClass('maxDrawdown', parseFloat(results.maxDrawdown))}`}
+      >
         <div className="metric-icon orange">
           <AlertTriangle size={24} />
         </div>
         <div className="metric-content">
-          <span className={`metric-value ${getMetricColorClass('maxDrawdown', parseFloat(results.maxDrawdown))}`}>
+          <span
+            className={`metric-value ${getMetricColorClass('maxDrawdown', parseFloat(results.maxDrawdown))}`}
+          >
             {results.totalTrades === 0 ? 'N/A' : `${results.maxDrawdown}%`}
           </span>
           <span className="metric-label">
@@ -368,7 +378,9 @@ function MetricsRow({ results, isPositive, onShare }) {
           <Target size={24} />
         </div>
         <div className="metric-content">
-          <span className={`metric-value ${getMetricColorClass('winRate', parseFloat(results.winRate))}`}>
+          <span
+            className={`metric-value ${getMetricColorClass('winRate', parseFloat(results.winRate))}`}
+          >
             {results.winRate}%
           </span>
           <span className="metric-label">
@@ -377,17 +389,25 @@ function MetricsRow({ results, isPositive, onShare }) {
         </div>
       </div>
 
-      <div className={`metric-card ${getMetricColorClass('profitFactor', results.profitFactor === Infinity ? null : parseFloat(results.profitFactor))}`}>
+      <div
+        className={`metric-card ${getMetricColorClass('profitFactor', results.profitFactor === Infinity ? null : parseFloat(results.profitFactor))}`}
+      >
         <div className="metric-icon purple">
           <Zap size={24} />
         </div>
         <div className="metric-content">
-          <span className={`metric-value ${getMetricColorClass('profitFactor', results.profitFactor === Infinity ? null : parseFloat(results.profitFactor))}`}>
+          <span
+            className={`metric-value ${getMetricColorClass('profitFactor', results.profitFactor === Infinity ? null : parseFloat(results.profitFactor))}`}
+          >
             {results.profitFactor === Infinity ? (
               <span className="profit-factor-na">
                 N/A <InfoTooltip termKey="profitFactorNoLosses" position="bottom" />
               </span>
-            ) : results.profitFactor === 0 ? 'N/A' : results.profitFactor}
+            ) : results.profitFactor === 0 ? (
+              'N/A'
+            ) : (
+              results.profitFactor
+            )}
           </span>
           <span className="metric-label">
             Profit Factor <InfoTooltip termKey="profitFactor" position="bottom" />
@@ -433,7 +453,7 @@ function ResultsTabs({
   factorAnalysis,
   riskParityAnalysis,
   efficientFrontier,
-  blackLittermanAnalysis
+  blackLittermanAnalysis,
 }) {
   return (
     <div className="results-tabs">
@@ -566,7 +586,7 @@ function PerformanceTab({
   showCandlestickChart,
   selectedPriceChartSymbol,
   setShowCandlestickChart,
-  setSelectedPriceChartSymbol
+  setSelectedPriceChartSymbol,
 }) {
   return (
     <div className="performance-tab">
@@ -580,11 +600,13 @@ function PerformanceTab({
                 {selectedSymbols.length > 1 && (
                   <select
                     value={selectedPriceChartSymbol || selectedSymbols[0]}
-                    onChange={(e) => setSelectedPriceChartSymbol(e.target.value)}
+                    onChange={e => setSelectedPriceChartSymbol(e.target.value)}
                     className="symbol-select"
                   >
                     {selectedSymbols.map(sym => (
-                      <option key={sym} value={sym}>{sym}</option>
+                      <option key={sym} value={sym}>
+                        {sym}
+                      </option>
                     ))}
                   </select>
                 )}
@@ -599,8 +621,8 @@ function PerformanceTab({
             </div>
             <CandlestickChart
               ohlcvData={rawResults.ohlcvData[selectedPriceChartSymbol || selectedSymbols[0]] || []}
-              trades={(rawResults?.trades || []).filter(t =>
-                t.symbol === (selectedPriceChartSymbol || selectedSymbols[0])
+              trades={(rawResults?.trades || []).filter(
+                t => t.symbol === (selectedPriceChartSymbol || selectedSymbols[0])
               )}
               symbol={selectedPriceChartSymbol || selectedSymbols[0]}
               height={350}
@@ -612,10 +634,7 @@ function PerformanceTab({
 
         {/* Toggle to show candlestick chart if hidden */}
         {!showCandlestickChart && (
-          <button
-            className="show-chart-btn"
-            onClick={() => setShowCandlestickChart(true)}
-          >
+          <button className="show-chart-btn" onClick={() => setShowCandlestickChart(true)}>
             <BarChart2 size={14} />
             Show Price Chart
           </button>
@@ -657,7 +676,9 @@ function PerformanceTab({
               : `Buy-and-hold ${BENCHMARKS[benchmark]?.name} would have returned ${Math.abs(benchmarkResults.comparison.excessReturn).toFixed(2)}% more than your strategy.`}
           </p>
           <div className="comparison-metrics">
-            <div className={`comparison-metric ${benchmarkResults.comparison.outperformedReturn ? 'positive' : 'negative'}`}>
+            <div
+              className={`comparison-metric ${benchmarkResults.comparison.outperformedReturn ? 'positive' : 'negative'}`}
+            >
               <span className="comparison-label">Excess Return</span>
               <span className="comparison-value">
                 {benchmarkResults.comparison.excessReturn >= 0 ? '+' : ''}
@@ -665,20 +686,30 @@ function PerformanceTab({
               </span>
             </div>
             <div className="comparison-metric">
-              <span className="comparison-label">Alpha <InfoTooltip termKey="alpha" position="top" /></span>
+              <span className="comparison-label">
+                Alpha <InfoTooltip termKey="alpha" position="top" />
+              </span>
               <span className="comparison-value">{benchmarkResults.comparison.alpha}%</span>
             </div>
             <div className="comparison-metric">
-              <span className="comparison-label">Beta <InfoTooltip termKey="beta" position="top" /></span>
+              <span className="comparison-label">
+                Beta <InfoTooltip termKey="beta" position="top" />
+              </span>
               <span className="comparison-value">{benchmarkResults.comparison.beta}</span>
             </div>
             <div className="comparison-metric">
-              <span className="comparison-label">Correlation <InfoTooltip termKey="correlation" position="top" /></span>
+              <span className="comparison-label">
+                Correlation <InfoTooltip termKey="correlation" position="top" />
+              </span>
               <span className="comparison-value">{benchmarkResults.comparison.correlation}</span>
             </div>
             <div className="comparison-metric">
-              <span className="comparison-label">Info Ratio <InfoTooltip termKey="informationRatio" position="top" /></span>
-              <span className="comparison-value">{benchmarkResults.comparison.informationRatio}</span>
+              <span className="comparison-label">
+                Info Ratio <InfoTooltip termKey="informationRatio" position="top" />
+              </span>
+              <span className="comparison-value">
+                {benchmarkResults.comparison.informationRatio}
+              </span>
             </div>
           </div>
         </div>
@@ -694,7 +725,9 @@ function PerformanceTab({
                 className={`monthly-bar ${ret >= 0 ? 'positive' : 'negative'}`}
                 style={{ height: `${Math.abs(ret) * 8}px` }}
               />
-              <span className="monthly-label">{['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'][i]}</span>
+              <span className="monthly-label">
+                {['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'][i]}
+              </span>
             </div>
           ))}
         </div>
@@ -713,7 +746,7 @@ function TradesTab({ results, slippagePercent }) {
   // Filter state
   const [filters, setFilters] = useState({
     symbol: 'all',
-    outcome: 'all'
+    outcome: 'all',
   })
 
   // Pagination state
@@ -726,7 +759,7 @@ function TradesTab({ results, slippagePercent }) {
   }, [results.trades])
 
   // Format exit reason for display
-  const formatExitReason = (trade) => {
+  const formatExitReason = trade => {
     if (trade.exitReason) return trade.exitReason.replace(/_/g, ' ').toUpperCase()
     if (trade.type === 'SELL') return 'SIGNAL EXIT'
     if (trade.type === 'BUY') return '—'
@@ -736,7 +769,7 @@ function TradesTab({ results, slippagePercent }) {
   // Sort and filter trades
   const processedTrades = useMemo(() => {
     // First filter
-    let filtered = results.trades.filter(trade => {
+    const filtered = results.trades.filter(trade => {
       if (filters.symbol !== 'all' && trade.symbol !== filters.symbol) return false
       if (filters.outcome === 'win' && trade.pnl < 0) return false
       if (filters.outcome === 'loss' && trade.pnl >= 0) return false
@@ -759,25 +792,30 @@ function TradesTab({ results, slippagePercent }) {
         case 'symbol':
         case 'type':
         default:
-          return String(a[sortConfig.key] || '').localeCompare(String(b[sortConfig.key] || '')) * modifier
+          return (
+            String(a[sortConfig.key] || '').localeCompare(String(b[sortConfig.key] || '')) *
+            modifier
+          )
       }
     })
   }, [results.trades, sortConfig, filters])
 
   // Handle sort column click
-  const handleSort = (key) => {
+  const handleSort = key => {
     setSortConfig(prev => ({
       key,
-      direction: prev.key === key && prev.direction === 'asc' ? 'desc' : 'asc'
+      direction: prev.key === key && prev.direction === 'asc' ? 'desc' : 'asc',
     }))
   }
 
   // Render sort indicator
   const SortIndicator = ({ columnKey }) => {
     if (sortConfig.key !== columnKey) return null
-    return sortConfig.direction === 'asc' ?
-      <ChevronUp size={12} className="sort-icon" /> :
+    return sortConfig.direction === 'asc' ? (
+      <ChevronUp size={12} className="sort-icon" />
+    ) : (
       <ChevronDown size={12} className="sort-icon" />
+    )
   }
 
   // Pagination calculations
@@ -799,8 +837,8 @@ function TradesTab({ results, slippagePercent }) {
           <Info size={24} />
           <h4>No Trades Generated</h4>
           <p>
-            The strategy did not generate any trade signals during this period.
-            This can happen when market conditions don't trigger the strategy's buy/sell rules.
+            The strategy did not generate any trade signals during this period. This can happen when
+            market conditions don&apos;t trigger the strategy&apos;s buy/sell rules.
           </p>
           <ul>
             <li>RSI Momentum: Only trades when RSI drops below 30 or rises above 70</li>
@@ -820,19 +858,21 @@ function TradesTab({ results, slippagePercent }) {
           <Filter size={14} />
           <select
             value={filters.symbol}
-            onChange={(e) => setFilters(prev => ({ ...prev, symbol: e.target.value }))}
+            onChange={e => setFilters(prev => ({ ...prev, symbol: e.target.value }))}
             className="filter-select"
           >
             <option value="all">All Symbols</option>
             {uniqueSymbols.map(s => (
-              <option key={s} value={s}>{s}</option>
+              <option key={s} value={s}>
+                {s}
+              </option>
             ))}
           </select>
         </div>
         <div className="filter-group">
           <select
             value={filters.outcome}
-            onChange={(e) => setFilters(prev => ({ ...prev, outcome: e.target.value }))}
+            onChange={e => setFilters(prev => ({ ...prev, outcome: e.target.value }))}
             className="filter-select"
           >
             <option value="all">All Trades</option>
@@ -847,22 +887,58 @@ function TradesTab({ results, slippagePercent }) {
 
       <div className="trades-table">
         <div className="trades-header">
-          <span className="sortable-header" onClick={() => handleSort('symbol')}>
+          <span
+            className="sortable-header"
+            onClick={() => handleSort('symbol')}
+            onKeyDown={e => e.key === 'Enter' && handleSort('symbol')}
+            role="button"
+            tabIndex={0}
+          >
             Symbol <SortIndicator columnKey="symbol" />
           </span>
-          <span className="sortable-header" onClick={() => handleSort('type')}>
+          <span
+            className="sortable-header"
+            onClick={() => handleSort('type')}
+            onKeyDown={e => e.key === 'Enter' && handleSort('type')}
+            role="button"
+            tabIndex={0}
+          >
             Type <SortIndicator columnKey="type" />
           </span>
-          <span className="sortable-header" onClick={() => handleSort('date')}>
+          <span
+            className="sortable-header"
+            onClick={() => handleSort('date')}
+            onKeyDown={e => e.key === 'Enter' && handleSort('date')}
+            role="button"
+            tabIndex={0}
+          >
             Date <SortIndicator columnKey="date" />
           </span>
-          <span className="sortable-header" onClick={() => handleSort('price')}>
+          <span
+            className="sortable-header"
+            onClick={() => handleSort('price')}
+            onKeyDown={e => e.key === 'Enter' && handleSort('price')}
+            role="button"
+            tabIndex={0}
+          >
             Price <SortIndicator columnKey="price" />
           </span>
-          <span className="sortable-header" onClick={() => handleSort('shares')}>
+          <span
+            className="sortable-header"
+            onClick={() => handleSort('shares')}
+            onKeyDown={e => e.key === 'Enter' && handleSort('shares')}
+            role="button"
+            tabIndex={0}
+          >
             Shares <SortIndicator columnKey="shares" />
           </span>
-          <span className="sortable-header" onClick={() => handleSort('pnl')}>
+          <span
+            className="sortable-header"
+            onClick={() => handleSort('pnl')}
+            onKeyDown={e => e.key === 'Enter' && handleSort('pnl')}
+            role="button"
+            tabIndex={0}
+          >
             P&L <SortIndicator columnKey="pnl" />
           </span>
           <span>Exit Reason</span>
@@ -876,8 +952,12 @@ function TradesTab({ results, slippagePercent }) {
             <span className="trade-price">{formatCurrency(trade.price)}</span>
             <span className="trade-shares">{trade.shares}</span>
             <span className={`trade-pnl ${trade.pnl >= 0 ? 'positive' : 'negative'}`}>
-              {trade.pnl >= 0 ? '+' : ''}{formatCurrency(trade.pnl)}
-              <small>({trade.pnlPercent >= 0 ? '+' : ''}{Number(trade.pnlPercent).toFixed(2)}%)</small>
+              {trade.pnl >= 0 ? '+' : ''}
+              {formatCurrency(trade.pnl)}
+              <small>
+                ({trade.pnlPercent >= 0 ? '+' : ''}
+                {Number(trade.pnlPercent).toFixed(2)}%)
+              </small>
             </span>
             <span className={`trade-exit-reason ${trade.exitReason || 'signal'}`}>
               {formatExitReason(trade)}
@@ -914,7 +994,7 @@ function TradesTab({ results, slippagePercent }) {
           <select
             className="pagination-size"
             value={pageSize}
-            onChange={(e) => {
+            onChange={e => {
               setPageSize(Number(e.target.value))
               setCurrentPage(1)
             }}
@@ -940,7 +1020,7 @@ function AnalysisTab({
   rollingMetrics,
   selectedRollingMetric,
   setSelectedRollingMetric,
-  selectedSymbols
+  selectedSymbols,
 }) {
   return (
     <div className="analysis-tab">
@@ -1012,7 +1092,8 @@ function AnalysisTab({
             <div className="stat-row">
               <span>Total Profit</span>
               <span className={results.totalProfit >= 0 ? 'positive' : 'negative'}>
-                {results.totalProfit >= 0 ? '+' : ''}{formatCurrency(results.totalProfit)}
+                {results.totalProfit >= 0 ? '+' : ''}
+                {formatCurrency(results.totalProfit)}
               </span>
             </div>
           </div>
@@ -1023,27 +1104,43 @@ function AnalysisTab({
           <h4>Risk Metrics</h4>
           <div className="stats-list">
             <div className="stat-row">
-              <span className="metric-label-with-help">Sortino Ratio <InfoTooltip termKey="sortinoRatio" position="right" /></span>
+              <span className="metric-label-with-help">
+                Sortino Ratio <InfoTooltip termKey="sortinoRatio" position="right" />
+              </span>
               <span>{results.sortinoRatio || 'N/A'}</span>
             </div>
             <div className="stat-row">
-              <span className="metric-label-with-help">Calmar Ratio <InfoTooltip termKey="calmarRatio" position="right" /></span>
+              <span className="metric-label-with-help">
+                Calmar Ratio <InfoTooltip termKey="calmarRatio" position="right" />
+              </span>
               <span>{results.calmarRatio || 'N/A'}</span>
             </div>
             <div className="stat-row">
-              <span className="metric-label-with-help">Value at Risk (95%) <InfoTooltip termKey="valueAtRisk" position="right" /></span>
-              <span className="negative">{results.valueAtRisk ? `${results.valueAtRisk.toFixed(2)}%` : 'N/A'}</span>
+              <span className="metric-label-with-help">
+                Value at Risk (95%) <InfoTooltip termKey="valueAtRisk" position="right" />
+              </span>
+              <span className="negative">
+                {results.valueAtRisk ? `${results.valueAtRisk.toFixed(2)}%` : 'N/A'}
+              </span>
             </div>
             <div className="stat-row">
-              <span className="metric-label-with-help">CVaR / Expected Shortfall <InfoTooltip termKey="conditionalVaR" position="right" /></span>
-              <span className="negative">{results.conditionalVaR ? `${results.conditionalVaR.toFixed(2)}%` : 'N/A'}</span>
+              <span className="metric-label-with-help">
+                CVaR / Expected Shortfall <InfoTooltip termKey="conditionalVaR" position="right" />
+              </span>
+              <span className="negative">
+                {results.conditionalVaR ? `${results.conditionalVaR.toFixed(2)}%` : 'N/A'}
+              </span>
             </div>
             <div className="stat-row">
-              <span className="metric-label-with-help">Ulcer Index <InfoTooltip termKey="ulcerIndex" position="right" /></span>
+              <span className="metric-label-with-help">
+                Ulcer Index <InfoTooltip termKey="ulcerIndex" position="right" />
+              </span>
               <span>{results.ulcerIndex ? results.ulcerIndex.toFixed(2) : 'N/A'}</span>
             </div>
             <div className="stat-row">
-              <span className="metric-label-with-help">Recovery Factor <InfoTooltip termKey="recoveryFactor" position="right" /></span>
+              <span className="metric-label-with-help">
+                Recovery Factor <InfoTooltip termKey="recoveryFactor" position="right" />
+              </span>
               <span>{results.recoveryFactor || 'N/A'}</span>
             </div>
             {results.drawdownDuration && (
@@ -1058,32 +1155,44 @@ function AnalysisTab({
         {/* Extended Institutional Metrics */}
         {extendedMetrics && (
           <div className="analysis-section extended-metrics">
-            <h4><Award size={14} /> Extended Metrics</h4>
+            <h4>
+              <Award size={14} /> Extended Metrics
+            </h4>
             <div className="stats-list">
               <div className="stat-row">
-                <span className="metric-label-with-help">Omega Ratio <InfoTooltip termKey="omegaRatio" position="right" /></span>
+                <span className="metric-label-with-help">
+                  Omega Ratio <InfoTooltip termKey="omegaRatio" position="right" />
+                </span>
                 <span className={extendedMetrics.omegaRatio > 1 ? 'positive' : 'negative'}>
                   {extendedMetrics.omegaRatio?.toFixed(2) || 'N/A'}
                 </span>
               </div>
               <div className="stat-row">
-                <span className="metric-label-with-help">Tail Ratio <InfoTooltip termKey="tailRatio" position="right" /></span>
+                <span className="metric-label-with-help">
+                  Tail Ratio <InfoTooltip termKey="tailRatio" position="right" />
+                </span>
                 <span className={extendedMetrics.tailRatio > 1 ? 'positive' : 'negative'}>
                   {extendedMetrics.tailRatio?.toFixed(2) || 'N/A'}
                 </span>
               </div>
               <div className="stat-row">
-                <span className="metric-label-with-help">Gain to Pain Ratio <InfoTooltip termKey="gainToPainRatio" position="right" /></span>
+                <span className="metric-label-with-help">
+                  Gain to Pain Ratio <InfoTooltip termKey="gainToPainRatio" position="right" />
+                </span>
                 <span>{extendedMetrics.gainToPainRatio?.toFixed(2) || 'N/A'}</span>
               </div>
               <div className="stat-row">
-                <span className="metric-label-with-help">Skewness <InfoTooltip termKey="skewness" position="right" /></span>
+                <span className="metric-label-with-help">
+                  Skewness <InfoTooltip termKey="skewness" position="right" />
+                </span>
                 <span className={extendedMetrics.skewness > 0 ? 'positive' : 'negative'}>
                   {extendedMetrics.skewness?.toFixed(2) || 'N/A'}
                 </span>
               </div>
               <div className="stat-row">
-                <span className="metric-label-with-help">Kurtosis <InfoTooltip termKey="kurtosis" position="right" /></span>
+                <span className="metric-label-with-help">
+                  Kurtosis <InfoTooltip termKey="kurtosis" position="right" />
+                </span>
                 <span>{extendedMetrics.kurtosis?.toFixed(2) || 'N/A'}</span>
               </div>
               {extendedMetrics.streakAnalysis && (
@@ -1100,7 +1209,9 @@ function AnalysisTab({
               )}
               {extendedMetrics.timeInMarket !== undefined && (
                 <div className="stat-row">
-                  <span className="metric-label-with-help">Time in Market <InfoTooltip termKey="timeInMarket" position="right" /></span>
+                  <span className="metric-label-with-help">
+                    Time in Market <InfoTooltip termKey="timeInMarket" position="right" />
+                  </span>
                   <span>{(extendedMetrics.timeInMarket * 100).toFixed(1)}%</span>
                 </div>
               )}
@@ -1123,7 +1234,9 @@ function AnalysisTab({
       {/* Rolling Performance Metrics */}
       {rollingMetrics && Object.keys(rollingMetrics).length > 0 && (
         <div className="rolling-metrics-section">
-          <h4><Activity size={14} /> Rolling Performance</h4>
+          <h4>
+            <Activity size={14} /> Rolling Performance
+          </h4>
           {rollingMetrics.insufficientData ? (
             <div className="rolling-metrics-insufficient">
               <Info size={16} />
@@ -1131,7 +1244,8 @@ function AnalysisTab({
                 <span className="insufficient-data-message">{rollingMetrics.message}</span>
                 {rollingMetrics.currentDays !== undefined && (
                   <span className="insufficient-data-details">
-                    Current: {rollingMetrics.currentDays} days | Required: {rollingMetrics.minDaysRequired} days
+                    Current: {rollingMetrics.currentDays} days | Required:{' '}
+                    {rollingMetrics.minDaysRequired} days
                   </span>
                 )}
                 <span className="insufficient-data-hint">
@@ -1142,7 +1256,8 @@ function AnalysisTab({
           ) : (
             <>
               <p className="section-description">
-                Track how key metrics vary over time with 3-month, 6-month, and 1-year rolling windows.
+                Track how key metrics vary over time with 3-month, 6-month, and 1-year rolling
+                windows.
               </p>
               <RollingMetricsChart
                 rollingData={rollingMetrics}
@@ -1163,8 +1278,10 @@ function AnalysisTab({
  */
 function ValidationTab({ validationResults, inSampleRatio, getRobustnessGrade }) {
   // Use robustness object from validation service if available, otherwise calculate
-  const robustnessScore = validationResults.robustness?.score ?? validationResults.robustnessScore ?? 0
-  const robustnessGrade = validationResults.robustness?.grade ?? getRobustnessGrade(robustnessScore).grade
+  const robustnessScore =
+    validationResults.robustness?.score ?? validationResults.robustnessScore ?? 0
+  const robustnessGrade =
+    validationResults.robustness?.grade ?? getRobustnessGrade(robustnessScore).grade
   const gradeInfo = getRobustnessGrade(robustnessScore)
 
   return (
@@ -1172,26 +1289,40 @@ function ValidationTab({ validationResults, inSampleRatio, getRobustnessGrade })
       {/* Visual Timeline */}
       <div className="validation-timeline-section">
         <WalkForwardTimeline
-          validationResults={validationResults.robustness ? validationResults : {
-            inSample: validationResults.inSample,
-            outOfSample: validationResults.outOfSample,
-            robustness: {
-              score: robustnessScore,
-              grade: robustnessGrade,
-              returnDegradation: validationResults.inSample?.metrics?.totalReturn && validationResults.outOfSample?.metrics?.totalReturn
-                ? ((validationResults.inSample.metrics.totalReturn - validationResults.outOfSample.metrics.totalReturn) / Math.abs(validationResults.inSample.metrics.totalReturn || 1)) * 100
-                : 0,
-              sharpeDegradation: validationResults.inSample?.metrics?.sharpeRatio && validationResults.outOfSample?.metrics?.sharpeRatio
-                ? ((validationResults.inSample.metrics.sharpeRatio - validationResults.outOfSample.metrics.sharpeRatio) / Math.abs(validationResults.inSample.metrics.sharpeRatio || 1)) * 100
-                : 0,
-              comparison: {
-                inSampleReturn: validationResults.inSample?.metrics?.totalReturn,
-                outOfSampleReturn: validationResults.outOfSample?.metrics?.totalReturn,
-                inSampleSharpe: validationResults.inSample?.metrics?.sharpeRatio,
-                outOfSampleSharpe: validationResults.outOfSample?.metrics?.sharpeRatio,
-              }
-            }
-          }}
+          validationResults={
+            validationResults.robustness
+              ? validationResults
+              : {
+                  inSample: validationResults.inSample,
+                  outOfSample: validationResults.outOfSample,
+                  robustness: {
+                    score: robustnessScore,
+                    grade: robustnessGrade,
+                    returnDegradation:
+                      validationResults.inSample?.metrics?.totalReturn &&
+                      validationResults.outOfSample?.metrics?.totalReturn
+                        ? ((validationResults.inSample.metrics.totalReturn -
+                            validationResults.outOfSample.metrics.totalReturn) /
+                            Math.abs(validationResults.inSample.metrics.totalReturn || 1)) *
+                          100
+                        : 0,
+                    sharpeDegradation:
+                      validationResults.inSample?.metrics?.sharpeRatio &&
+                      validationResults.outOfSample?.metrics?.sharpeRatio
+                        ? ((validationResults.inSample.metrics.sharpeRatio -
+                            validationResults.outOfSample.metrics.sharpeRatio) /
+                            Math.abs(validationResults.inSample.metrics.sharpeRatio || 1)) *
+                          100
+                        : 0,
+                    comparison: {
+                      inSampleReturn: validationResults.inSample?.metrics?.totalReturn,
+                      outOfSampleReturn: validationResults.outOfSample?.metrics?.totalReturn,
+                      inSampleSharpe: validationResults.inSample?.metrics?.sharpeRatio,
+                      outOfSampleSharpe: validationResults.outOfSample?.metrics?.sharpeRatio,
+                    },
+                  },
+                }
+          }
           height={140}
         />
       </div>
@@ -1201,12 +1332,10 @@ function ValidationTab({ validationResults, inSampleRatio, getRobustnessGrade })
           <div
             className="score-circle"
             style={{
-              borderColor: gradeInfo.color
+              borderColor: gradeInfo.color,
             }}
           >
-            <span className="score-grade">
-              {robustnessGrade}
-            </span>
+            <span className="score-grade">{robustnessGrade}</span>
             <span className="score-value">{Math.round(robustnessScore)}</span>
           </div>
           <div className="score-label">Robustness Score</div>
@@ -1239,24 +1368,61 @@ function ValidationTab({ validationResults, inSampleRatio, getRobustnessGrade })
                 <span>Total Return</span>
                 <span>{validationResults.inSample.metrics?.totalReturn?.toFixed(2)}%</span>
                 <span>{validationResults.outOfSample.metrics?.totalReturn?.toFixed(2)}%</span>
-                <span className={validationResults.outOfSample.metrics?.totalReturn < validationResults.inSample.metrics?.totalReturn ? 'negative' : 'positive'}>
-                  {((validationResults.outOfSample.metrics?.totalReturn - validationResults.inSample.metrics?.totalReturn) / Math.abs(validationResults.inSample.metrics?.totalReturn || 1) * 100).toFixed(0)}%
+                <span
+                  className={
+                    validationResults.outOfSample.metrics?.totalReturn <
+                    validationResults.inSample.metrics?.totalReturn
+                      ? 'negative'
+                      : 'positive'
+                  }
+                >
+                  {(
+                    ((validationResults.outOfSample.metrics?.totalReturn -
+                      validationResults.inSample.metrics?.totalReturn) /
+                      Math.abs(validationResults.inSample.metrics?.totalReturn || 1)) *
+                    100
+                  ).toFixed(0)}
+                  %
                 </span>
               </div>
               <div className="comparison-row">
                 <span>Sharpe Ratio</span>
                 <span>{validationResults.inSample.metrics?.sharpeRatio}</span>
                 <span>{validationResults.outOfSample.metrics?.sharpeRatio}</span>
-                <span className={validationResults.outOfSample.metrics?.sharpeRatio < validationResults.inSample.metrics?.sharpeRatio ? 'negative' : 'positive'}>
-                  {((validationResults.outOfSample.metrics?.sharpeRatio - validationResults.inSample.metrics?.sharpeRatio) / Math.abs(validationResults.inSample.metrics?.sharpeRatio || 1) * 100).toFixed(0)}%
+                <span
+                  className={
+                    validationResults.outOfSample.metrics?.sharpeRatio <
+                    validationResults.inSample.metrics?.sharpeRatio
+                      ? 'negative'
+                      : 'positive'
+                  }
+                >
+                  {(
+                    ((validationResults.outOfSample.metrics?.sharpeRatio -
+                      validationResults.inSample.metrics?.sharpeRatio) /
+                      Math.abs(validationResults.inSample.metrics?.sharpeRatio || 1)) *
+                    100
+                  ).toFixed(0)}
+                  %
                 </span>
               </div>
               <div className="comparison-row">
                 <span>Win Rate</span>
                 <span>{validationResults.inSample.metrics?.winRate}%</span>
                 <span>{validationResults.outOfSample.metrics?.winRate}%</span>
-                <span className={validationResults.outOfSample.metrics?.winRate < validationResults.inSample.metrics?.winRate ? 'negative' : 'positive'}>
-                  {(validationResults.outOfSample.metrics?.winRate - validationResults.inSample.metrics?.winRate).toFixed(1)}pp
+                <span
+                  className={
+                    validationResults.outOfSample.metrics?.winRate <
+                    validationResults.inSample.metrics?.winRate
+                      ? 'negative'
+                      : 'positive'
+                  }
+                >
+                  {(
+                    validationResults.outOfSample.metrics?.winRate -
+                    validationResults.inSample.metrics?.winRate
+                  ).toFixed(1)}
+                  pp
                 </span>
               </div>
             </>
@@ -1294,8 +1460,9 @@ function MonteCarloTab({ monteCarloResults, results, capital }) {
         <div className="mc-warning">
           <AlertTriangle size={16} />
           <span>
-            <strong>Low sample size:</strong> Only {tradeCount} trades were used for this simulation.
-            Monte Carlo results are more reliable with 30+ trades. Interpret confidence intervals with caution.
+            <strong>Low sample size:</strong> Only {tradeCount} trades were used for this
+            simulation. Monte Carlo results are more reliable with 30+ trades. Interpret confidence
+            intervals with caution.
           </span>
         </div>
       )}
@@ -1330,14 +1497,15 @@ function MonteCarloTab({ monteCarloResults, results, capital }) {
       <div className="mc-section">
         <h4>Confidence Intervals (Final Value)</h4>
         <div className="confidence-intervals">
-          {monteCarloResults.confidenceIntervals && Object.entries(monteCarloResults.confidenceIntervals).map(([level, data]) => (
-            <div key={level} className="ci-row">
-              <span className="ci-level">{level}% CI</span>
-              <span className="ci-range">
-                {formatCurrency(data.lower)} - {formatCurrency(data.upper)}
-              </span>
-            </div>
-          ))}
+          {monteCarloResults.confidenceIntervals &&
+            Object.entries(monteCarloResults.confidenceIntervals).map(([level, data]) => (
+              <div key={level} className="ci-row">
+                <span className="ci-level">{level}% CI</span>
+                <span className="ci-range">
+                  {formatCurrency(data.lower)} - {formatCurrency(data.upper)}
+                </span>
+              </div>
+            ))}
         </div>
       </div>
 
@@ -1352,11 +1520,15 @@ function MonteCarloTab({ monteCarloResults, results, capital }) {
               </div>
               <div className="stat-row">
                 <span>5th Percentile (Worst)</span>
-                <span className="negative">{monteCarloResults.statistics.totalReturn.percentile5?.toFixed(2)}%</span>
+                <span className="negative">
+                  {monteCarloResults.statistics.totalReturn.percentile5?.toFixed(2)}%
+                </span>
               </div>
               <div className="stat-row">
                 <span>95th Percentile (Best)</span>
-                <span className="positive">{monteCarloResults.statistics.totalReturn.percentile95?.toFixed(2)}%</span>
+                <span className="positive">
+                  {monteCarloResults.statistics.totalReturn.percentile95?.toFixed(2)}%
+                </span>
               </div>
               <div className="stat-row">
                 <span>Standard Deviation</span>
@@ -1371,22 +1543,23 @@ function MonteCarloTab({ monteCarloResults, results, capital }) {
       <div className="mc-section">
         <h4>Return Distribution</h4>
         <div className="mc-histogram">
-          {monteCarloResults.simulations && (() => {
-            const histogram = generateHistogram(
-              monteCarloResults.simulations.map(s => s.totalReturn),
-              20
-            )
-            const maxCount = Math.max(...histogram.map(h => h.count))
-            return histogram.map((bin, i) => (
-              <div key={i} className="histogram-bar-container">
-                <div
-                  className={`histogram-bar ${bin.binMid >= 0 ? 'positive' : 'negative'}`}
-                  style={{ height: `${(bin.count / maxCount) * 100}%` }}
-                  title={`${bin.binStart.toFixed(1)}% to ${bin.binEnd.toFixed(1)}%: ${bin.count} simulations`}
-                />
-              </div>
-            ))
-          })()}
+          {monteCarloResults.simulations &&
+            (() => {
+              const histogram = generateHistogram(
+                monteCarloResults.simulations.map(s => s.totalReturn),
+                20
+              )
+              const maxCount = Math.max(...histogram.map(h => h.count))
+              return histogram.map((bin, i) => (
+                <div key={i} className="histogram-bar-container">
+                  <div
+                    className={`histogram-bar ${bin.binMid >= 0 ? 'positive' : 'negative'}`}
+                    style={{ height: `${(bin.count / maxCount) * 100}%` }}
+                    title={`${bin.binStart.toFixed(1)}% to ${bin.binEnd.toFixed(1)}%: ${bin.count} simulations`}
+                  />
+                </div>
+              ))
+            })()}
         </div>
         <div className="histogram-labels">
           <span>{monteCarloResults.statistics?.totalReturn?.min?.toFixed(0)}%</span>
@@ -1458,7 +1631,9 @@ function OptimizationTab({ optimizationResults, optimizationObjective }) {
             <div key={i} className={`opt-row ${i === 0 ? 'best' : ''}`}>
               <span className="opt-rank">#{i + 1}</span>
               <span className="opt-params">
-                {Object.entries(result.params || {}).map(([k, v]) => `${k}=${v}`).join(', ')}
+                {Object.entries(result.params || {})
+                  .map(([k, v]) => `${k}=${v}`)
+                  .join(', ')}
               </span>
               <span className="opt-objective">{result.objectiveValue?.toFixed(2)}</span>
               <span className={result.metrics?.totalReturn >= 0 ? 'positive' : 'negative'}>
@@ -1495,7 +1670,8 @@ function RegimeTab({ regimeAnalysis }) {
             {formatRegimeName(regimeAnalysis.bestRegime)}
           </span>
           <span className="regime-stat-sub">
-            {regimeAnalysis.bestRegimeReturn >= 0 ? '+' : ''}{regimeAnalysis.bestRegimeReturn}% avg return
+            {regimeAnalysis.bestRegimeReturn >= 0 ? '+' : ''}
+            {regimeAnalysis.bestRegimeReturn}% avg return
           </span>
         </div>
         <div className="regime-stat-card">
@@ -1504,17 +1680,23 @@ function RegimeTab({ regimeAnalysis }) {
             {formatRegimeName(regimeAnalysis.worstRegime)}
           </span>
           <span className="regime-stat-sub">
-            {regimeAnalysis.worstRegimeReturn >= 0 ? '+' : ''}{regimeAnalysis.worstRegimeReturn}% avg return
+            {regimeAnalysis.worstRegimeReturn >= 0 ? '+' : ''}
+            {regimeAnalysis.worstRegimeReturn}% avg return
           </span>
         </div>
         <div className="regime-stat-card">
           <span className="regime-stat-label">Market Correlation</span>
-          <span className={`regime-stat-value ${Math.abs(regimeAnalysis.marketCorrelation) > 0.5 ? 'warning' : ''}`}>
+          <span
+            className={`regime-stat-value ${Math.abs(regimeAnalysis.marketCorrelation) > 0.5 ? 'warning' : ''}`}
+          >
             {regimeAnalysis.marketCorrelation}
           </span>
           <span className="regime-stat-sub">
-            {Math.abs(regimeAnalysis.marketCorrelation) < 0.3 ? 'Market Neutral' :
-             regimeAnalysis.marketCorrelation > 0 ? 'Directional Long' : 'Directional Short'}
+            {Math.abs(regimeAnalysis.marketCorrelation) < 0.3
+              ? 'Market Neutral'
+              : regimeAnalysis.marketCorrelation > 0
+                ? 'Directional Long'
+                : 'Directional Short'}
           </span>
         </div>
       </div>
@@ -1547,9 +1729,15 @@ function RegimeTab({ regimeAnalysis }) {
               </div>
             </div>
             <div className="regime-legend">
-              <span className="legend-item"><span className="dot bull"></span> Bull</span>
-              <span className="legend-item"><span className="dot bear"></span> Bear</span>
-              <span className="legend-item"><span className="dot sideways"></span> Sideways</span>
+              <span className="legend-item">
+                <span className="dot bull"></span> Bull
+              </span>
+              <span className="legend-item">
+                <span className="dot bear"></span> Bear
+              </span>
+              <span className="legend-item">
+                <span className="dot sideways"></span> Sideways
+              </span>
             </div>
           </div>
         </div>
@@ -1574,7 +1762,8 @@ function RegimeTab({ regimeAnalysis }) {
                   <div className="regime-metric">
                     <span className="label">Avg Return</span>
                     <span className={`value ${metrics.avgReturn >= 0 ? 'positive' : 'negative'}`}>
-                      {metrics.avgReturn >= 0 ? '+' : ''}{metrics.avgReturn}%
+                      {metrics.avgReturn >= 0 ? '+' : ''}
+                      {metrics.avgReturn}%
                     </span>
                   </div>
                   <div className="regime-metric">
@@ -1625,7 +1814,9 @@ function DataQualityTab({ dataQuality }) {
         </div>
         <div className="quality-stat">
           <span className="label">Survivorship Risk</span>
-          <span className={`value ${dataQuality.survivorshipBiasRisk === 'high' ? 'negative' : dataQuality.survivorshipBiasRisk === 'medium' ? 'warning' : 'positive'}`}>
+          <span
+            className={`value ${dataQuality.survivorshipBiasRisk === 'high' ? 'negative' : dataQuality.survivorshipBiasRisk === 'medium' ? 'warning' : 'positive'}`}
+          >
             {dataQuality.survivorshipBiasRisk}
           </span>
         </div>
@@ -1649,7 +1840,9 @@ function DataQualityTab({ dataQuality }) {
           <div className="gaps-list">
             {dataQuality.gapsDetected.slice(0, 5).map((gap, i) => (
               <div key={i} className="gap-item">
-                <span>{gap.startDate} - {gap.endDate}</span>
+                <span>
+                  {gap.startDate} - {gap.endDate}
+                </span>
                 <span className="gap-days">{gap.days} days</span>
               </div>
             ))}
@@ -1708,15 +1901,28 @@ function ComparisonTab({ comparisonResults }) {
               <tr>
                 <td>Total Return</td>
                 {comparisonResults.map(res => (
-                  <td key={res.strategyId} className={res.metrics.totalReturn >= 0 ? 'positive' : 'negative'}>
-                    {res.metrics.totalReturn >= 0 ? '+' : ''}{res.metrics.totalReturn.toFixed(2)}%
+                  <td
+                    key={res.strategyId}
+                    className={res.metrics.totalReturn >= 0 ? 'positive' : 'negative'}
+                  >
+                    {res.metrics.totalReturn >= 0 ? '+' : ''}
+                    {res.metrics.totalReturn.toFixed(2)}%
                   </td>
                 ))}
               </tr>
               <tr>
                 <td>Sharpe Ratio</td>
                 {comparisonResults.map(res => (
-                  <td key={res.strategyId} className={res.metrics.sharpeRatio >= 1 ? 'positive' : res.metrics.sharpeRatio >= 0 ? '' : 'negative'}>
+                  <td
+                    key={res.strategyId}
+                    className={
+                      res.metrics.sharpeRatio >= 1
+                        ? 'positive'
+                        : res.metrics.sharpeRatio >= 0
+                          ? ''
+                          : 'negative'
+                    }
+                  >
                     {res.metrics.sharpeRatio.toFixed(2)}
                   </td>
                 ))}
@@ -1732,7 +1938,10 @@ function ComparisonTab({ comparisonResults }) {
               <tr>
                 <td>Win Rate</td>
                 {comparisonResults.map(res => (
-                  <td key={res.strategyId} className={res.metrics.winRate >= 50 ? 'positive' : 'negative'}>
+                  <td
+                    key={res.strategyId}
+                    className={res.metrics.winRate >= 50 ? 'positive' : 'negative'}
+                  >
                     {res.metrics.winRate.toFixed(1)}%
                   </td>
                 ))}
@@ -1740,7 +1949,16 @@ function ComparisonTab({ comparisonResults }) {
               <tr>
                 <td>Profit Factor</td>
                 {comparisonResults.map(res => (
-                  <td key={res.strategyId} className={res.metrics.profitFactor >= 1.5 ? 'positive' : res.metrics.profitFactor >= 1 ? '' : 'negative'}>
+                  <td
+                    key={res.strategyId}
+                    className={
+                      res.metrics.profitFactor >= 1.5
+                        ? 'positive'
+                        : res.metrics.profitFactor >= 1
+                          ? ''
+                          : 'negative'
+                    }
+                  >
                     {res.metrics.profitFactor.toFixed(2)}
                   </td>
                 ))}
@@ -1754,7 +1972,10 @@ function ComparisonTab({ comparisonResults }) {
               <tr>
                 <td>Calmar Ratio</td>
                 {comparisonResults.map(res => (
-                  <td key={res.strategyId} className={res.metrics.calmarRatio >= 1 ? 'positive' : ''}>
+                  <td
+                    key={res.strategyId}
+                    className={res.metrics.calmarRatio >= 1 ? 'positive' : ''}
+                  >
                     {res.metrics.calmarRatio?.toFixed(2) || 'N/A'}
                   </td>
                 ))}
@@ -1763,7 +1984,8 @@ function ComparisonTab({ comparisonResults }) {
                 <td>Final Value</td>
                 {comparisonResults.map(res => (
                   <td key={res.strategyId}>
-                    ${res.metrics.finalValue.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                    $
+                    {res.metrics.finalValue.toLocaleString(undefined, { maximumFractionDigits: 0 })}
                   </td>
                 ))}
               </tr>
@@ -1795,17 +2017,27 @@ function ComparisonTab({ comparisonResults }) {
             {/* Equity curves for each strategy */}
             {comparisonResults.map((res, idx) => {
               if (!res.equityWithDates || res.equityWithDates.length < 2) return null
-              const colors = ['var(--accent-primary)', 'var(--accent-success)', 'var(--accent-purple)']
+              const colors = [
+                'var(--accent-primary)',
+                'var(--accent-success)',
+                'var(--accent-purple)',
+              ]
               const values = res.equityWithDates.map(e => e.value)
-              const minVal = Math.min(...comparisonResults.flatMap(r => r.equityWithDates?.map(e => e.value) || []))
-              const maxVal = Math.max(...comparisonResults.flatMap(r => r.equityWithDates?.map(e => e.value) || []))
+              const minVal = Math.min(
+                ...comparisonResults.flatMap(r => r.equityWithDates?.map(e => e.value) || [])
+              )
+              const maxVal = Math.max(
+                ...comparisonResults.flatMap(r => r.equityWithDates?.map(e => e.value) || [])
+              )
               const range = maxVal - minVal || 1
 
-              const points = values.map((val, i) => {
-                const x = 50 + (i / (values.length - 1)) * 530
-                const y = 250 - ((val - minVal) / range) * 200
-                return `${x},${y}`
-              }).join(' ')
+              const points = values
+                .map((val, i) => {
+                  const x = 50 + (i / (values.length - 1)) * 530
+                  const y = 250 - ((val - minVal) / range) * 200
+                  return `${x},${y}`
+                })
+                .join(' ')
 
               return (
                 <polyline
@@ -1821,10 +2053,21 @@ function ComparisonTab({ comparisonResults }) {
 
             {/* Legend */}
             {comparisonResults.map((res, idx) => {
-              const colors = ['var(--accent-primary)', 'var(--accent-success)', 'var(--accent-purple)']
+              const colors = [
+                'var(--accent-primary)',
+                'var(--accent-success)',
+                'var(--accent-purple)',
+              ]
               return (
                 <g key={res.strategyId}>
-                  <rect x={60 + idx * 150} y="10" width="12" height="12" fill={colors[idx]} rx="2" />
+                  <rect
+                    x={60 + idx * 150}
+                    y="10"
+                    width="12"
+                    height="12"
+                    fill={colors[idx]}
+                    rx="2"
+                  />
                   <text x={76 + idx * 150} y="20" fill="var(--text-secondary)" fontSize="11">
                     {res.strategyName}
                   </text>
@@ -1846,7 +2089,10 @@ function ComparisonTab({ comparisonResults }) {
               <Award size={24} />
               <div>
                 <strong>Best Risk-Adjusted: {best.strategyName}</strong>
-                <span>Sharpe Ratio: {best.metrics.sharpeRatio.toFixed(2)} | Return: {best.metrics.totalReturn.toFixed(2)}%</span>
+                <span>
+                  Sharpe Ratio: {best.metrics.sharpeRatio.toFixed(2)} | Return:{' '}
+                  {best.metrics.totalReturn.toFixed(2)}%
+                </span>
               </div>
             </div>
           )
@@ -1873,10 +2119,7 @@ function FactorsTab({ factorAnalysis }) {
 function RiskParityTab({ riskParityAnalysis, selectedSymbols }) {
   return (
     <div className="risk-parity-tab">
-      <RiskParityChart
-        riskParityAnalysis={riskParityAnalysis}
-        assetNames={selectedSymbols}
-      />
+      <RiskParityChart riskParityAnalysis={riskParityAnalysis} assetNames={selectedSymbols} />
     </div>
   )
 }
@@ -1913,7 +2156,9 @@ function EfficientFrontierTab({ efficientFrontier, selectedSymbols }) {
                 </div>
                 <div className="metric">
                   <span className="label">Return</span>
-                  <span className="value positive">{efficientFrontier.tangencyPortfolio.return}%</span>
+                  <span className="value positive">
+                    {efficientFrontier.tangencyPortfolio.return}%
+                  </span>
                 </div>
                 <div className="metric">
                   <span className="label">Vol</span>
@@ -1921,13 +2166,14 @@ function EfficientFrontierTab({ efficientFrontier, selectedSymbols }) {
                 </div>
               </div>
               <div className="card-weights">
-                {efficientFrontier.tangencyPortfolio.weights.map((w, i) => (
-                  w > 0.5 && (
-                    <span key={i} className="weight-chip">
-                      {selectedSymbols[i]}: {w.toFixed(1)}%
-                    </span>
-                  )
-                ))}
+                {efficientFrontier.tangencyPortfolio.weights.map(
+                  (w, i) =>
+                    w > 0.5 && (
+                      <span key={i} className="weight-chip">
+                        {selectedSymbols[i]}: {w.toFixed(1)}%
+                      </span>
+                    )
+                )}
               </div>
             </div>
 
@@ -1942,21 +2188,26 @@ function EfficientFrontierTab({ efficientFrontier, selectedSymbols }) {
               <div className="card-metrics">
                 <div className="metric">
                   <span className="label">Vol</span>
-                  <span className="value">{efficientFrontier.minimumVariancePortfolio.volatility}%</span>
+                  <span className="value">
+                    {efficientFrontier.minimumVariancePortfolio.volatility}%
+                  </span>
                 </div>
                 <div className="metric">
                   <span className="label">Return</span>
-                  <span className="value positive">{efficientFrontier.minimumVariancePortfolio.return}%</span>
+                  <span className="value positive">
+                    {efficientFrontier.minimumVariancePortfolio.return}%
+                  </span>
                 </div>
               </div>
               <div className="card-weights">
-                {efficientFrontier.minimumVariancePortfolio.weights.map((w, i) => (
-                  w > 0.5 && (
-                    <span key={i} className="weight-chip">
-                      {selectedSymbols[i]}: {w.toFixed(1)}%
-                    </span>
-                  )
-                ))}
+                {efficientFrontier.minimumVariancePortfolio.weights.map(
+                  (w, i) =>
+                    w > 0.5 && (
+                      <span key={i} className="weight-chip">
+                        {selectedSymbols[i]}: {w.toFixed(1)}%
+                      </span>
+                    )
+                )}
               </div>
             </div>
           </div>
@@ -1970,21 +2221,23 @@ function EfficientFrontierTab({ efficientFrontier, selectedSymbols }) {
           <div className="correlation-stats">
             <div className="corr-stat">
               <span className="label">Min Correlation</span>
-              <span className={`value ${efficientFrontier.correlationSummary.minCorrelation < 0.3 ? 'positive' : ''}`}>
+              <span
+                className={`value ${efficientFrontier.correlationSummary.minCorrelation < 0.3 ? 'positive' : ''}`}
+              >
                 {efficientFrontier.correlationSummary.minCorrelation}
               </span>
             </div>
             <div className="corr-stat">
               <span className="label">Max Correlation</span>
-              <span className={`value ${efficientFrontier.correlationSummary.maxCorrelation > 0.8 ? 'negative' : ''}`}>
+              <span
+                className={`value ${efficientFrontier.correlationSummary.maxCorrelation > 0.8 ? 'negative' : ''}`}
+              >
                 {efficientFrontier.correlationSummary.maxCorrelation}
               </span>
             </div>
             <div className="corr-stat">
               <span className="label">Avg Correlation</span>
-              <span className="value">
-                {efficientFrontier.correlationSummary.avgCorrelation}
-              </span>
+              <span className="value">{efficientFrontier.correlationSummary.avgCorrelation}</span>
             </div>
           </div>
         </div>

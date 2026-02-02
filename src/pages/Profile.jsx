@@ -12,14 +12,13 @@ import {
   Code,
   Heart,
   Copy,
-  Settings,
   Trash2,
   Eye,
   EyeOff,
   Play,
   MoreVertical,
   TrendingUp,
-  Clock
+  Clock,
 } from 'lucide-react'
 import Card from '../components/common/Card'
 import { useAuth } from '../contexts/AuthContext'
@@ -29,33 +28,33 @@ import { getLikedStrategies, getCopiedStrategies } from '../services/social/stra
 
 function Profile() {
   const navigate = useNavigate()
-  const { user, isAuthenticated, loading: authLoading } = useAuth()
-  const { userStrategies, loading: strategiesLoading, deleteStrategy, togglePublic } = useStrategies()
+  const { user, isAuthenticated } = useAuth()
+  const {
+    userStrategies,
+    loading: strategiesLoading,
+    deleteStrategy,
+    togglePublic,
+  } = useStrategies()
   const [activeTab, setActiveTab] = useState('strategies')
   const [likedStrategies, setLikedStrategies] = useState([])
   const [copiedStrategies, setCopiedStrategies] = useState([])
   const [openMenuId, setOpenMenuId] = useState(null)
-  const [engagementLoading, setEngagementLoading] = useState(true)
-
   // Load liked and copied strategies (from localStorage + Supabase sync)
   useEffect(() => {
     const loadEngagementData = async () => {
       try {
-        setEngagementLoading(true)
         const userId = user?.id || null
 
         // These functions handle localStorage + Supabase sync internally
         const [liked, copied] = await Promise.all([
           getLikedStrategies(userId),
-          getCopiedStrategies(userId)
+          getCopiedStrategies(userId),
         ])
 
         setLikedStrategies(liked)
         setCopiedStrategies(copied)
-      } catch (err) {
-        console.error('Failed to load profile data:', err)
-      } finally {
-        setEngagementLoading(false)
+      } catch {
+        // Failed to load profile data - using empty arrays
       }
     }
 
@@ -65,30 +64,30 @@ function Profile() {
   const tabs = [
     { id: 'strategies', label: 'My Strategies', icon: Code, count: userStrategies.length },
     { id: 'liked', label: 'Liked', icon: Heart, count: likedStrategies.length },
-    { id: 'copied', label: 'Copied', icon: Copy, count: copiedStrategies.length }
+    { id: 'copied', label: 'Copied', icon: Copy, count: copiedStrategies.length },
   ]
 
-  const handleDeleteStrategy = async (strategyId) => {
+  const handleDeleteStrategy = async strategyId => {
     if (window.confirm('Are you sure you want to delete this strategy?')) {
       try {
         await deleteStrategy(strategyId)
-      } catch (err) {
-        console.error('Failed to delete strategy:', err)
+      } catch {
+        // Failed to delete strategy - silently ignore
       }
     }
     setOpenMenuId(null)
   }
 
-  const handleTogglePublic = async (strategyId) => {
+  const handleTogglePublic = async strategyId => {
     try {
       await togglePublic(strategyId)
-    } catch (err) {
-      console.error('Failed to toggle public:', err)
+    } catch {
+      // Failed to toggle public - silently ignore
     }
     setOpenMenuId(null)
   }
 
-  const handleOpenInBacktest = (strategy) => {
+  const handleOpenInBacktest = strategy => {
     navigate('/backtest', { state: { strategy } })
     setOpenMenuId(null)
   }
@@ -150,15 +149,15 @@ function Profile() {
           )}
         </div>
 
-        {strategy.description && (
-          <p className="strategy-description">{strategy.description}</p>
-        )}
+        {strategy.description && <p className="strategy-description">{strategy.description}</p>}
 
         {strategy.performance && (
           <div className="strategy-performance">
             <div className="perf-stat">
               <span className="label">Return</span>
-              <span className={`value ${strategy.performance.totalReturn >= 0 ? 'positive' : 'negative'}`}>
+              <span
+                className={`value ${strategy.performance.totalReturn >= 0 ? 'positive' : 'negative'}`}
+              >
                 {(strategy.performance.totalReturn * 100).toFixed(1)}%
               </span>
             </div>
@@ -276,9 +275,7 @@ function Profile() {
           ))}
         </div>
 
-        <div className="profile-content">
-          {renderContent()}
-        </div>
+        <div className="profile-content">{renderContent()}</div>
       </Card>
     </div>
   )

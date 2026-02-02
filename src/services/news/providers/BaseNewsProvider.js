@@ -18,7 +18,7 @@ export class BaseNewsProvider {
    * @param {Object} options - Query options
    * @returns {Promise<Array>} Array of normalized news items
    */
-  async fetchNews(options = {}) {
+  async fetchNews(_options = {}) {
     throw new Error(`fetchNews must be implemented by ${this.name}`)
   }
 
@@ -28,7 +28,7 @@ export class BaseNewsProvider {
    * @param {Object} options - Query options
    * @returns {Promise<Array>} Array of normalized news items
    */
-  async fetchSymbolNews(symbol, options = {}) {
+  async fetchSymbolNews(symbol, _options = {}) {
     throw new Error(`fetchSymbolNews must be implemented by ${this.name}`)
   }
 
@@ -55,9 +55,7 @@ export class BaseNewsProvider {
     const now = Date.now()
     const elapsed = now - this.lastRequestTime
     if (elapsed < this.minRequestInterval) {
-      await new Promise(resolve =>
-        setTimeout(resolve, this.minRequestInterval - elapsed)
-      )
+      await new Promise(resolve => setTimeout(resolve, this.minRequestInterval - elapsed))
     }
     this.lastRequestTime = Date.now()
     this.requestCount++

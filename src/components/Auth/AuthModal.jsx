@@ -32,7 +32,7 @@ export default function AuthModal({ isOpen, onClose, initialView = 'login' }) {
     clearError()
   }
 
-  const switchView = (newView) => {
+  const switchView = newView => {
     resetForm()
     setView(newView)
   }
@@ -42,7 +42,7 @@ export default function AuthModal({ isOpen, onClose, initialView = 'login' }) {
     onClose()
   }
 
-  const handleLogin = async (e) => {
+  const handleLogin = async e => {
     e.preventDefault()
     setLocalError(null)
 
@@ -54,12 +54,12 @@ export default function AuthModal({ isOpen, onClose, initialView = 'login' }) {
     try {
       await login(email, password)
       handleClose()
-    } catch (err) {
+    } catch (_err) {
       // Error is handled by auth context
     }
   }
 
-  const handleSignup = async (e) => {
+  const handleSignup = async e => {
     e.preventDefault()
     setLocalError(null)
 
@@ -81,12 +81,12 @@ export default function AuthModal({ isOpen, onClose, initialView = 'login' }) {
     try {
       await register(email, password, displayName)
       setSuccessMessage('Account created! Please check your email to verify your account.')
-    } catch (err) {
+    } catch (_err) {
       // Error is handled by auth context
     }
   }
 
-  const handleResetPassword = async (e) => {
+  const handleResetPassword = async e => {
     e.preventDefault()
     setLocalError(null)
 
@@ -98,7 +98,7 @@ export default function AuthModal({ isOpen, onClose, initialView = 'login' }) {
     try {
       await sendPasswordReset(email)
       setSuccessMessage('Password reset email sent! Check your inbox.')
-    } catch (err) {
+    } catch (_err) {
       // Error is handled by auth context
     }
   }
@@ -107,10 +107,17 @@ export default function AuthModal({ isOpen, onClose, initialView = 'login' }) {
 
   if (!isConfigured) {
     return (
-      <div className="auth-modal-overlay" onClick={handleClose}>
-        <div className="auth-modal" onClick={e => e.stopPropagation()}>
+      <div className="auth-modal-overlay" onClick={handleClose} role="presentation">
+        {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- modal inner div stops click propagation */}
+        <div
+          className="auth-modal"
+          onClick={e => e.stopPropagation()}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="auth-modal-title-unavailable"
+        >
           <div className="auth-modal-header">
-            <h2>Authentication Unavailable</h2>
+            <h2 id="auth-modal-title-unavailable">Authentication Unavailable</h2>
             <button className="btn-icon" onClick={handleClose}>
               <X size={20} />
             </button>
@@ -119,12 +126,10 @@ export default function AuthModal({ isOpen, onClose, initialView = 'login' }) {
             <div className="auth-notice">
               <AlertCircle size={48} />
               <p>
-                Authentication is not configured. To enable user accounts,
-                please set up Supabase credentials in your environment variables.
+                Authentication is not configured. To enable user accounts, please set up Supabase
+                credentials in your environment variables.
               </p>
-              <p className="text-muted">
-                See .env.example for required configuration.
-              </p>
+              <p className="text-muted">See .env.example for required configuration.</p>
             </div>
           </div>
         </div>
@@ -133,10 +138,17 @@ export default function AuthModal({ isOpen, onClose, initialView = 'login' }) {
   }
 
   return (
-    <div className="auth-modal-overlay" onClick={handleClose}>
-      <div className="auth-modal" onClick={e => e.stopPropagation()}>
+    <div className="auth-modal-overlay" onClick={handleClose} role="presentation">
+      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- modal inner div stops click propagation */}
+      <div
+        className="auth-modal"
+        onClick={e => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="auth-modal-title"
+      >
         <div className="auth-modal-header">
-          <h2>
+          <h2 id="auth-modal-title">
             {view === 'login' && 'Welcome Back'}
             {view === 'signup' && 'Create Account'}
             {view === 'reset' && 'Reset Password'}
@@ -174,7 +186,7 @@ export default function AuthModal({ isOpen, onClose, initialView = 'login' }) {
                     id="login-email"
                     type="email"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={e => setEmail(e.target.value)}
                     placeholder="you@example.com"
                     autoComplete="email"
                     disabled={loading}
@@ -190,7 +202,7 @@ export default function AuthModal({ isOpen, onClose, initialView = 'login' }) {
                     id="login-password"
                     type="password"
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    onChange={e => setPassword(e.target.value)}
                     placeholder="Enter your password"
                     autoComplete="current-password"
                     disabled={loading}
@@ -198,29 +210,17 @@ export default function AuthModal({ isOpen, onClose, initialView = 'login' }) {
                 </div>
               </div>
 
-              <button
-                type="submit"
-                className="btn btn-primary btn-full"
-                disabled={loading}
-              >
+              <button type="submit" className="btn btn-primary btn-full" disabled={loading}>
                 {loading ? <Loader2 size={16} className="spin" /> : null}
                 {loading ? 'Signing in...' : 'Sign In'}
               </button>
 
               <div className="auth-links">
-                <button
-                  type="button"
-                  className="auth-link"
-                  onClick={() => switchView('reset')}
-                >
+                <button type="button" className="auth-link" onClick={() => switchView('reset')}>
                   Forgot password?
                 </button>
                 <span className="auth-divider">|</span>
-                <button
-                  type="button"
-                  className="auth-link"
-                  onClick={() => switchView('signup')}
-                >
+                <button type="button" className="auth-link" onClick={() => switchView('signup')}>
                   Create account
                 </button>
               </div>
@@ -238,7 +238,7 @@ export default function AuthModal({ isOpen, onClose, initialView = 'login' }) {
                     id="signup-name"
                     type="text"
                     value={displayName}
-                    onChange={(e) => setDisplayName(e.target.value)}
+                    onChange={e => setDisplayName(e.target.value)}
                     placeholder="Your name"
                     autoComplete="name"
                     disabled={loading}
@@ -254,7 +254,7 @@ export default function AuthModal({ isOpen, onClose, initialView = 'login' }) {
                     id="signup-email"
                     type="email"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={e => setEmail(e.target.value)}
                     placeholder="you@example.com"
                     autoComplete="email"
                     disabled={loading}
@@ -271,7 +271,7 @@ export default function AuthModal({ isOpen, onClose, initialView = 'login' }) {
                     id="signup-password"
                     type="password"
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    onChange={e => setPassword(e.target.value)}
                     placeholder="At least 6 characters"
                     autoComplete="new-password"
                     disabled={loading}
@@ -288,7 +288,7 @@ export default function AuthModal({ isOpen, onClose, initialView = 'login' }) {
                     id="signup-confirm"
                     type="password"
                     value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    onChange={e => setConfirmPassword(e.target.value)}
                     placeholder="Confirm your password"
                     autoComplete="new-password"
                     disabled={loading}
@@ -297,22 +297,14 @@ export default function AuthModal({ isOpen, onClose, initialView = 'login' }) {
                 </div>
               </div>
 
-              <button
-                type="submit"
-                className="btn btn-primary btn-full"
-                disabled={loading}
-              >
+              <button type="submit" className="btn btn-primary btn-full" disabled={loading}>
                 {loading ? <Loader2 size={16} className="spin" /> : null}
                 {loading ? 'Creating account...' : 'Create Account'}
               </button>
 
               <div className="auth-links">
                 <span className="text-muted">Already have an account?</span>
-                <button
-                  type="button"
-                  className="auth-link"
-                  onClick={() => switchView('login')}
-                >
+                <button type="button" className="auth-link" onClick={() => switchView('login')}>
                   Sign in
                 </button>
               </div>
@@ -323,7 +315,7 @@ export default function AuthModal({ isOpen, onClose, initialView = 'login' }) {
           {view === 'reset' && !successMessage && (
             <form onSubmit={handleResetPassword} className="auth-form">
               <p className="text-muted auth-description">
-                Enter your email address and we'll send you a link to reset your password.
+                Enter your email address and we&apos;ll send you a link to reset your password.
               </p>
 
               <div className="form-group">
@@ -334,7 +326,7 @@ export default function AuthModal({ isOpen, onClose, initialView = 'login' }) {
                     id="reset-email"
                     type="email"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={e => setEmail(e.target.value)}
                     placeholder="you@example.com"
                     autoComplete="email"
                     disabled={loading}
@@ -343,21 +335,13 @@ export default function AuthModal({ isOpen, onClose, initialView = 'login' }) {
                 </div>
               </div>
 
-              <button
-                type="submit"
-                className="btn btn-primary btn-full"
-                disabled={loading}
-              >
+              <button type="submit" className="btn btn-primary btn-full" disabled={loading}>
                 {loading ? <Loader2 size={16} className="spin" /> : null}
                 {loading ? 'Sending...' : 'Send Reset Link'}
               </button>
 
               <div className="auth-links">
-                <button
-                  type="button"
-                  className="auth-link"
-                  onClick={() => switchView('login')}
-                >
+                <button type="button" className="auth-link" onClick={() => switchView('login')}>
                   Back to sign in
                 </button>
               </div>

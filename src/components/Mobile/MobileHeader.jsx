@@ -56,21 +56,18 @@ export default function MobileHeader({ title, showSearch = false, onSearchClick 
 
         {/* Search button */}
         {showSearch && (
-          <button
-            className="mobile-header-btn"
-            onClick={onSearchClick}
-            aria-label="Search"
-          >
+          <button className="mobile-header-btn" onClick={onSearchClick} aria-label="Search">
             <Search size={20} />
           </button>
         )}
 
         {/* Notifications */}
-        <button className="mobile-header-btn mobile-header-notifications" aria-label="Notifications">
+        <button
+          className="mobile-header-btn mobile-header-notifications"
+          aria-label="Notifications"
+        >
           <Bell size={20} />
-          {hasNotifications > 0 && (
-            <span className="notification-badge">{hasNotifications}</span>
-          )}
+          {hasNotifications > 0 && <span className="notification-badge">{hasNotifications}</span>}
         </button>
       </div>
     </header>
@@ -83,7 +80,7 @@ export default function MobileHeader({ title, showSearch = false, onSearchClick 
 export function MobileSearchBar({ isOpen, onClose, onSearch, placeholder = 'Search...' }) {
   const [query, setQuery] = useState('')
 
-  const handleSubmit = (e) => {
+  const handleSubmit = e => {
     e.preventDefault()
     if (query.trim()) {
       onSearch?.(query.trim())
@@ -103,10 +100,9 @@ export function MobileSearchBar({ isOpen, onClose, onSearch, placeholder = 'Sear
         <input
           type="text"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={e => setQuery(e.target.value)}
           placeholder={placeholder}
           className="mobile-search-input"
-          autoFocus
         />
         {query && (
           <button
@@ -119,10 +115,7 @@ export function MobileSearchBar({ isOpen, onClose, onSearch, placeholder = 'Sear
           </button>
         )}
       </form>
-      <button
-        className="mobile-search-cancel"
-        onClick={onClose}
-      >
+      <button className="mobile-search-cancel" onClick={onClose}>
         Cancel
       </button>
     </div>
@@ -147,7 +140,7 @@ export function PullToRefreshIndicator({ pullDistance, isReady, isRefreshing }) 
           <div
             className="ptr-arrow"
             style={{
-              transform: isReady ? 'rotate(180deg)' : 'rotate(0deg)'
+              transform: isReady ? 'rotate(180deg)' : 'rotate(0deg)',
             }}
           >
             ↓
@@ -155,11 +148,7 @@ export function PullToRefreshIndicator({ pullDistance, isReady, isRefreshing }) 
         )}
       </div>
       <span className="ptr-text">
-        {isRefreshing
-          ? 'Refreshing...'
-          : isReady
-          ? 'Release to refresh'
-          : 'Pull to refresh'}
+        {isRefreshing ? 'Refreshing...' : isReady ? 'Release to refresh' : 'Pull to refresh'}
       </span>
     </div>
   )

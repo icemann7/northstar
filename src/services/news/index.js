@@ -105,7 +105,6 @@ export async function fetchNews(options = {}) {
   if (!forceRefresh) {
     const cached = loadCache()
     if (cached && (cached.category === category || cached.category === 'all')) {
-      console.log('[News] Returning cached news')
       return cached.data.slice(0, limit)
     }
   }
@@ -119,24 +118,16 @@ export async function fetchNews(options = {}) {
     return []
   }
 
-  console.log(`[News] Fetching from providers: ${configuredProviders.join(', ')}`)
-
   // Fetch from all providers in parallel
   const fetchPromises = configuredProviders.map(async providerName => {
     const provider = getProvider(providerName)
-    console.log(`[News] Provider ${providerName}:`, {
-      exists: !!provider,
-      available: provider?.isAvailable?.(),
-    })
 
     if (!provider || !provider.isAvailable()) {
-      console.log(`[News] Skipping ${providerName} - not available`)
       return []
     }
 
     try {
       const articles = await provider.fetchNews({ category, limit: Math.ceil(limit * 1.5) })
-      console.log(`[News] ${providerName} returned ${articles.length} articles`)
       return articles
     } catch (error) {
       console.warn(`[News] ${providerName} failed:`, error.message)

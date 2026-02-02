@@ -11,10 +11,10 @@ import { Link } from 'react-router-dom'
 export function FeedPost({ post, onLike }) {
   const [showFullContent, setShowFullContent] = useState(false)
 
-  const { username, avatar, content, symbols, likesCount, repliesCount, isLiked, createdAt } = post
+  const { username, avatar, content, likesCount, repliesCount, isLiked, createdAt } = post
 
   // Highlight symbols in content
-  const highlightSymbols = (text) => {
+  const highlightSymbols = text => {
     const parts = text.split(/(\$[A-Z]{1,5})/g)
     return parts.map((part, i) => {
       if (part.match(/^\$[A-Z]{1,5}$/)) {
@@ -34,9 +34,8 @@ export function FeedPost({ post, onLike }) {
     })
   }
 
-  const displayContent = content.length > 280 && !showFullContent
-    ? content.slice(0, 280) + '...'
-    : content
+  const displayContent =
+    content.length > 280 && !showFullContent ? content.slice(0, 280) + '...' : content
 
   return (
     <div className="feed-post">
@@ -59,10 +58,7 @@ export function FeedPost({ post, onLike }) {
         <div className="feed-post-text">
           {highlightSymbols(displayContent)}
           {content.length > 280 && !showFullContent && (
-            <button
-              className="feed-show-more"
-              onClick={() => setShowFullContent(true)}
-            >
+            <button className="feed-show-more" onClick={() => setShowFullContent(true)}>
               Show more
             </button>
           )}

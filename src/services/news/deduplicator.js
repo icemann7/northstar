@@ -63,17 +63,16 @@ function isDuplicate(a, b, threshold = 0.7) {
 export function deduplicateNews(articles, options = {}) {
   const {
     threshold = 0.85, // Increased from 0.7 to reduce false positives
-    preferredSources = ['NewsAPI', 'Finnhub'] // Changed order to prefer NewsAPI
+    preferredSources = ['NewsAPI', 'Finnhub'], // Changed order to prefer NewsAPI
   } = options
 
   if (!articles || articles.length === 0) return []
 
-  // Count by source before dedup
-  const beforeCounts = {}
-  articles.forEach(a => {
-    beforeCounts[a.apiSource] = (beforeCounts[a.apiSource] || 0) + 1
-  })
-  console.log('[Dedup] Before:', beforeCounts, 'Total:', articles.length)
+  // Count by source before dedup (used for debugging)
+  // const beforeCounts = {}
+  // articles.forEach(a => {
+  //   beforeCounts[a.apiSource] = (beforeCounts[a.apiSource] || 0) + 1
+  // })
 
   // Sort by source preference, then by publish date
   const sorted = [...articles].sort((a, b) => {
@@ -93,7 +92,6 @@ export function deduplicateNews(articles, options = {}) {
 
   const unique = []
   const seen = new Map()
-  let dupeCount = 0
 
   for (const article of sorted) {
     const normalizedTitle = normalizeTitle(article.title)
@@ -103,7 +101,6 @@ export function deduplicateNews(articles, options = {}) {
     for (const [, seenArticle] of seen) {
       if (isDuplicate(article, seenArticle, threshold)) {
         isDupe = true
-        dupeCount++
         break
       }
     }
@@ -114,12 +111,11 @@ export function deduplicateNews(articles, options = {}) {
     }
   }
 
-  // Count by source after dedup
-  const afterCounts = {}
-  unique.forEach(a => {
-    afterCounts[a.apiSource] = (afterCounts[a.apiSource] || 0) + 1
-  })
-  console.log('[Dedup] After:', afterCounts, 'Total:', unique.length, 'Removed:', dupeCount)
+  // Count by source after dedup (used for debugging)
+  // const afterCounts = {}
+  // unique.forEach(a => {
+  //   afterCounts[a.apiSource] = (afterCounts[a.apiSource] || 0) + 1
+  // })
 
   return unique
 }

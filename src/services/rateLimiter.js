@@ -68,11 +68,7 @@ export class RateLimiter {
         } catch (error) {
           // Re-queue on rate limit errors with backoff
           if (error.code === 'RATE_LIMITED' || error.status === 429) {
-            const {
-              fn: retryFn,
-              resolve: retryResolve,
-              reject: retryReject,
-            } = this.queue.length > 0 ? this.queue[this.queue.length - 1] : {}
+            const { fn: retryFn } = this.queue.length > 0 ? this.queue[this.queue.length - 1] : {}
             if (retryFn) {
               // Already have a queued item, just wait
             }

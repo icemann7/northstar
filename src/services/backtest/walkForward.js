@@ -16,7 +16,7 @@
 import { sharpeRatio, maxDrawdown, totalReturn, cagr } from './metrics'
 
 // Default trading days per year
-const TRADING_DAYS_PER_YEAR = 252
+const _TRADING_DAYS_PER_YEAR = 252
 
 /**
  * Walk-forward window configuration
@@ -47,12 +47,7 @@ const TRADING_DAYS_PER_YEAR = 252
  * @returns {Object[]} Array of window definitions
  */
 export function createWalkForwardWindows(equityWithDates, config) {
-  const {
-    inSampleDays = 252,
-    outOfSampleDays = 63,
-    mode = 'rolling',
-    minWindows = 3
-  } = config
+  const { inSampleDays = 252, outOfSampleDays = 63, mode = 'rolling', minWindows = 3 } = config
 
   if (!equityWithDates || equityWithDates.length === 0) {
     return []
@@ -72,14 +67,14 @@ export function createWalkForwardWindows(equityWithDates, config) {
           startIndex,
           endIndex: startIndex + inSampleDays - 1,
           startDate: equityWithDates[startIndex].date,
-          endDate: equityWithDates[startIndex + inSampleDays - 1].date
+          endDate: equityWithDates[startIndex + inSampleDays - 1].date,
         },
         outOfSamplePeriod: {
           startIndex: startIndex + inSampleDays,
           endIndex: startIndex + windowSize - 1,
           startDate: equityWithDates[startIndex + inSampleDays].date,
-          endDate: equityWithDates[startIndex + windowSize - 1].date
-        }
+          endDate: equityWithDates[startIndex + windowSize - 1].date,
+        },
       })
       startIndex += outOfSampleDays // Slide by OOS period size
     }
@@ -93,14 +88,14 @@ export function createWalkForwardWindows(equityWithDates, config) {
           startIndex: 0,
           endIndex: oosStart - 1,
           startDate: equityWithDates[0].date,
-          endDate: equityWithDates[oosStart - 1].date
+          endDate: equityWithDates[oosStart - 1].date,
         },
         outOfSamplePeriod: {
           startIndex: oosStart,
           endIndex: oosStart + outOfSampleDays - 1,
           startDate: equityWithDates[oosStart].date,
-          endDate: equityWithDates[oosStart + outOfSampleDays - 1].date
-        }
+          endDate: equityWithDates[oosStart + outOfSampleDays - 1].date,
+        },
       })
       oosStart += outOfSampleDays
     }
@@ -110,7 +105,7 @@ export function createWalkForwardWindows(equityWithDates, config) {
   if (windows.length < minWindows) {
     console.warn(
       `Walk-forward: Only ${windows.length} windows created, minimum ${minWindows} required. ` +
-      `Consider reducing window sizes or using more data.`
+        `Consider reducing window sizes or using more data.`
     )
   }
 
@@ -150,7 +145,7 @@ export function calculateWindowMetrics(equityWithDates, period) {
     maxDrawdown: maxDrawdown(equityCurve).maxDrawdown,
     tradingDays,
     startValue: initialValue,
-    endValue: finalValue
+    endValue: finalValue,
   }
 }
 
@@ -200,7 +195,7 @@ export function runWalkForwardAnalysis(equityWithDates, config, options = {}) {
       summary: null,
       robustnessScore: 0,
       isValid: false,
-      error: 'No equity data provided'
+      error: 'No equity data provided',
     }
   }
 
@@ -213,7 +208,7 @@ export function runWalkForwardAnalysis(equityWithDates, config, options = {}) {
       summary: null,
       robustnessScore: 0,
       isValid: false,
-      error: 'Insufficient data for walk-forward analysis'
+      error: 'Insufficient data for walk-forward analysis',
     }
   }
 
@@ -228,7 +223,7 @@ export function runWalkForwardAnalysis(equityWithDates, config, options = {}) {
       inSampleMetrics: isMetrics,
       outOfSampleMetrics: oosMetrics,
       degradationFactor: Number(degradationFactor.toFixed(3)),
-      optimizedParams: options.params || null
+      optimizedParams: options.params || null,
     }
   })
 
@@ -243,7 +238,7 @@ export function runWalkForwardAnalysis(equityWithDates, config, options = {}) {
     summary,
     robustnessScore,
     isValid: windowResults.length >= (config.minWindows || 3),
-    config
+    config,
   }
 }
 
@@ -258,9 +253,7 @@ export function calculateWalkForwardSummary(windowResults) {
     return null
   }
 
-  const validWindows = windowResults.filter(
-    w => w.inSampleMetrics && w.outOfSampleMetrics
-  )
+  const validWindows = windowResults.filter(w => w.inSampleMetrics && w.outOfSampleMetrics)
 
   if (validWindows.length === 0) {
     return null
@@ -288,9 +281,8 @@ export function calculateWalkForwardSummary(windowResults) {
 
   // Sharpe stability (lower std dev = more stable)
   const oosSharpeStdDev = standardDeviation(oosSharpes)
-  const sharpeStability = avgOosSharpe !== 0
-    ? 1 - Math.min(Math.abs(oosSharpeStdDev / avgOosSharpe), 1)
-    : 0
+  const sharpeStability =
+    avgOosSharpe !== 0 ? 1 - Math.min(Math.abs(oosSharpeStdDev / avgOosSharpe), 1) : 0
 
   return {
     totalWindows: validWindows.length,
@@ -317,7 +309,7 @@ export function calculateWalkForwardSummary(windowResults) {
     // Raw data for further analysis
     degradationFactors,
     oosSharpes,
-    oosReturns
+    oosReturns,
   }
 }
 
@@ -407,14 +399,14 @@ export function analyzeParameterStability(windowResults) {
         max: Math.max(...numericValues),
         coefficientOfVariation: Number(coefficientOfVariation.toFixed(2)),
         // Lower CV = more stable
-        stability: Number(Math.max(0, 100 - coefficientOfVariation).toFixed(1))
+        stability: Number(Math.max(0, 100 - coefficientOfVariation).toFixed(1)),
       }
     } else {
       // Non-numeric or single value
       const uniqueValues = [...new Set(values)]
       parameterStability[paramName] = {
         values: uniqueValues,
-        stability: uniqueValues.length === 1 ? 100 : 50
+        stability: uniqueValues.length === 1 ? 100 : 50,
       }
     }
   }
@@ -426,7 +418,7 @@ export function analyzeParameterStability(windowResults) {
   return {
     parameters: parameterStability,
     overallStability: Number(overallStability.toFixed(1)),
-    totalWindows: windowsWithParams.length
+    totalWindows: windowsWithParams.length,
   }
 }
 
@@ -441,7 +433,7 @@ export function generateWalkForwardReport(results) {
     return {
       status: 'invalid',
       message: results?.error || 'Walk-forward analysis failed',
-      recommendations: ['Ensure sufficient historical data is available']
+      recommendations: ['Ensure sufficient historical data is available'],
     }
   }
 
@@ -464,7 +456,7 @@ export function generateWalkForwardReport(results) {
   if (summary.avgDegradationFactor < 0.5) {
     recommendations.push(
       'High degradation detected. Strategy may be overfit to historical data. ' +
-      'Consider simplifying the strategy or using more robust parameters.'
+        'Consider simplifying the strategy or using more robust parameters.'
     )
   }
 
@@ -477,14 +469,14 @@ export function generateWalkForwardReport(results) {
   if (summary.sharpeStability < 50) {
     recommendations.push(
       'Sharpe ratio shows high variability across windows. ' +
-      'Strategy performance is inconsistent.'
+        'Strategy performance is inconsistent.'
     )
   }
 
   if (windows.length < 5) {
     recommendations.push(
       'Limited number of walk-forward windows. Consider using more historical data ' +
-      'or smaller window sizes for more reliable analysis.'
+        'or smaller window sizes for more reliable analysis.'
     )
   }
 
@@ -509,10 +501,10 @@ export function generateWalkForwardReport(results) {
       avgDegradationFactor: summary.avgDegradationFactor,
       oosWinRate: summary.oosWinRate,
       avgOutOfSampleSharpe: summary.avgOutOfSampleSharpe,
-      avgOutOfSampleReturn: summary.avgOutOfSampleReturn
+      avgOutOfSampleReturn: summary.avgOutOfSampleReturn,
     },
     interpretation: getScoreInterpretation(robustnessScore),
-    recommendations
+    recommendations,
   }
 }
 

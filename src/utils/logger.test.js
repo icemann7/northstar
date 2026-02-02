@@ -212,7 +212,7 @@ describe('logger', () => {
 
       try {
         throwSafeError('Database', 'execute query', originalError)
-      } catch (e) {
+      } catch {
         // Expected to throw
       }
 
@@ -225,8 +225,9 @@ describe('logger', () => {
     it('should throw a sanitized user-safe error', () => {
       const originalError = new Error('ECONNREFUSED 127.0.0.1:5432')
 
-      expect(() => throwSafeError('Database', 'connect to server', originalError))
-        .toThrow('Failed to connect to server. Please try again.')
+      expect(() => throwSafeError('Database', 'connect to server', originalError)).toThrow(
+        'Failed to connect to server. Please try again.'
+      )
     })
 
     it('should not expose internal error details in thrown error', () => {
@@ -244,25 +245,29 @@ describe('logger', () => {
     it('should handle error objects without message', () => {
       const errorWithoutMessage = {}
 
-      expect(() => throwSafeError('Service', 'process request', errorWithoutMessage))
-        .toThrow('Failed to process request. Please try again.')
+      expect(() => throwSafeError('Service', 'process request', errorWithoutMessage)).toThrow(
+        'Failed to process request. Please try again.'
+      )
     })
 
     it('should handle null error object', () => {
-      expect(() => throwSafeError('Service', 'fetch data', null))
-        .toThrow('Failed to fetch data. Please try again.')
+      expect(() => throwSafeError('Service', 'fetch data', null)).toThrow(
+        'Failed to fetch data. Please try again.'
+      )
     })
 
     it('should handle undefined error object', () => {
-      expect(() => throwSafeError('Service', 'save data', undefined))
-        .toThrow('Failed to save data. Please try again.')
+      expect(() => throwSafeError('Service', 'save data', undefined)).toThrow(
+        'Failed to save data. Please try again.'
+      )
     })
 
     it('should format operation correctly in error message', () => {
       const error = new Error('Timeout')
 
-      expect(() => throwSafeError('API', 'fetch market data', error))
-        .toThrow('Failed to fetch market data. Please try again.')
+      expect(() => throwSafeError('API', 'fetch market data', error)).toThrow(
+        'Failed to fetch market data. Please try again.'
+      )
     })
 
     it('should always throw an Error instance', () => {
@@ -280,7 +285,7 @@ describe('logger', () => {
 
       try {
         throwSafeError('TestModule', 'test operation', error)
-      } catch (e) {
+      } catch {
         // Verify logging happened
         expect(consoleErrorSpy).toHaveBeenCalled()
       }

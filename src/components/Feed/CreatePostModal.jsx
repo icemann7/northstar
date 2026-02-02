@@ -4,7 +4,7 @@
  */
 
 import { useState } from 'react'
-import { X, Send, AtSign, DollarSign } from 'lucide-react'
+import { X, Send, DollarSign } from 'lucide-react'
 import { createPost } from '../../services/feed/feedService'
 
 export function CreatePostModal({ onClose, onSubmit }) {
@@ -21,7 +21,7 @@ export function CreatePostModal({ onClose, onSubmit }) {
         ...post,
         username: 'You',
         avatar: null,
-        isLiked: false
+        isLiked: false,
       })
     } catch (error) {
       console.error('[CreatePost] Failed:', error)
@@ -36,10 +36,22 @@ export function CreatePostModal({ onClose, onSubmit }) {
   const isOverLimit = charCount > maxChars
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content create-post-modal" onClick={e => e.stopPropagation()}>
+    <div
+      className="modal-overlay"
+      onClick={onClose}
+      onKeyDown={e => e.key === 'Escape' && onClose()}
+      role="presentation"
+    >
+      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- modal inner div stops click propagation */}
+      <div
+        className="modal-content create-post-modal"
+        onClick={e => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="create-post-title"
+      >
         <div className="modal-header">
-          <h3>Create Post</h3>
+          <h3 id="create-post-title">Create Post</h3>
           <button className="modal-close" onClick={onClose}>
             <X size={20} />
           </button>
@@ -53,7 +65,6 @@ export function CreatePostModal({ onClose, onSubmit }) {
               onChange={e => setContent(e.target.value)}
               rows={4}
               maxLength={maxChars + 100}
-              autoFocus
             />
           </div>
 

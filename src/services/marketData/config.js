@@ -140,10 +140,12 @@ export function getFallbackProvider(assetType) {
  * Log current provider configuration (for debugging)
  */
 export function logProviderConfig() {
-  console.log('[MarketData] Provider Configuration:')
-  console.log(`  Stock Provider: ${getProviderForAsset(ASSET_TYPES.STOCK)}`)
-  console.log(`  Crypto Provider: ${getProviderForAsset(ASSET_TYPES.CRYPTO)}`)
-  console.log(`  Polygon configured: ${POLYGON_CONFIG.isConfigured}`)
-  console.log(`  Alpaca configured: ${ALPACA_CONFIG.isConfigured}`)
-  console.log(`  CoinGecko API key: ${!!COINGECKO_CONFIG.apiKey}`)
+  // Debug function - returns configuration for logging
+  return {
+    stockProvider: getProviderForAsset(ASSET_TYPES.STOCK),
+    cryptoProvider: getProviderForAsset(ASSET_TYPES.CRYPTO),
+    polygonConfigured: POLYGON_CONFIG.isConfigured,
+    alpacaConfigured: ALPACA_CONFIG.isConfigured,
+    coinGeckoApiKey: !!COINGECKO_CONFIG.apiKey,
+  }
 }

@@ -12,21 +12,13 @@
 
 import { TradierProvider } from '../marketData/providers/TradierProvider'
 import { getOptionsProvider, TRADIER_CONFIG } from '../marketData/config'
-import {
-  blackScholes,
-  calculateGreeks,
-  daysToYears,
-  daysToExpiration
-} from './optionsPricing'
+import { blackScholes, calculateGreeks, daysToYears, daysToExpiration } from './optionsPricing'
 
 class OptionsDataService {
   constructor() {
     this.provider = null
     this.providerName = getOptionsProvider()
     this.lastDataSource = 'mock' // Track actual data source used in last request
-    console.log('[OptionsData] Initializing with provider:', this.providerName)
-    console.log('[OptionsData] TRADIER_CONFIG.isConfigured:', TRADIER_CONFIG.isConfigured)
-    console.log('[OptionsData] TRADIER_CONFIG.apiKey exists:', !!TRADIER_CONFIG.apiKey)
     this._initProvider()
   }
 
@@ -35,10 +27,10 @@ class OptionsDataService {
       case 'tradier':
         if (TRADIER_CONFIG.isConfigured) {
           this.provider = new TradierProvider()
-          console.log('[OptionsData] ✅ Using Tradier provider')
         } else {
-          console.warn('[OptionsData] ❌ Tradier selected but not configured, using mock')
-          console.warn('[OptionsData] Check that VITE_TRADIER_API_KEY is set in .env')
+          console.warn(
+            '[OptionsData] Tradier selected but not configured, using mock. Check that VITE_TRADIER_API_KEY is set in .env'
+          )
           this.provider = null
         }
         break
@@ -49,7 +41,6 @@ class OptionsDataService {
         break
       case 'mock':
       default:
-        console.log('[OptionsData] Using mock/simulated data')
         this.provider = null
     }
   }
@@ -185,7 +176,14 @@ class OptionsDataService {
     return strikes.map(strike => {
       const callPrice = blackScholes('call', underlyingPrice, strike, T, riskFreeRate, volatility)
       const putPrice = blackScholes('put', underlyingPrice, strike, T, riskFreeRate, volatility)
-      const callGreeks = calculateGreeks('call', underlyingPrice, strike, T, riskFreeRate, volatility)
+      const callGreeks = calculateGreeks(
+        'call',
+        underlyingPrice,
+        strike,
+        T,
+        riskFreeRate,
+        volatility
+      )
       const putGreeks = calculateGreeks('put', underlyingPrice, strike, T, riskFreeRate, volatility)
 
       // Add small bid/ask spread
@@ -209,7 +207,7 @@ class OptionsDataService {
         putVolume: Math.floor(Math.random() * 1000) + 10,
         putOpenInt: Math.floor(Math.random() * 5000) + 100,
         putIV: volatility,
-        putGreeks
+        putGreeks,
       }
     })
   }

@@ -10,10 +10,8 @@ import {
   FileText,
   Users,
   Bell,
-  TrendingUp,
   ArrowRight,
-  Command,
-  X
+  X,
 } from 'lucide-react'
 import { searchStocks, searchCrypto } from '../../services/marketLookup'
 import { formatCurrency } from '../../utils/formatters'
@@ -21,19 +19,49 @@ import { formatCurrency } from '../../utils/formatters'
 // Navigation items for quick actions
 const navigationItems = [
   { id: 'dashboard', name: 'Dashboard', icon: Home, path: '/dashboard', category: 'Navigation' },
-  { id: 'watchlists', name: 'Watchlists', icon: BarChart3, path: '/watchlists', category: 'Navigation' },
+  {
+    id: 'watchlists',
+    name: 'Watchlists',
+    icon: BarChart3,
+    path: '/watchlists',
+    category: 'Navigation',
+  },
   { id: 'news', name: 'News', icon: Newspaper, path: '/news', category: 'Navigation' },
   { id: 'backtest', name: 'Backtest', icon: Play, path: '/backtest', category: 'Navigation' },
-  { id: 'paper-trading', name: 'Paper Trading', icon: FileText, path: '/paper-trading', category: 'Navigation' },
+  {
+    id: 'paper-trading',
+    name: 'Paper Trading',
+    icon: FileText,
+    path: '/paper-trading',
+    category: 'Navigation',
+  },
   { id: 'social', name: 'Social Strategies', icon: Users, path: '/social', category: 'Navigation' },
   { id: 'alerts', name: 'Alerts', icon: Bell, path: '/notifications', category: 'Navigation' },
 ]
 
 // Quick action commands
 const quickActions = [
-  { id: 'new-backtest', name: 'Start New Backtest', icon: Play, path: '/backtest', category: 'Actions' },
-  { id: 'create-alert', name: 'Create Price Alert', icon: Bell, path: '/notifications', category: 'Actions' },
-  { id: 'paper-trade', name: 'Start Paper Trading', icon: FileText, path: '/paper-trading', category: 'Actions' },
+  {
+    id: 'new-backtest',
+    name: 'Start New Backtest',
+    icon: Play,
+    path: '/backtest',
+    category: 'Actions',
+  },
+  {
+    id: 'create-alert',
+    name: 'Create Price Alert',
+    icon: Bell,
+    path: '/notifications',
+    category: 'Actions',
+  },
+  {
+    id: 'paper-trade',
+    name: 'Start Paper Trading',
+    icon: FileText,
+    path: '/paper-trading',
+    category: 'Actions',
+  },
 ]
 
 function CommandPalette({ isOpen, onClose }) {
@@ -71,13 +99,13 @@ function CommandPalette({ isOpen, onClose }) {
       try {
         const [stocks, crypto] = await Promise.all([
           searchStocks(query, { signal: controller.signal }),
-          searchCrypto(query, { signal: controller.signal })
+          searchCrypto(query, { signal: controller.signal }),
         ])
         if (!controller.signal.aborted) {
           setStockResults(stocks.slice(0, 5))
           setCryptoResults(crypto.slice(0, 5))
         }
-      } catch (err) {
+      } catch {
         // Ignore abort errors
       } finally {
         if (!controller.signal.aborted) {
@@ -114,37 +142,41 @@ function CommandPalette({ isOpen, onClose }) {
 
     // Add stock results
     if (stockResults.length > 0) {
-      results.push(...stockResults.map(item => ({
-        id: `stock-${item.symbol}`,
-        name: item.symbol,
-        description: item.name,
-        price: item.price,
-        changePercent: item.changePercent,
-        icon: BarChart3,
-        type: 'stock',
-        category: 'Stocks'
-      })))
+      results.push(
+        ...stockResults.map(item => ({
+          id: `stock-${item.symbol}`,
+          name: item.symbol,
+          description: item.name,
+          price: item.price,
+          changePercent: item.changePercent,
+          icon: BarChart3,
+          type: 'stock',
+          category: 'Stocks',
+        }))
+      )
     }
 
     // Add crypto results
     if (cryptoResults.length > 0) {
-      results.push(...cryptoResults.map(item => ({
-        id: `crypto-${item.symbol}`,
-        name: item.symbol,
-        description: item.name,
-        price: item.price,
-        changePercent: item.changePercent,
-        icon: Bitcoin,
-        type: 'crypto',
-        category: 'Crypto'
-      })))
+      results.push(
+        ...cryptoResults.map(item => ({
+          id: `crypto-${item.symbol}`,
+          name: item.symbol,
+          description: item.name,
+          price: item.price,
+          changePercent: item.changePercent,
+          icon: Bitcoin,
+          type: 'crypto',
+          category: 'Crypto',
+        }))
+      )
     }
 
     // If no query, show default navigation
     if (!query) {
       return [
         ...navigationItems.map(item => ({ ...item, type: 'nav' })),
-        ...quickActions.map(item => ({ ...item, type: 'action' }))
+        ...quickActions.map(item => ({ ...item, type: 'action' })),
       ]
     }
 
@@ -152,23 +184,27 @@ function CommandPalette({ isOpen, onClose }) {
   })()
 
   // Handle keyboard navigation
-  const handleKeyDown = useCallback((e) => {
-    if (e.key === 'Escape') {
-      onClose()
-    } else if (e.key === 'ArrowDown') {
-      e.preventDefault()
-      setSelectedIndex(prev => Math.min(prev + 1, allResults.length - 1))
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault()
-      setSelectedIndex(prev => Math.max(prev - 1, 0))
-    } else if (e.key === 'Enter' && allResults[selectedIndex]) {
-      e.preventDefault()
-      handleSelect(allResults[selectedIndex])
-    }
-  }, [allResults, selectedIndex, onClose])
+  const handleKeyDown = useCallback(
+    e => {
+      if (e.key === 'Escape') {
+        onClose()
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault()
+        setSelectedIndex(prev => Math.min(prev + 1, allResults.length - 1))
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault()
+        setSelectedIndex(prev => Math.max(prev - 1, 0))
+      } else if (e.key === 'Enter' && allResults[selectedIndex]) {
+        e.preventDefault()
+        handleSelect(allResults[selectedIndex])
+      }
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- handleSelect uses navigate which is stable from useNavigate
+    },
+    [allResults, selectedIndex, onClose]
+  )
 
   // Handle selection
-  const handleSelect = (item) => {
+  const handleSelect = item => {
     if (item.type === 'stock') {
       navigate(`/asset/${item.name}?type=stock`)
     } else if (item.type === 'crypto') {
@@ -209,8 +245,15 @@ function CommandPalette({ isOpen, onClose }) {
   let flatIndex = 0
 
   return (
-    <div className="command-palette-overlay" onClick={onClose}>
-      <div className="command-palette" onClick={e => e.stopPropagation()}>
+    <div className="command-palette-overlay" onClick={onClose} role="presentation">
+      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- modal inner div stops click propagation */}
+      <div
+        className="command-palette"
+        onClick={e => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Command palette"
+      >
         {/* Search Input */}
         <div className="command-palette-header">
           <Search size={20} className="command-palette-search-icon" />
@@ -238,7 +281,7 @@ function CommandPalette({ isOpen, onClose }) {
           {Object.entries(groupedResults).map(([category, items]) => (
             <div key={category} className="command-palette-group">
               <div className="command-palette-group-title">{category}</div>
-              {items.map((item) => {
+              {items.map(item => {
                 const Icon = item.icon
                 const currentIndex = flatIndex++
                 const isSelected = currentIndex === selectedIndex
@@ -250,7 +293,11 @@ function CommandPalette({ isOpen, onClose }) {
                     data-index={currentIndex}
                     className={`command-palette-item ${isSelected ? 'selected' : ''}`}
                     onClick={() => handleSelect(item)}
+                    onKeyDown={e => e.key === 'Enter' && handleSelect(item)}
                     onMouseEnter={() => setSelectedIndex(currentIndex)}
+                    role="option"
+                    aria-selected={isSelected}
+                    tabIndex={isSelected ? 0 : -1}
                   >
                     <div className="command-palette-item-icon">
                       <Icon size={18} />
@@ -263,10 +310,15 @@ function CommandPalette({ isOpen, onClose }) {
                     </div>
                     {isAsset && item.price != null && (
                       <div className="command-palette-item-price">
-                        <span className="price">{formatCurrency(item.price, { maximumFractionDigits: 4 })}</span>
+                        <span className="price">
+                          {formatCurrency(item.price, { maximumFractionDigits: 4 })}
+                        </span>
                         {item.changePercent != null && (
-                          <span className={`change ${item.changePercent >= 0 ? 'positive' : 'negative'}`}>
-                            {item.changePercent >= 0 ? '+' : ''}{item.changePercent.toFixed(2)}%
+                          <span
+                            className={`change ${item.changePercent >= 0 ? 'positive' : 'negative'}`}
+                          >
+                            {item.changePercent >= 0 ? '+' : ''}
+                            {item.changePercent.toFixed(2)}%
                           </span>
                         )}
                       </div>
@@ -285,7 +337,7 @@ function CommandPalette({ isOpen, onClose }) {
           {allResults.length === 0 && query && !isSearching && (
             <div className="command-palette-empty">
               <Search size={32} />
-              <span>No results found for "{query}"</span>
+              <span>No results found for &quot;{query}&quot;</span>
             </div>
           )}
         </div>
@@ -293,7 +345,8 @@ function CommandPalette({ isOpen, onClose }) {
         {/* Footer */}
         <div className="command-palette-footer">
           <div className="command-palette-shortcut">
-            <kbd>↑</kbd><kbd>↓</kbd>
+            <kbd>↑</kbd>
+            <kbd>↓</kbd>
             <span>Navigate</span>
           </div>
           <div className="command-palette-shortcut">

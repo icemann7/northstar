@@ -6,15 +6,7 @@
  */
 
 import { useState } from 'react'
-import {
-  Code,
-  Copy,
-  Heart,
-  Sliders,
-  User,
-  CheckCircle,
-  Loader2
-} from 'lucide-react'
+import { Code, Copy, Heart, Sliders, Loader2 } from 'lucide-react'
 
 export default function StrategyCard({
   strategy,
@@ -22,7 +14,7 @@ export default function StrategyCard({
   onLike,
   isLiked = false,
   isCopying = false,
-  showAuthor = true
+  showAuthor = true,
 }) {
   const [localLiked, setLocalLiked] = useState(isLiked)
   const [likeCount, setLikeCount] = useState(strategy.stats?.likes || 0)
@@ -36,14 +28,14 @@ export default function StrategyCard({
     // Optimistic update
     const newLiked = !localLiked
     setLocalLiked(newLiked)
-    setLikeCount(prev => newLiked ? prev + 1 : prev - 1)
+    setLikeCount(prev => (newLiked ? prev + 1 : prev - 1))
 
     try {
       await onLike(strategy, newLiked)
-    } catch (error) {
+    } catch {
       // Revert on failure
       setLocalLiked(!newLiked)
-      setLikeCount(prev => newLiked ? prev - 1 : prev + 1)
+      setLikeCount(prev => (newLiked ? prev - 1 : prev + 1))
     }
   }
 
@@ -54,7 +46,7 @@ export default function StrategyCard({
   }
 
   // Get initials from author name
-  const getInitials = (name) => {
+  const getInitials = name => {
     if (!name) return '?'
     const parts = name.trim().split(/\s+/)
     if (parts.length === 1) return parts[0].charAt(0).toUpperCase()
@@ -86,9 +78,7 @@ export default function StrategyCard({
 
       <div className="strategy-card-body">
         <h3 className="strategy-name">{strategy.name}</h3>
-        <p className="strategy-description">
-          {strategy.description || 'No description provided'}
-        </p>
+        <p className="strategy-description">{strategy.description || 'No description provided'}</p>
       </div>
 
       {showAuthor && strategy.author && (
@@ -100,20 +90,14 @@ export default function StrategyCard({
               className="author-avatar"
             />
           ) : (
-            <div className="author-avatar placeholder">
-              {getInitials(strategy.author.name)}
-            </div>
+            <div className="author-avatar placeholder">{getInitials(strategy.author.name)}</div>
           )}
           <span className="author-name">{strategy.author.name || 'Anonymous'}</span>
         </div>
       )}
 
       <div className="strategy-card-actions">
-        <button
-          className="btn btn-primary btn-sm"
-          onClick={handleCopy}
-          disabled={isCopying}
-        >
+        <button className="btn btn-primary btn-sm" onClick={handleCopy} disabled={isCopying}>
           {isCopying ? (
             <>
               <Loader2 size={14} className="spin" />

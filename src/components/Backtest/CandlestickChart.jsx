@@ -8,18 +8,20 @@ import {
   RotateCcw,
   Maximize2,
   Minus,
-  TrendingUp as TrendLine,
   Type,
   Trash2,
-  MousePointer
+  MousePointer,
 } from 'lucide-react'
+
+// Alias TrendingUp as TrendLine for annotation tool
+const TrendLine = TrendingUp
 
 // Annotation tool types
 const ANNOTATION_TOOLS = {
   NONE: 'none',
   HORIZONTAL_LINE: 'horizontalLine',
   TREND_LINE: 'trendLine',
-  TEXT: 'text'
+  TEXT: 'text',
 }
 
 // Chart timeframe options
@@ -29,7 +31,7 @@ const CHART_TIMEFRAMES = [
   { value: '3M', label: '3M', days: 90 },
   { value: '6M', label: '6M', days: 180 },
   { value: '1Y', label: '1Y', days: 365 },
-  { value: 'ALL', label: 'ALL', days: null }
+  { value: 'ALL', label: 'ALL', days: null },
 ]
 
 /**
@@ -43,7 +45,7 @@ function getChartColors() {
     buyMarker: style.getPropertyValue('--chart-buy').trim() || '#00d4ff',
     sellMarker: style.getPropertyValue('--chart-sell').trim() || '#ff6b9d',
     positive: style.getPropertyValue('--chart-positive').trim() || '#3fb950',
-    negative: style.getPropertyValue('--chart-negative').trim() || '#f85149'
+    negative: style.getPropertyValue('--chart-negative').trim() || '#f85149',
   }
 }
 
@@ -60,14 +62,15 @@ export default function CandlestickChart({
   showVolume = true,
   showTradeMarkers = true,
   onCrosshairMove = null,
-  syncedTime = null
+  syncedTime = null,
 }) {
   const chartContainerRef = useRef(null)
   const chartRef = useRef(null)
   const candlestickSeriesRef = useRef(null)
   const volumeSeriesRef = useRef(null)
-  const buyMarkersRef = useRef(null)
-  const sellMarkersRef = useRef(null)
+  // buyMarkersRef and sellMarkersRef available for future marker management
+  const _buyMarkersRef = useRef(null)
+  const _sellMarkersRef = useRef(null)
   const priceLinesRef = useRef([])
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [hoveredData, setHoveredData] = useState(null)
@@ -120,23 +123,27 @@ export default function CandlestickChart({
   }, [trades, selectedTimeframe])
 
   // Format OHLCV data for lightweight-charts
-  const formatCandlestickData = useCallback((data) => {
-    return data.map(bar => ({
-      time: bar.date, // expects 'YYYY-MM-DD' format
-      open: bar.open,
-      high: bar.high,
-      low: bar.low,
-      close: bar.close
-    })).sort((a, b) => a.time.localeCompare(b.time))
+  const formatCandlestickData = useCallback(data => {
+    return data
+      .map(bar => ({
+        time: bar.date, // expects 'YYYY-MM-DD' format
+        open: bar.open,
+        high: bar.high,
+        low: bar.low,
+        close: bar.close,
+      }))
+      .sort((a, b) => a.time.localeCompare(b.time))
   }, [])
 
   // Format volume data
-  const formatVolumeData = useCallback((data) => {
-    return data.map(bar => ({
-      time: bar.date,
-      value: bar.volume,
-      color: bar.close >= bar.open ? 'rgba(38, 166, 154, 0.5)' : 'rgba(239, 83, 80, 0.5)'
-    })).sort((a, b) => a.time.localeCompare(b.time))
+  const formatVolumeData = useCallback(data => {
+    return data
+      .map(bar => ({
+        time: bar.date,
+        value: bar.volume,
+        color: bar.close >= bar.open ? 'rgba(38, 166, 154, 0.5)' : 'rgba(239, 83, 80, 0.5)',
+      }))
+      .sort((a, b) => a.time.localeCompare(b.time))
   }, [])
 
   // Create trade markers
@@ -163,7 +170,7 @@ export default function CandlestickChart({
         color: trade.type === 'BUY' ? colors.buyMarker : colors.sellMarker,
         shape: trade.type === 'BUY' ? 'arrowUp' : 'arrowDown',
         size: 2, // Larger markers for visibility
-        text: `${trade.type} ${tradeQty > 0 ? tradeQty.toFixed(0) : ''} @ $${tradePrice.toFixed(2)}`
+        text: `${trade.type} ${tradeQty > 0 ? tradeQty.toFixed(0) : ''} @ $${tradePrice.toFixed(2)}`,
       }
 
       if (trade.type === 'BUY') {
@@ -193,11 +200,11 @@ export default function CandlestickChart({
       layout: {
         background: { type: 'solid', color: 'transparent' },
         textColor: 'var(--text-secondary)',
-        fontSize: 12
+        fontSize: 12,
       },
       grid: {
         vertLines: { color: 'var(--border-subtle)', style: 1 },
-        horzLines: { color: 'var(--border-subtle)', style: 1 }
+        horzLines: { color: 'var(--border-subtle)', style: 1 },
       },
       crosshair: {
         mode: CrosshairMode.Normal,
@@ -205,45 +212,46 @@ export default function CandlestickChart({
           color: 'var(--text-muted)',
           width: 1,
           style: 2,
-          labelBackgroundColor: 'var(--bg-tertiary)'
+          labelBackgroundColor: 'var(--bg-tertiary)',
         },
         horzLine: {
           color: 'var(--text-muted)',
           width: 1,
           style: 2,
-          labelBackgroundColor: 'var(--bg-tertiary)'
-        }
+          labelBackgroundColor: 'var(--bg-tertiary)',
+        },
       },
       rightPriceScale: {
         borderColor: 'var(--border-subtle)',
         scaleMargins: {
           top: 0.1,
-          bottom: showVolume ? 0.25 : 0.1
-        }
+          bottom: showVolume ? 0.25 : 0.1,
+        },
       },
       localization: {
-        priceFormatter: (price) => {
+        priceFormatter: price => {
           if (price >= 1000000) return `$${(price / 1000000).toFixed(1)}M`
-          if (price >= 1000) return `$${price.toLocaleString('en-US', { maximumFractionDigits: 0 })}`
+          if (price >= 1000)
+            return `$${price.toLocaleString('en-US', { maximumFractionDigits: 0 })}`
           return `$${price.toFixed(2)}`
-        }
+        },
       },
       timeScale: {
         borderColor: 'var(--border-subtle)',
         timeVisible: true,
-        secondsVisible: false
+        secondsVisible: false,
       },
       handleScroll: {
         mouseWheel: true,
         pressedMouseMove: true,
         horzTouchDrag: true,
-        vertTouchDrag: false
+        vertTouchDrag: false,
       },
       handleScale: {
         axisPressedMouseMove: true,
         mouseWheel: true,
-        pinch: true
-      }
+        pinch: true,
+      },
     })
 
     chartRef.current = chart
@@ -258,7 +266,7 @@ export default function CandlestickChart({
       borderDownColor: colors.candleDown,
       borderUpColor: colors.candleUp,
       wickDownColor: colors.candleDown,
-      wickUpColor: colors.candleUp
+      wickUpColor: colors.candleUp,
     })
 
     const formattedCandles = formatCandlestickData(filteredData)
@@ -269,20 +277,20 @@ export default function CandlestickChart({
     if (showVolume) {
       const volumeSeries = chart.addHistogramSeries({
         priceFormat: {
-          type: 'volume'
+          type: 'volume',
         },
         priceScaleId: 'volume',
         scaleMargins: {
           top: 0.8,
-          bottom: 0
-        }
+          bottom: 0,
+        },
       })
 
       chart.priceScale('volume').applyOptions({
         scaleMargins: {
           top: 0.8,
-          bottom: 0
-        }
+          bottom: 0,
+        },
       })
 
       const formattedVolume = formatVolumeData(filteredData)
@@ -300,7 +308,7 @@ export default function CandlestickChart({
     }
 
     // Handle crosshair move for sync
-    chart.subscribeCrosshairMove((param) => {
+    chart.subscribeCrosshairMove(param => {
       if (param.time && onCrosshairMove) {
         onCrosshairMove(param.time)
       }
@@ -314,7 +322,7 @@ export default function CandlestickChart({
             high: candleData.high,
             low: candleData.low,
             close: candleData.close,
-            change: ((candleData.close - candleData.open) / candleData.open * 100).toFixed(2)
+            change: (((candleData.close - candleData.open) / candleData.open) * 100).toFixed(2),
           })
         }
       } else {
@@ -326,7 +334,7 @@ export default function CandlestickChart({
     const handleResize = () => {
       if (chartContainerRef.current && chartRef.current) {
         chartRef.current.applyOptions({
-          width: chartContainerRef.current.clientWidth
+          width: chartContainerRef.current.clientWidth,
         })
       }
     }
@@ -343,7 +351,17 @@ export default function CandlestickChart({
         chartRef.current = null
       }
     }
-  }, [filteredData, filteredTrades, height, showVolume, showTradeMarkers, formatCandlestickData, formatVolumeData, createTradeMarkers, onCrosshairMove])
+  }, [
+    filteredData,
+    filteredTrades,
+    height,
+    showVolume,
+    showTradeMarkers,
+    formatCandlestickData,
+    formatVolumeData,
+    createTradeMarkers,
+    onCrosshairMove,
+  ])
 
   // Handle synced time from external source
   useEffect(() => {
@@ -360,7 +378,7 @@ export default function CandlestickChart({
       if (visibleRange) {
         const newRange = {
           from: visibleRange.from + (visibleRange.to - visibleRange.from) * 0.25,
-          to: visibleRange.to - (visibleRange.to - visibleRange.from) * 0.25
+          to: visibleRange.to - (visibleRange.to - visibleRange.from) * 0.25,
         }
         timeScale.setVisibleLogicalRange(newRange)
       }
@@ -375,7 +393,7 @@ export default function CandlestickChart({
         const rangeSize = visibleRange.to - visibleRange.from
         const newRange = {
           from: Math.max(0, visibleRange.from - rangeSize * 0.5),
-          to: visibleRange.to + rangeSize * 0.5
+          to: visibleRange.to + rangeSize * 0.5,
         }
         timeScale.setVisibleLogicalRange(newRange)
       }
@@ -407,7 +425,7 @@ export default function CandlestickChart({
     priceLinesRef.current.forEach(line => {
       try {
         candlestickSeriesRef.current.removePriceLine(line)
-      } catch (e) {
+      } catch (_e) {
         // Line may already be removed
       }
     })
@@ -423,70 +441,73 @@ export default function CandlestickChart({
           lineWidth: 2,
           lineStyle: 0, // Solid
           axisLabelVisible: true,
-          title: annotation.label || ''
+          title: annotation.label || '',
         })
         priceLinesRef.current.push(line)
       })
   }, [annotations])
 
   // Handle chart click for annotations
-  const handleChartClick = useCallback((param) => {
-    if (activeTool === ANNOTATION_TOOLS.NONE || !param.point) return
+  const handleChartClick = useCallback(
+    param => {
+      if (activeTool === ANNOTATION_TOOLS.NONE || !param.point) return
 
-    const chart = chartRef.current
-    const series = candlestickSeriesRef.current
-    if (!chart || !series) return
+      const chart = chartRef.current
+      const series = candlestickSeriesRef.current
+      if (!chart || !series) return
 
-    // Get price at click point
-    const price = series.coordinateToPrice(param.point.y)
-    const time = param.time
+      // Get price at click point
+      const price = series.coordinateToPrice(param.point.y)
+      const time = param.time
 
-    if (activeTool === ANNOTATION_TOOLS.HORIZONTAL_LINE && price) {
-      const newAnnotation = {
-        id: Date.now(),
-        type: ANNOTATION_TOOLS.HORIZONTAL_LINE,
-        price: price,
-        color: '#58a6ff',
-        label: `$${price.toFixed(2)}`
-      }
-      setAnnotations(prev => [...prev, newAnnotation])
-      setActiveTool(ANNOTATION_TOOLS.NONE)
-    } else if (activeTool === ANNOTATION_TOOLS.TREND_LINE) {
-      if (!isDrawing) {
-        setIsDrawing(true)
-        setDrawStart({ time, price, x: param.point.x, y: param.point.y })
-      } else {
-        // Complete trend line
+      if (activeTool === ANNOTATION_TOOLS.HORIZONTAL_LINE && price) {
         const newAnnotation = {
           id: Date.now(),
-          type: ANNOTATION_TOOLS.TREND_LINE,
-          startTime: drawStart.time,
-          startPrice: drawStart.price,
-          endTime: time,
-          endPrice: price,
-          color: '#a371f7'
+          type: ANNOTATION_TOOLS.HORIZONTAL_LINE,
+          price: price,
+          color: '#58a6ff',
+          label: `$${price.toFixed(2)}`,
         }
         setAnnotations(prev => [...prev, newAnnotation])
-        setIsDrawing(false)
-        setDrawStart(null)
+        setActiveTool(ANNOTATION_TOOLS.NONE)
+      } else if (activeTool === ANNOTATION_TOOLS.TREND_LINE) {
+        if (!isDrawing) {
+          setIsDrawing(true)
+          setDrawStart({ time, price, x: param.point.x, y: param.point.y })
+        } else {
+          // Complete trend line
+          const newAnnotation = {
+            id: Date.now(),
+            type: ANNOTATION_TOOLS.TREND_LINE,
+            startTime: drawStart.time,
+            startPrice: drawStart.price,
+            endTime: time,
+            endPrice: price,
+            color: '#a371f7',
+          }
+          setAnnotations(prev => [...prev, newAnnotation])
+          setIsDrawing(false)
+          setDrawStart(null)
+          setActiveTool(ANNOTATION_TOOLS.NONE)
+        }
+      } else if (activeTool === ANNOTATION_TOOLS.TEXT && time && price) {
+        const text = prompt('Enter annotation text:')
+        if (text) {
+          const newAnnotation = {
+            id: Date.now(),
+            type: ANNOTATION_TOOLS.TEXT,
+            time: time,
+            price: price,
+            text: text,
+            color: '#d29922',
+          }
+          setAnnotations(prev => [...prev, newAnnotation])
+        }
         setActiveTool(ANNOTATION_TOOLS.NONE)
       }
-    } else if (activeTool === ANNOTATION_TOOLS.TEXT && time && price) {
-      const text = prompt('Enter annotation text:')
-      if (text) {
-        const newAnnotation = {
-          id: Date.now(),
-          type: ANNOTATION_TOOLS.TEXT,
-          time: time,
-          price: price,
-          text: text,
-          color: '#d29922'
-        }
-        setAnnotations(prev => [...prev, newAnnotation])
-      }
-      setActiveTool(ANNOTATION_TOOLS.NONE)
-    }
-  }, [activeTool, isDrawing, drawStart])
+    },
+    [activeTool, isDrawing, drawStart]
+  )
 
   // Subscribe to chart clicks
   useEffect(() => {
@@ -507,18 +528,25 @@ export default function CandlestickChart({
     setDrawStart(null)
   }
 
-  // Remove a specific annotation
-  const removeAnnotation = (id) => {
+  // Remove a specific annotation - available for future annotation management UI
+  const _removeAnnotation = id => {
     setAnnotations(prev => prev.filter(a => a.id !== id))
   }
 
   // Calculate summary stats (using filtered data)
-  const summaryStats = filteredData.length > 0 ? {
-    latestClose: filteredData[filteredData.length - 1]?.close,
-    periodHigh: Math.max(...filteredData.map(d => d.high)),
-    periodLow: Math.min(...filteredData.map(d => d.low)),
-    periodChange: ((filteredData[filteredData.length - 1]?.close - filteredData[0]?.open) / filteredData[0]?.open * 100).toFixed(2)
-  } : null
+  const summaryStats =
+    filteredData.length > 0
+      ? {
+          latestClose: filteredData[filteredData.length - 1]?.close,
+          periodHigh: Math.max(...filteredData.map(d => d.high)),
+          periodLow: Math.min(...filteredData.map(d => d.low)),
+          periodChange: (
+            ((filteredData[filteredData.length - 1]?.close - filteredData[0]?.open) /
+              filteredData[0]?.open) *
+            100
+          ).toFixed(2),
+        }
+      : null
 
   if (filteredData.length === 0) {
     return (
@@ -539,7 +567,8 @@ export default function CandlestickChart({
           {summaryStats && (
             <span className={`price-change ${isPositive ? 'positive' : 'negative'}`}>
               {isPositive ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
-              {isPositive ? '+' : ''}{summaryStats.periodChange}%
+              {isPositive ? '+' : ''}
+              {summaryStats.periodChange}%
             </span>
           )}
         </div>
@@ -560,12 +589,23 @@ export default function CandlestickChart({
         {/* OHLC Display on Hover */}
         {hoveredData && (
           <div className="ohlc-display">
-            <span className="ohlc-item">O: <strong>${hoveredData.open.toFixed(2)}</strong></span>
-            <span className="ohlc-item">H: <strong>${hoveredData.high.toFixed(2)}</strong></span>
-            <span className="ohlc-item">L: <strong>${hoveredData.low.toFixed(2)}</strong></span>
-            <span className="ohlc-item">C: <strong>${hoveredData.close.toFixed(2)}</strong></span>
-            <span className={`ohlc-item ${parseFloat(hoveredData.change) >= 0 ? 'positive' : 'negative'}`}>
-              {parseFloat(hoveredData.change) >= 0 ? '+' : ''}{hoveredData.change}%
+            <span className="ohlc-item">
+              O: <strong>${hoveredData.open.toFixed(2)}</strong>
+            </span>
+            <span className="ohlc-item">
+              H: <strong>${hoveredData.high.toFixed(2)}</strong>
+            </span>
+            <span className="ohlc-item">
+              L: <strong>${hoveredData.low.toFixed(2)}</strong>
+            </span>
+            <span className="ohlc-item">
+              C: <strong>${hoveredData.close.toFixed(2)}</strong>
+            </span>
+            <span
+              className={`ohlc-item ${parseFloat(hoveredData.change) >= 0 ? 'positive' : 'negative'}`}
+            >
+              {parseFloat(hoveredData.change) >= 0 ? '+' : ''}
+              {hoveredData.change}%
             </span>
           </div>
         )}
@@ -637,7 +677,8 @@ export default function CandlestickChart({
       {activeTool !== ANNOTATION_TOOLS.NONE && (
         <div className="annotation-mode-indicator">
           {activeTool === ANNOTATION_TOOLS.HORIZONTAL_LINE && 'Click to place horizontal line'}
-          {activeTool === ANNOTATION_TOOLS.TREND_LINE && (isDrawing ? 'Click to set end point' : 'Click to set start point')}
+          {activeTool === ANNOTATION_TOOLS.TREND_LINE &&
+            (isDrawing ? 'Click to set end point' : 'Click to set start point')}
           {activeTool === ANNOTATION_TOOLS.TEXT && 'Click to place text annotation'}
         </div>
       )}
@@ -647,7 +688,10 @@ export default function CandlestickChart({
         <div
           ref={chartContainerRef}
           className="chart-container"
-          style={{ height: `${height}px`, cursor: activeTool !== ANNOTATION_TOOLS.NONE ? 'crosshair' : 'default' }}
+          style={{
+            height: `${height}px`,
+            cursor: activeTool !== ANNOTATION_TOOLS.NONE ? 'crosshair' : 'default',
+          }}
         />
 
         {/* Legend (Overlay) */}

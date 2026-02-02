@@ -112,12 +112,8 @@ export function sortinoRatio(equityCurve, riskFreeRate = RISK_FREE_RATE) {
   const negativeReturns = returns.filter(r => r < dailyRiskFreeRate)
   if (negativeReturns.length === 0) return Infinity
 
-  const downsideSquares = negativeReturns.map(r =>
-    Math.pow(r - dailyRiskFreeRate, 2)
-  )
-  const downsideDeviation = Math.sqrt(
-    downsideSquares.reduce((a, b) => a + b, 0) / returns.length
-  )
+  const downsideSquares = negativeReturns.map(r => Math.pow(r - dailyRiskFreeRate, 2))
+  const downsideDeviation = Math.sqrt(downsideSquares.reduce((a, b) => a + b, 0) / returns.length)
 
   if (downsideDeviation === 0) return 0
 
@@ -161,7 +157,7 @@ export function maxDrawdown(equityCurve) {
   return {
     maxDrawdown: Number((maxDD * 100).toFixed(2)),
     peakIndex,
-    troughIndex
+    troughIndex,
   }
 }
 
@@ -209,7 +205,7 @@ export function tradeStatistics(trades) {
       profitFactor: 0,
       expectancy: 0,
       avgTrade: 0,
-      avgHoldingDays: 0
+      avgHoldingDays: 0,
     }
   }
 
@@ -230,7 +226,7 @@ export function tradeStatistics(trades) {
       profitFactor: 0,
       expectancy: 0,
       avgTrade: 0,
-      avgHoldingDays: 0
+      avgHoldingDays: 0,
     }
   }
 
@@ -248,12 +244,8 @@ export function tradeStatistics(trades) {
   const avgWin = winningTrades > 0 ? grossProfit / winningTrades : 0
   const avgLoss = losingTrades > 0 ? -grossLoss / losingTrades : 0
 
-  const largestWin = winners.length > 0
-    ? Math.max(...winners.map(t => t.pnl))
-    : 0
-  const largestLoss = losers.length > 0
-    ? Math.min(...losers.map(t => t.pnl))
-    : 0
+  const largestWin = winners.length > 0 ? Math.max(...winners.map(t => t.pnl)) : 0
+  const largestLoss = losers.length > 0 ? Math.min(...losers.map(t => t.pnl)) : 0
 
   // Profit Factor: ratio of gross profit to gross loss
   // If no losses, show Infinity (will be displayed as "N/A" in UI)
@@ -264,7 +256,7 @@ export function tradeStatistics(trades) {
 
   // Expectancy = (Win Rate * Avg Win) + (Loss Rate * Avg Loss)
   // Note: avgLoss is already negative
-  const expectancy = (winRate / 100 * avgWin) + ((1 - winRate / 100) * avgLoss)
+  const expectancy = (winRate / 100) * avgWin + (1 - winRate / 100) * avgLoss
 
   // Calculate average holding period in days
   // Match each SELL trade with its corresponding BUY trade to compute holding duration
@@ -275,9 +267,10 @@ export function tradeStatistics(trades) {
 
   for (const sellTrade of completedTrades) {
     // Find the most recent BUY trade for this symbol that occurred before the SELL
-    const matchingBuy = buyTrades.find(buy =>
-      buy.symbol === sellTrade.symbol &&
-      new Date(buy.executionDate) <= new Date(sellTrade.executionDate)
+    const matchingBuy = buyTrades.find(
+      buy =>
+        buy.symbol === sellTrade.symbol &&
+        new Date(buy.executionDate) <= new Date(sellTrade.executionDate)
     )
 
     if (matchingBuy) {
@@ -303,7 +296,7 @@ export function tradeStatistics(trades) {
     profitFactor: profitFactor === Infinity ? Infinity : Number(profitFactor.toFixed(2)),
     expectancy: Number(expectancy.toFixed(2)),
     avgTrade: Number(avgTrade.toFixed(2)),
-    avgHoldingDays
+    avgHoldingDays,
   }
 }
 
@@ -480,7 +473,7 @@ export function consecutiveLossStats(trades) {
       currentStreak: 0,
       currentStreakType: 'none',
       avgLossStreak: 0,
-      avgWinStreak: 0
+      avgWinStreak: 0,
     }
   }
 
@@ -513,12 +506,10 @@ export function consecutiveLossStats(trades) {
   if (currentLossStreak > 0) lossStreaks.push(currentLossStreak)
   if (currentWinStreak > 0) winStreaks.push(currentWinStreak)
 
-  const avgLossStreak = lossStreaks.length > 0
-    ? lossStreaks.reduce((a, b) => a + b, 0) / lossStreaks.length
-    : 0
-  const avgWinStreak = winStreaks.length > 0
-    ? winStreaks.reduce((a, b) => a + b, 0) / winStreaks.length
-    : 0
+  const avgLossStreak =
+    lossStreaks.length > 0 ? lossStreaks.reduce((a, b) => a + b, 0) / lossStreaks.length : 0
+  const avgWinStreak =
+    winStreaks.length > 0 ? winStreaks.reduce((a, b) => a + b, 0) / winStreaks.length : 0
 
   // Determine current streak
   let currentStreak = 0
@@ -537,7 +528,7 @@ export function consecutiveLossStats(trades) {
     currentStreak,
     currentStreakType,
     avgLossStreak: Number(avgLossStreak.toFixed(1)),
-    avgWinStreak: Number(avgWinStreak.toFixed(1))
+    avgWinStreak: Number(avgWinStreak.toFixed(1)),
   }
 }
 
@@ -656,14 +647,13 @@ export function drawdownDuration(equityCurve) {
     }
   }
 
-  const avgDuration = durations.length > 0
-    ? durations.reduce((a, b) => a + b, 0) / durations.length
-    : 0
+  const avgDuration =
+    durations.length > 0 ? durations.reduce((a, b) => a + b, 0) / durations.length : 0
 
   return {
     maxDuration,
     avgDuration: Math.round(avgDuration),
-    currentDuration
+    currentDuration,
   }
 }
 
@@ -677,7 +667,13 @@ export function drawdownDuration(equityCurve) {
  * @param {Object} options - Optional parameters (benchmarkReturns, etc.)
  * @returns {Object} All performance metrics
  */
-export function calculateAllMetrics(equityCurve, trades, initialCapital, tradingDays, options = {}) {
+export function calculateAllMetrics(
+  equityCurve,
+  trades,
+  initialCapital,
+  tradingDays,
+  options = {}
+) {
   const finalValue = equityCurve[equityCurve.length - 1]
   const tradeStats = tradeStatistics(trades)
   const { maxDrawdown: maxDD, peakIndex, troughIndex } = maxDrawdown(equityCurve)
@@ -722,7 +718,7 @@ export function calculateAllMetrics(equityCurve, trades, initialCapital, trading
     // Additional Info
     tradingDays,
     maxDrawdownPeakIndex: peakIndex,
-    maxDrawdownTroughIndex: troughIndex
+    maxDrawdownTroughIndex: troughIndex,
   }
 
   // Add benchmark comparison metrics if benchmark returns provided
@@ -785,8 +781,8 @@ export function tailRatio(returns, percentile = 5) {
   const sorted = [...returns].sort((a, b) => a - b)
   const n = sorted.length
 
-  const leftIndex = Math.floor(n * percentile / 100)
-  const rightIndex = Math.floor(n * (100 - percentile) / 100)
+  const leftIndex = Math.floor((n * percentile) / 100)
+  const rightIndex = Math.floor((n * (100 - percentile)) / 100)
 
   const leftTail = Math.abs(sorted[leftIndex])
   const rightTail = sorted[rightIndex]
@@ -813,7 +809,7 @@ export function streakAnalysis(trades) {
       lossStreakDistribution: {},
       pnlDuringMaxWinStreak: 0,
       pnlDuringMaxLossStreak: 0,
-      avgRecoveryFromLossStreak: 0
+      avgRecoveryFromLossStreak: 0,
     }
   }
 
@@ -890,22 +886,29 @@ export function streakAnalysis(trades) {
     lossStreakDist[s] = (lossStreakDist[s] || 0) + 1
   })
 
-  const avgRecovery = recoveryTrades.length > 0
-    ? recoveryTrades.reduce((a, b) => a + b, 0) / recoveryTrades.length
-    : 0
+  const avgRecovery =
+    recoveryTrades.length > 0
+      ? recoveryTrades.reduce((a, b) => a + b, 0) / recoveryTrades.length
+      : 0
 
   return {
     maxWinStreak: Math.max(...winStreaks, 0),
     maxLossStreak: Math.max(...lossStreaks, 0),
-    avgWinStreak: winStreaks.length > 0 ? Number((winStreaks.reduce((a, b) => a + b, 0) / winStreaks.length).toFixed(1)) : 0,
-    avgLossStreak: lossStreaks.length > 0 ? Number((lossStreaks.reduce((a, b) => a + b, 0) / lossStreaks.length).toFixed(1)) : 0,
+    avgWinStreak:
+      winStreaks.length > 0
+        ? Number((winStreaks.reduce((a, b) => a + b, 0) / winStreaks.length).toFixed(1))
+        : 0,
+    avgLossStreak:
+      lossStreaks.length > 0
+        ? Number((lossStreaks.reduce((a, b) => a + b, 0) / lossStreaks.length).toFixed(1))
+        : 0,
     currentStreak: currentWinStreak > 0 ? currentWinStreak : -currentLossStreak,
     currentStreakType: currentWinStreak > 0 ? 'win' : currentLossStreak > 0 ? 'loss' : null,
     winStreakDistribution: winStreakDist,
     lossStreakDistribution: lossStreakDist,
     pnlDuringMaxWinStreak: Number(maxWinStreakPnl.toFixed(2)),
     pnlDuringMaxLossStreak: Number(maxLossStreakPnl.toFixed(2)),
-    avgRecoveryFromLossStreak: Number(avgRecovery.toFixed(1))
+    avgRecoveryFromLossStreak: Number(avgRecovery.toFixed(1)),
   }
 }
 
@@ -949,13 +952,13 @@ export function timeInMarket(trades, equityWithDates) {
  * @param {number} initialCapital - Starting capital
  * @returns {Object} Exposure statistics
  */
-export function exposureAnalysis(equityWithDates, dailyPositions, initialCapital) {
+export function exposureAnalysis(equityWithDates, _dailyPositions, _initialCapital) {
   if (!equityWithDates || equityWithDates.length === 0) {
     return {
       avgExposure: 0,
       maxExposure: 0,
       minExposure: 0,
-      exposureVolatility: 0
+      exposureVolatility: 0,
     }
   }
 
@@ -966,7 +969,7 @@ export function exposureAnalysis(equityWithDates, dailyPositions, initialCapital
     const dailyChange = Math.abs(equityWithDates[i].value - equityWithDates[i - 1].value)
     const avgValue = (equityWithDates[i].value + equityWithDates[i - 1].value) / 2
     // Estimate exposure from daily volatility (rough approximation)
-    const impliedExposure = (dailyChange / avgValue) > 0.001 ? 100 : 0
+    const impliedExposure = dailyChange / avgValue > 0.001 ? 100 : 0
     exposures.push(impliedExposure)
   }
 
@@ -975,7 +978,7 @@ export function exposureAnalysis(equityWithDates, dailyPositions, initialCapital
       avgExposure: 0,
       maxExposure: 0,
       minExposure: 0,
-      exposureVolatility: 0
+      exposureVolatility: 0,
     }
   }
 
@@ -988,7 +991,7 @@ export function exposureAnalysis(equityWithDates, dailyPositions, initialCapital
     avgExposure: Number(avgExposure.toFixed(1)),
     maxExposure: Number(maxExposure.toFixed(1)),
     minExposure: Number(minExposure.toFixed(1)),
-    exposureVolatility: Number((expStdDev * 100).toFixed(1))
+    exposureVolatility: Number((expStdDev * 100).toFixed(1)),
   }
 }
 
@@ -1074,7 +1077,13 @@ export function profitFactorFromReturns(returns) {
  * @param {Object} options - Additional options
  * @returns {Object} Extended metrics object
  */
-export function calculateExtendedMetrics(equityCurve, trades, initialCapital, tradingDays, options = {}) {
+export function calculateExtendedMetrics(
+  equityCurve,
+  trades,
+  initialCapital,
+  tradingDays,
+  options = {}
+) {
   // Get base metrics
   const baseMetrics = calculateAllMetrics(equityCurve, trades, initialCapital, tradingDays, options)
 
@@ -1099,7 +1108,11 @@ export function calculateExtendedMetrics(equityCurve, trades, initialCapital, tr
     timeInMarket: timeInMarket(trades, options.equityWithDates),
 
     // Exposure analysis
-    exposureAnalysis: exposureAnalysis(options.equityWithDates, options.dailyPositions, initialCapital)
+    exposureAnalysis: exposureAnalysis(
+      options.equityWithDates,
+      options.dailyPositions,
+      initialCapital
+    ),
   }
 
   return extendedMetrics
@@ -1168,14 +1181,18 @@ function maxDrawdownFromWindow(equityWindow) {
  * @param {number} riskFreeRate - Annual risk-free rate for Sharpe calculation
  * @returns {Object} Rolling metrics arrays
  */
-export function calculateRollingMetrics(equityWithDates, windowSize = 252, riskFreeRate = RISK_FREE_RATE) {
+export function calculateRollingMetrics(
+  equityWithDates,
+  windowSize = 252,
+  riskFreeRate = RISK_FREE_RATE
+) {
   if (!equityWithDates || equityWithDates.length <= windowSize) {
     return {
       dates: [],
       rollingSharpe: [],
       rollingReturns: [],
       rollingVolatility: [],
-      rollingMaxDrawdown: []
+      rollingMaxDrawdown: [],
     }
   }
 
@@ -1184,7 +1201,7 @@ export function calculateRollingMetrics(equityWithDates, windowSize = 252, riskF
     rollingSharpe: [],
     rollingReturns: [],
     rollingVolatility: [],
-    rollingMaxDrawdown: []
+    rollingMaxDrawdown: [],
   }
 
   // Slide the window across the equity curve
@@ -1200,14 +1217,14 @@ export function calculateRollingMetrics(equityWithDates, windowSize = 252, riskF
     const windowMaxDD = maxDrawdownFromWindow(windowValues)
 
     // Calculate Sharpe ratio for window
-    const avgDailyReturn = windowReturns.length > 0
-      ? windowReturns.reduce((a, b) => a + b, 0) / windowReturns.length
-      : 0
+    const avgDailyReturn =
+      windowReturns.length > 0 ? windowReturns.reduce((a, b) => a + b, 0) / windowReturns.length : 0
     const dailyRf = riskFreeRate / TRADING_DAYS_PER_YEAR
     const dailyStdDev = standardDeviation(windowReturns)
-    const windowSharpe = dailyStdDev > 0
-      ? ((avgDailyReturn - dailyRf) / dailyStdDev) * Math.sqrt(TRADING_DAYS_PER_YEAR)
-      : 0
+    const windowSharpe =
+      dailyStdDev > 0
+        ? ((avgDailyReturn - dailyRf) / dailyStdDev) * Math.sqrt(TRADING_DAYS_PER_YEAR)
+        : 0
 
     // Store results
     results.dates.push(equityWithDates[i].date)
@@ -1229,7 +1246,11 @@ export function calculateRollingMetrics(equityWithDates, windowSize = 252, riskF
  * @param {number} riskFreeRate - Annual risk-free rate
  * @returns {Object} Object with rolling metrics for each window size
  */
-export function calculateRollingWindows(equityWithDates, windows = [63, 126, 252], riskFreeRate = RISK_FREE_RATE) {
+export function calculateRollingWindows(
+  equityWithDates,
+  windows = [63, 126, 252],
+  riskFreeRate = RISK_FREE_RATE
+) {
   if (!equityWithDates || equityWithDates.length === 0) {
     return {}
   }
@@ -1256,15 +1277,13 @@ export function getRollingMetricsSummary(rollingMetrics) {
     return null
   }
 
-  const calculateStats = (arr) => {
+  const calculateStats = arr => {
     if (!arr || arr.length === 0) return { min: 0, max: 0, mean: 0, median: 0, stdDev: 0 }
 
     const sorted = [...arr].sort((a, b) => a - b)
     const n = arr.length
     const mean = arr.reduce((a, b) => a + b, 0) / n
-    const median = n % 2 === 0
-      ? (sorted[n / 2 - 1] + sorted[n / 2]) / 2
-      : sorted[Math.floor(n / 2)]
+    const median = n % 2 === 0 ? (sorted[n / 2 - 1] + sorted[n / 2]) / 2 : sorted[Math.floor(n / 2)]
 
     const squaredDiffs = arr.map(x => Math.pow(x - mean, 2))
     const stdDev = Math.sqrt(squaredDiffs.reduce((a, b) => a + b, 0) / n)
@@ -1275,7 +1294,7 @@ export function getRollingMetricsSummary(rollingMetrics) {
       mean: Number(mean.toFixed(2)),
       median: Number(median.toFixed(2)),
       stdDev: Number(stdDev.toFixed(2)),
-      percentPositive: Number((arr.filter(x => x > 0).length / n * 100).toFixed(1))
+      percentPositive: Number(((arr.filter(x => x > 0).length / n) * 100).toFixed(1)),
     }
   }
 
@@ -1283,6 +1302,6 @@ export function getRollingMetricsSummary(rollingMetrics) {
     sharpe: calculateStats(rollingMetrics.rollingSharpe),
     returns: calculateStats(rollingMetrics.rollingReturns),
     volatility: calculateStats(rollingMetrics.rollingVolatility),
-    maxDrawdown: calculateStats(rollingMetrics.rollingMaxDrawdown)
+    maxDrawdown: calculateStats(rollingMetrics.rollingMaxDrawdown),
   }
 }

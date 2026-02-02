@@ -14,10 +14,9 @@
 import {
   BrokerAdapter,
   CONNECTION_STATUS,
-  ORDER_STATUS,
   ORDER_SIDE,
   ORDER_TYPE,
-  TIME_IN_FORCE
+  TIME_IN_FORCE,
 } from '../base/BrokerAdapter'
 
 // Alpaca API endpoints
@@ -25,13 +24,13 @@ const ALPACA_ENDPOINTS = {
   paper: {
     rest: 'https://paper-api.alpaca.markets',
     data: 'https://data.alpaca.markets',
-    stream: 'wss://paper-api.alpaca.markets/stream'
+    stream: 'wss://paper-api.alpaca.markets/stream',
   },
   live: {
     rest: 'https://api.alpaca.markets',
     data: 'https://data.alpaca.markets',
-    stream: 'wss://api.alpaca.markets/stream'
-  }
+    stream: 'wss://api.alpaca.markets/stream',
+  },
 }
 
 /**
@@ -95,7 +94,7 @@ export class AlpacaAdapter extends BrokerAdapter {
         dayTradeCount: account.daytrade_count,
         tradingBlocked: account.trading_blocked,
         accountBlocked: account.account_blocked,
-        patternDayTrader: account.pattern_day_trader
+        patternDayTrader: account.pattern_day_trader,
       }
 
       this._setConnectionStatus(CONNECTION_STATUS.CONNECTED)
@@ -103,9 +102,8 @@ export class AlpacaAdapter extends BrokerAdapter {
 
       return {
         success: true,
-        account: this.account
+        account: this.account,
       }
-
     } catch (error) {
       this._setConnectionStatus(CONNECTION_STATUS.ERROR)
       this._setError(error)
@@ -155,7 +153,7 @@ export class AlpacaAdapter extends BrokerAdapter {
       shortMarketValue: parseFloat(account.short_market_value),
       maintenanceMargin: parseFloat(account.maintenance_margin),
       initialMargin: parseFloat(account.initial_margin),
-      pendingTransferIn: parseFloat(account.pending_transfer_in || 0)
+      pendingTransferIn: parseFloat(account.pending_transfer_in || 0),
     }
 
     return this.account
@@ -187,7 +185,7 @@ export class AlpacaAdapter extends BrokerAdapter {
       unrealizedIntradayPLPercent: parseFloat(pos.unrealized_intraday_plpc) * 100,
       currentPrice: parseFloat(pos.current_price),
       lastdayPrice: parseFloat(pos.lastday_price),
-      changeToday: parseFloat(pos.change_today)
+      changeToday: parseFloat(pos.change_today),
     }))
 
     this.positions = new Map(mapped.map(p => [p.symbol, p]))
@@ -238,7 +236,7 @@ export class AlpacaAdapter extends BrokerAdapter {
       qty: String(Math.abs(order.qty)),
       side: order.side,
       type: order.type || 'market',
-      time_in_force: order.timeInForce || 'day'
+      time_in_force: order.timeInForce || 'day',
     }
 
     // Add limit price if needed
@@ -263,13 +261,13 @@ export class AlpacaAdapter extends BrokerAdapter {
 
       if (order.takeProfit) {
         orderBody.take_profit = {
-          limit_price: String(order.takeProfit)
+          limit_price: String(order.takeProfit),
         }
       }
 
       if (order.stopLoss) {
         orderBody.stop_loss = {
-          stop_price: String(order.stopLoss)
+          stop_price: String(order.stopLoss),
         }
       }
     }
@@ -292,7 +290,6 @@ export class AlpacaAdapter extends BrokerAdapter {
       this.emit('orderPlaced', mappedOrder)
 
       return mappedOrder
-
     } catch (error) {
       this.emit('orderFailed', { order, error: error.message })
       throw error
@@ -374,7 +371,7 @@ export class AlpacaAdapter extends BrokerAdapter {
       askSize: quote.quote.as,
       bidPrice: parseFloat(quote.quote.bp),
       bidSize: quote.quote.bs,
-      timestamp: quote.quote.t
+      timestamp: quote.quote.t,
     }
   }
 
@@ -394,7 +391,7 @@ export class AlpacaAdapter extends BrokerAdapter {
       price: parseFloat(trade.trade.p),
       size: trade.trade.s,
       exchange: trade.trade.x,
-      timestamp: trade.trade.t
+      timestamp: trade.trade.t,
     }
   }
 
@@ -417,7 +414,7 @@ export class AlpacaAdapter extends BrokerAdapter {
       low: parseFloat(bar.l),
       close: parseFloat(bar.c),
       volume: bar.v,
-      vwap: parseFloat(bar.vw)
+      vwap: parseFloat(bar.vw),
     }))
   }
 
@@ -448,14 +445,16 @@ export class AlpacaAdapter extends BrokerAdapter {
 
       this.websocket.onopen = () => {
         // Authenticate
-        this.websocket.send(JSON.stringify({
-          action: 'auth',
-          key: this.apiKey,
-          secret: this.secretKey
-        }))
+        this.websocket.send(
+          JSON.stringify({
+            action: 'auth',
+            key: this.apiKey,
+            secret: this.secretKey,
+          })
+        )
       }
 
-      this.websocket.onmessage = (event) => {
+      this.websocket.onmessage = event => {
         const messages = JSON.parse(event.data)
 
         for (const msg of messages) {
@@ -490,12 +489,14 @@ export class AlpacaAdapter extends BrokerAdapter {
 
                 // Subscribe to streams
                 if (streams.length > 0) {
-                  this.websocket.send(JSON.stringify({
-                    action: 'listen',
-                    data: {
-                      streams
-                    }
-                  }))
+                  this.websocket.send(
+                    JSON.stringify({
+                      action: 'listen',
+                      data: {
+                        streams,
+                      },
+                    })
+                  )
                 }
               }
               break
@@ -524,10 +525,9 @@ export class AlpacaAdapter extends BrokerAdapter {
         this._attemptReconnect()
       }
 
-      this.websocket.onerror = (error) => {
+      this.websocket.onerror = error => {
         this._setError(error)
       }
-
     } catch (error) {
       this._setError(error)
     }
@@ -543,7 +543,7 @@ export class AlpacaAdapter extends BrokerAdapter {
       bidSize: msg.bs,
       askPrice: parseFloat(msg.ap),
       askSize: msg.as,
-      timestamp: msg.t
+      timestamp: msg.t,
     }
     this.emit('quoteUpdate', quote)
   }
@@ -559,7 +559,7 @@ export class AlpacaAdapter extends BrokerAdapter {
       low: parseFloat(msg.l),
       close: parseFloat(msg.c),
       volume: msg.v,
-      timestamp: msg.t
+      timestamp: msg.t,
     }
     this.emit('barUpdate', bar)
   }
@@ -588,12 +588,12 @@ export class AlpacaAdapter extends BrokerAdapter {
     const headers = {
       'APCA-API-KEY-ID': this.apiKey,
       'APCA-API-SECRET-KEY': this.secretKey,
-      'Content-Type': 'application/json'
+      'Content-Type': 'application/json',
     }
 
     const options = {
       method,
-      headers
+      headers,
     }
 
     if (body) {
@@ -609,7 +609,6 @@ export class AlpacaAdapter extends BrokerAdapter {
       }
 
       return data
-
     } catch (error) {
       console.error(`Alpaca API error: ${method} ${path}`, error)
       throw error
@@ -643,7 +642,7 @@ export class AlpacaAdapter extends BrokerAdapter {
       cancelledAt: order.cancelled_at,
       failedAt: order.failed_at,
       orderClass: order.order_class,
-      legs: order.legs?.map(leg => this._mapOrder(leg))
+      legs: order.legs?.map(leg => this._mapOrder(leg)),
     }
   }
 
@@ -718,7 +717,7 @@ export class AlpacaAdapter extends BrokerAdapter {
       side: ORDER_SIDE.BUY,
       type: options.type || ORDER_TYPE.MARKET,
       timeInForce: options.timeInForce || TIME_IN_FORCE.DAY,
-      ...options
+      ...options,
     })
   }
 
@@ -732,7 +731,7 @@ export class AlpacaAdapter extends BrokerAdapter {
       side: ORDER_SIDE.SELL,
       type: options.type || ORDER_TYPE.MARKET,
       timeInForce: options.timeInForce || TIME_IN_FORCE.DAY,
-      ...options
+      ...options,
     })
   }
 
@@ -753,7 +752,7 @@ export class AlpacaAdapter extends BrokerAdapter {
       isOpen: clock.is_open,
       nextOpen: clock.next_open,
       nextClose: clock.next_close,
-      timestamp: clock.timestamp
+      timestamp: clock.timestamp,
     }
   }
 }

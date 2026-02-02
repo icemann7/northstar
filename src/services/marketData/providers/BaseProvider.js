@@ -22,7 +22,7 @@ export class BaseProvider {
    * @param {AbortSignal} options.signal - Abort signal for cancellation
    * @returns {Promise<{symbol, assetType, dataSource, startDate, endDate, granularity, data: Array}>}
    */
-  async getHistoricalData(symbol, startDate, endDate, options = {}) {
+  async getHistoricalData(symbol, startDate, endDate, _options = {}) {
     throw new Error(`getHistoricalData must be implemented by ${this.name}`)
   }
 
@@ -31,7 +31,7 @@ export class BaseProvider {
    * @param {string} symbol - Asset symbol
    * @returns {Promise<{symbol, price, change, changePercent, volume, ...}>}
    */
-  async getQuote(symbol) {
+  async getQuote(_symbol) {
     throw new Error(`getQuote must be implemented by ${this.name}`)
   }
 
@@ -57,7 +57,7 @@ export class BaseProvider {
    * @param {string} query - Search query
    * @returns {Promise<Array<{symbol, name, exchange, type}>>}
    */
-  async searchSymbols(query) {
+  async searchSymbols(_query) {
     throw new Error(`searchSymbols must be implemented by ${this.name}`)
   }
 
@@ -77,9 +77,7 @@ export class BaseProvider {
     const now = Date.now()
     const elapsed = now - this.lastRequestTime
     if (elapsed < this.minRequestInterval) {
-      await new Promise(resolve =>
-        setTimeout(resolve, this.minRequestInterval - elapsed)
-      )
+      await new Promise(resolve => setTimeout(resolve, this.minRequestInterval - elapsed))
     }
     this.lastRequestTime = Date.now()
   }

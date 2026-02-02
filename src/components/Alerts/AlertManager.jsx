@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import {
   Bell,
   BellOff,
@@ -9,15 +9,11 @@ import {
   TrendingDown,
   Activity,
   Volume2,
-  Check,
   X,
-  AlertTriangle,
   Clock,
-  ChevronDown,
-  ChevronRight,
   PlayCircle,
   PauseCircle,
-  Filter
+  Filter,
 } from 'lucide-react'
 import {
   getAlertEngine,
@@ -25,7 +21,7 @@ import {
   ALERT_STATUS,
   ALERT_PRIORITY,
   NOTIFICATION_CHANNELS,
-  playTestSound
+  playTestSound,
 } from '../../services/alerts/AlertEngine'
 import { fetchQuote } from '../../services/marketLookup'
 
@@ -60,7 +56,7 @@ export default function AlertManager({ symbol: initialSymbol, onClose }) {
     priority: ALERT_PRIORITY.MEDIUM,
     channels: [NOTIFICATION_CHANNELS.IN_APP, NOTIFICATION_CHANNELS.BROWSER],
     repeat: false,
-    expiresAt: ''
+    expiresAt: '',
   })
 
   // Load data
@@ -83,7 +79,7 @@ export default function AlertManager({ symbol: initialSymbol, onClose }) {
       engine.on('alert_enabled', loadData),
       engine.on('alert_disabled', loadData),
       engine.on('engine_started', () => setIsRunning(true)),
-      engine.on('engine_stopped', () => setIsRunning(false))
+      engine.on('engine_stopped', () => setIsRunning(false)),
     ]
 
     return () => unsubs.forEach(unsub => unsub())
@@ -133,14 +129,14 @@ export default function AlertManager({ symbol: initialSymbol, onClose }) {
       priority: ALERT_PRIORITY.MEDIUM,
       channels: [NOTIFICATION_CHANNELS.IN_APP, NOTIFICATION_CHANNELS.BROWSER],
       repeat: false,
-      expiresAt: ''
+      expiresAt: '',
     })
     setEditingAlert(null)
     setShowCreateForm(false)
   }
 
   // Handle form submit
-  const handleSubmit = (e) => {
+  const handleSubmit = e => {
     e.preventDefault()
 
     try {
@@ -151,7 +147,7 @@ export default function AlertManager({ symbol: initialSymbol, onClose }) {
         priority: formData.priority,
         channels: formData.channels,
         repeat: formData.repeat,
-        expiresAt: formData.expiresAt || null
+        expiresAt: formData.expiresAt || null,
       }
 
       // Add type-specific fields
@@ -188,7 +184,7 @@ export default function AlertManager({ symbol: initialSymbol, onClose }) {
   }
 
   // Edit alert
-  const handleEdit = (alert) => {
+  const handleEdit = alert => {
     setFormData({
       symbol: alert.symbol,
       name: alert.name || '',
@@ -202,7 +198,7 @@ export default function AlertManager({ symbol: initialSymbol, onClose }) {
       priority: alert.priority,
       channels: alert.channels,
       repeat: alert.repeat || false,
-      expiresAt: alert.expiresAt || ''
+      expiresAt: alert.expiresAt || '',
     })
     setEditingAlert(alert)
     setShowCreateForm(true)
@@ -224,7 +220,7 @@ export default function AlertManager({ symbol: initialSymbol, onClose }) {
   })
 
   // Get icon for alert type
-  const getAlertIcon = (type) => {
+  const getAlertIcon = type => {
     switch (type) {
       case ALERT_TYPES.PRICE_ABOVE:
       case ALERT_TYPES.PRICE_CROSS_ABOVE:
@@ -242,7 +238,7 @@ export default function AlertManager({ symbol: initialSymbol, onClose }) {
   }
 
   // Format alert condition
-  const formatCondition = (alert) => {
+  const formatCondition = alert => {
     switch (alert.type) {
       case ALERT_TYPES.PRICE_ABOVE:
         return `Price >= $${alert.targetPrice}`
@@ -282,10 +278,7 @@ export default function AlertManager({ symbol: initialSymbol, onClose }) {
             {isRunning ? 'Monitoring' : 'Paused'}
           </button>
 
-          <button
-            className="btn btn-primary btn-sm"
-            onClick={() => setShowCreateForm(true)}
-          >
+          <button className="btn btn-primary btn-sm" onClick={() => setShowCreateForm(true)}>
             <Plus size={14} />
             New Alert
           </button>
@@ -336,22 +329,24 @@ export default function AlertManager({ symbol: initialSymbol, onClose }) {
 
             <div className="form-row">
               <div className="form-group">
-                <label>Symbol</label>
+                <label htmlFor="alert-symbol">Symbol</label>
                 <input
+                  id="alert-symbol"
                   type="text"
                   value={formData.symbol}
-                  onChange={(e) => setFormData({ ...formData, symbol: e.target.value })}
+                  onChange={e => setFormData({ ...formData, symbol: e.target.value })}
                   placeholder="AAPL"
                   required
                 />
               </div>
 
               <div className="form-group">
-                <label>Alert Name (optional)</label>
+                <label htmlFor="alert-name">Alert Name (optional)</label>
                 <input
+                  id="alert-name"
                   type="text"
                   value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  onChange={e => setFormData({ ...formData, name: e.target.value })}
                   placeholder="My Alert"
                 />
               </div>
@@ -359,10 +354,11 @@ export default function AlertManager({ symbol: initialSymbol, onClose }) {
 
             <div className="form-row">
               <div className="form-group">
-                <label>Alert Type</label>
+                <label htmlFor="alert-type">Alert Type</label>
                 <select
+                  id="alert-type"
                   value={formData.type}
-                  onChange={(e) => setFormData({ ...formData, type: e.target.value })}
+                  onChange={e => setFormData({ ...formData, type: e.target.value })}
                 >
                   <option value={ALERT_TYPES.PRICE_ABOVE}>Price Above</option>
                   <option value={ALERT_TYPES.PRICE_BELOW}>Price Below</option>
@@ -374,10 +370,11 @@ export default function AlertManager({ symbol: initialSymbol, onClose }) {
               </div>
 
               <div className="form-group">
-                <label>Priority</label>
+                <label htmlFor="alert-priority">Priority</label>
                 <select
+                  id="alert-priority"
                   value={formData.priority}
-                  onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
+                  onChange={e => setFormData({ ...formData, priority: e.target.value })}
                 >
                   <option value={ALERT_PRIORITY.LOW}>Low</option>
                   <option value={ALERT_PRIORITY.MEDIUM}>Medium</option>
@@ -393,12 +390,13 @@ export default function AlertManager({ symbol: initialSymbol, onClose }) {
               formData.type === ALERT_TYPES.PRICE_CROSS_ABOVE ||
               formData.type === ALERT_TYPES.PRICE_CROSS_BELOW) && (
               <div className="form-group">
-                <label>Target Price</label>
+                <label htmlFor="alert-target-price">Target Price</label>
                 <input
+                  id="alert-target-price"
                   type="number"
                   step="0.01"
                   value={formData.targetPrice}
-                  onChange={(e) => setFormData({ ...formData, targetPrice: e.target.value })}
+                  onChange={e => setFormData({ ...formData, targetPrice: e.target.value })}
                   placeholder="150.00"
                   required
                 />
@@ -408,9 +406,7 @@ export default function AlertManager({ symbol: initialSymbol, onClose }) {
                   <div className="price-presets">
                     <div className="preset-header">
                       <span className="preset-label">Quick Set from Current:</span>
-                      <span className="current-price">
-                        ${currentPrice.toFixed(2)}
-                      </span>
+                      <span className="current-price">${currentPrice.toFixed(2)}</span>
                     </div>
                     <div className="preset-buttons">
                       {[-10, -5, -2, 2, 5, 10].map(percent => {
@@ -425,12 +421,15 @@ export default function AlertManager({ symbol: initialSymbol, onClose }) {
                               setFormData(prev => ({
                                 ...prev,
                                 targetPrice: targetValue.toFixed(2),
-                                type: isNegative ? ALERT_TYPES.PRICE_BELOW : ALERT_TYPES.PRICE_ABOVE
+                                type: isNegative
+                                  ? ALERT_TYPES.PRICE_BELOW
+                                  : ALERT_TYPES.PRICE_ABOVE,
                               }))
                             }}
                             title={`Set target to $${targetValue.toFixed(2)}`}
                           >
-                            {percent > 0 ? '+' : ''}{percent}%
+                            {percent > 0 ? '+' : ''}
+                            {percent}%
                           </button>
                         )
                       })}
@@ -446,21 +445,23 @@ export default function AlertManager({ symbol: initialSymbol, onClose }) {
             {formData.type === ALERT_TYPES.PERCENT_CHANGE && (
               <div className="form-row">
                 <div className="form-group">
-                  <label>Percent Change</label>
+                  <label htmlFor="alert-percent-change">Percent Change</label>
                   <input
+                    id="alert-percent-change"
                     type="number"
                     step="0.1"
                     value={formData.percentChange}
-                    onChange={(e) => setFormData({ ...formData, percentChange: e.target.value })}
+                    onChange={e => setFormData({ ...formData, percentChange: e.target.value })}
                     placeholder="5"
                     required
                   />
                 </div>
                 <div className="form-group">
-                  <label>Direction</label>
+                  <label htmlFor="alert-direction">Direction</label>
                   <select
+                    id="alert-direction"
                     value={formData.direction}
-                    onChange={(e) => setFormData({ ...formData, direction: e.target.value })}
+                    onChange={e => setFormData({ ...formData, direction: e.target.value })}
                   >
                     <option value="either">Either</option>
                     <option value="up">Up Only</option>
@@ -472,13 +473,14 @@ export default function AlertManager({ symbol: initialSymbol, onClose }) {
 
             {formData.type === ALERT_TYPES.VOLUME_SPIKE && (
               <div className="form-group">
-                <label>Volume Multiplier (x average)</label>
+                <label htmlFor="alert-volume-multiplier">Volume Multiplier (x average)</label>
                 <input
+                  id="alert-volume-multiplier"
                   type="number"
                   step="0.5"
                   min="1.5"
                   value={formData.multiplier}
-                  onChange={(e) => setFormData({ ...formData, multiplier: e.target.value })}
+                  onChange={e => setFormData({ ...formData, multiplier: e.target.value })}
                   required
                 />
               </div>
@@ -490,30 +492,31 @@ export default function AlertManager({ symbol: initialSymbol, onClose }) {
                   <input
                     type="checkbox"
                     checked={formData.repeat}
-                    onChange={(e) => setFormData({ ...formData, repeat: e.target.checked })}
+                    onChange={e => setFormData({ ...formData, repeat: e.target.checked })}
                   />
                   Repeat (trigger multiple times)
                 </label>
               </div>
 
               <div className="form-group">
-                <label>Expires (optional)</label>
+                <label htmlFor="alert-expires">Expires (optional)</label>
                 <input
+                  id="alert-expires"
                   type="datetime-local"
                   value={formData.expiresAt}
-                  onChange={(e) => setFormData({ ...formData, expiresAt: e.target.value })}
+                  onChange={e => setFormData({ ...formData, expiresAt: e.target.value })}
                 />
               </div>
             </div>
 
             <div className="form-group">
-              <label>Notification Channels</label>
+              <span className="label-text">Notification Channels</span>
               <div className="channel-options">
                 <label>
                   <input
                     type="checkbox"
                     checked={formData.channels.includes(NOTIFICATION_CHANNELS.IN_APP)}
-                    onChange={(e) => {
+                    onChange={e => {
                       const channels = e.target.checked
                         ? [...formData.channels, NOTIFICATION_CHANNELS.IN_APP]
                         : formData.channels.filter(c => c !== NOTIFICATION_CHANNELS.IN_APP)
@@ -526,7 +529,7 @@ export default function AlertManager({ symbol: initialSymbol, onClose }) {
                   <input
                     type="checkbox"
                     checked={formData.channels.includes(NOTIFICATION_CHANNELS.BROWSER)}
-                    onChange={(e) => {
+                    onChange={e => {
                       const channels = e.target.checked
                         ? [...formData.channels, NOTIFICATION_CHANNELS.BROWSER]
                         : formData.channels.filter(c => c !== NOTIFICATION_CHANNELS.BROWSER)
@@ -539,7 +542,7 @@ export default function AlertManager({ symbol: initialSymbol, onClose }) {
                   <input
                     type="checkbox"
                     checked={formData.channels.includes(NOTIFICATION_CHANNELS.SOUND)}
-                    onChange={(e) => {
+                    onChange={e => {
                       const channels = e.target.checked
                         ? [...formData.channels, NOTIFICATION_CHANNELS.SOUND]
                         : formData.channels.filter(c => c !== NOTIFICATION_CHANNELS.SOUND)
@@ -609,7 +612,7 @@ export default function AlertManager({ symbol: initialSymbol, onClose }) {
             type="text"
             placeholder="Filter by symbol..."
             value={filterSymbol}
-            onChange={(e) => setFilterSymbol(e.target.value)}
+            onChange={e => setFilterSymbol(e.target.value)}
           />
         </div>
       </div>
@@ -622,10 +625,7 @@ export default function AlertManager({ symbol: initialSymbol, onClose }) {
               <BellOff size={32} />
               <p>No {activeTab} alerts</p>
               {activeTab === 'active' && (
-                <button
-                  className="btn btn-primary btn-sm"
-                  onClick={() => setShowCreateForm(true)}
-                >
+                <button className="btn btn-primary btn-sm" onClick={() => setShowCreateForm(true)}>
                   Create your first alert
                 </button>
               )}
@@ -633,9 +633,7 @@ export default function AlertManager({ symbol: initialSymbol, onClose }) {
           ) : (
             filteredAlerts.map(alert => (
               <div key={alert.id} className={`alert-item priority-${alert.priority}`}>
-                <div className="alert-item-icon">
-                  {getAlertIcon(alert.type)}
-                </div>
+                <div className="alert-item-icon">{getAlertIcon(alert.type)}</div>
 
                 <div className="alert-item-content">
                   <div className="alert-item-header">
@@ -644,14 +642,12 @@ export default function AlertManager({ symbol: initialSymbol, onClose }) {
                     {alert.repeat && <span className="badge badge-info">Repeat</span>}
                     <span className={`badge badge-${alert.status}`}>{alert.status}</span>
                   </div>
-                  <div className="alert-item-condition">
-                    {formatCondition(alert)}
-                  </div>
+                  <div className="alert-item-condition">{formatCondition(alert)}</div>
                   <div className="alert-item-meta">
-                    <span><Clock size={10} /> {new Date(alert.createdAt).toLocaleDateString()}</span>
-                    {alert.triggeredCount > 0 && (
-                      <span>Triggered {alert.triggeredCount}x</span>
-                    )}
+                    <span>
+                      <Clock size={10} /> {new Date(alert.createdAt).toLocaleDateString()}
+                    </span>
+                    {alert.triggeredCount > 0 && <span>Triggered {alert.triggeredCount}x</span>}
                   </div>
                 </div>
 
@@ -666,7 +662,8 @@ export default function AlertManager({ symbol: initialSymbol, onClose }) {
                       <BellOff size={14} aria-hidden="true" />
                     </button>
                   )}
-                  {(alert.status === ALERT_STATUS.DISABLED || alert.status === ALERT_STATUS.TRIGGERED) && (
+                  {(alert.status === ALERT_STATUS.DISABLED ||
+                    alert.status === ALERT_STATUS.TRIGGERED) && (
                     <button
                       className="btn-icon"
                       onClick={() => engine.enableAlert(alert.id)}
@@ -728,9 +725,7 @@ export default function AlertManager({ symbol: initialSymbol, onClose }) {
               </div>
               {triggeredHistory.map((record, index) => (
                 <div key={`${record.alertId}-${index}`} className="history-item">
-                  <div className="history-icon">
-                    {getAlertIcon(record.type)}
-                  </div>
+                  <div className="history-icon">{getAlertIcon(record.type)}</div>
                   <div className="history-content">
                     <div className="history-header-row">
                       <span className="history-symbol">{record.symbol}</span>

@@ -17,7 +17,7 @@ import {
   riskBudgetWeights,
   maximumDiversificationWeights,
   minimumVarianceWeights,
-  runRiskParityAnalysis
+  runRiskParityAnalysis,
 } from './riskParity'
 
 // ============================================================================
@@ -48,8 +48,8 @@ function generateCorrelatedReturns(baseReturns, correlation, noise = 0.008) {
 
 // Standard test data - 252 trading days
 const asset1Returns = generateReturns(252, 0.0004, 0.015) // ~15% annual vol
-const asset2Returns = generateReturns(252, 0.0003, 0.020) // ~20% annual vol
-const asset3Returns = generateReturns(252, 0.0005, 0.010) // ~10% annual vol
+const asset2Returns = generateReturns(252, 0.0003, 0.02) // ~20% annual vol
+const asset3Returns = generateReturns(252, 0.0005, 0.01) // ~10% annual vol
 
 const returnSeries = [asset1Returns, asset2Returns, asset3Returns]
 const assetNames = ['Asset1', 'Asset2', 'Asset3']
@@ -57,7 +57,7 @@ const assetNames = ['Asset1', 'Asset2', 'Asset3']
 // Known returns for deterministic tests
 const knownReturns1 = [0.01, -0.02, 0.015, -0.01, 0.02, -0.005, 0.008, -0.012, 0.018, -0.008]
 const knownReturns2 = [0.02, -0.01, 0.01, -0.015, 0.025, -0.008, 0.012, -0.018, 0.022, -0.005]
-const knownReturnSeries = [knownReturns1, knownReturns2]
+const _knownReturnSeries = [knownReturns1, knownReturns2]
 
 // ============================================================================
 // calculateVolatility Tests
@@ -72,7 +72,9 @@ describe('calculateVolatility', () => {
   it('annualizes daily volatility', () => {
     // Daily returns with known standard deviation
     const dailyVol = 0.01 // 1% daily
-    const returns = Array(100).fill(0).map((_, i) => i % 2 === 0 ? dailyVol : -dailyVol)
+    const returns = Array(100)
+      .fill(0)
+      .map((_, i) => (i % 2 === 0 ? dailyVol : -dailyVol))
     const annualVol = calculateVolatility(returns)
 
     // Should be approximately dailyVol * sqrt(252)
@@ -234,10 +236,11 @@ describe('calculateCovarianceMatrix', () => {
   it('annualizes covariances', () => {
     const matrix = calculateCovarianceMatrix(returnSeries)
     // Annualized variance should be roughly 252x daily variance
-    const dailyVariance = asset1Returns.reduce((sum, r) => {
-      const mean = asset1Returns.reduce((a, b) => a + b, 0) / asset1Returns.length
-      return sum + Math.pow(r - mean, 2)
-    }, 0) / asset1Returns.length
+    const dailyVariance =
+      asset1Returns.reduce((sum, r) => {
+        const mean = asset1Returns.reduce((a, b) => a + b, 0) / asset1Returns.length
+        return sum + Math.pow(r - mean, 2)
+      }, 0) / asset1Returns.length
 
     // Annualized should be 252x daily
     expect(matrix[0][0]).toBeCloseTo(dailyVariance * 252, 1)
@@ -479,7 +482,7 @@ describe('equalRiskContributionWeights', () => {
   it('respects custom iteration options', () => {
     const result = equalRiskContributionWeights(returnSeries, {
       maxIterations: 100,
-      convergenceThreshold: 1e-4
+      convergenceThreshold: 1e-4,
     })
     expect(result.weights.length).toBe(3)
   })
@@ -640,7 +643,7 @@ describe('minimumVarianceWeights', () => {
     const covMatrix = calculateCovarianceMatrix(returnSeries)
 
     const minVarVol = result.portfolioVolatility
-    const equalWeights = [1/3, 1/3, 1/3]
+    const equalWeights = [1 / 3, 1 / 3, 1 / 3]
     const equalWeightVol = calculatePortfolioVolatility(equalWeights, covMatrix)
 
     expect(minVarVol).toBeLessThanOrEqual(equalWeightVol * 1.05) // Allow small tolerance
@@ -764,7 +767,7 @@ describe('Integration Tests', () => {
       inverseVolatilityWeights,
       equalRiskContributionWeights,
       maximumDiversificationWeights,
-      minimumVarianceWeights
+      minimumVarianceWeights,
     ]
 
     methods.forEach(method => {

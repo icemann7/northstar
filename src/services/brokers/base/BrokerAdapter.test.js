@@ -70,7 +70,7 @@ class TestBrokerAdapter extends BrokerAdapter {
     return [{ id: 'order-1' }, { id: 'order-2' }]
   }
 
-  async cancelOrder(orderId) {
+  async cancelOrder(_orderId) {
     return true
   }
 

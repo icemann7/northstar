@@ -115,7 +115,7 @@ export default [
       'jsx-a11y/tabindex-no-positive': 'warn',
 
       // General code quality
-      'no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+      'no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' }],
       'no-empty': ['error', { allowEmptyCatch: true }],
       'prefer-const': 'warn',
       'no-var': 'error',

@@ -94,8 +94,6 @@ export async function generatePersonalizedFeed(options = {}) {
   const feed = []
   const engagedSymbols = [...watchlistStocks, ...watchlistCrypto]
 
-  console.log('[Feed] Generating feed for', engagedSymbols.length, 'watchlist symbols')
-
   try {
     // 1. Add mini charts for watchlist symbols (real data)
     // Take up to 8 symbols for charts
@@ -155,13 +153,11 @@ export async function generatePersonalizedFeed(options = {}) {
 
     // If no cached news, try to fetch fresh news
     if (cachedNews.length === 0) {
-      console.log('[Feed] No cached news, fetching fresh news...')
       try {
         const { fetchNews } = await import('../news')
         const freshNews = await fetchNews({ limit: 40 })
         if (freshNews && freshNews.length > 0) {
           cachedNews = freshNews
-          console.log('[Feed] Fetched', freshNews.length, 'fresh news articles')
         }
       } catch (e) {
         console.warn('[Feed] Could not fetch fresh news:', e.message)
@@ -194,31 +190,16 @@ export async function generatePersonalizedFeed(options = {}) {
     console.error('[Feed] Error generating feed:', error)
   }
 
-  console.log('[Feed] Raw items by type:', {
-    chart: feed.filter(f => f.type === 'chart').length,
-    news: feed.filter(f => f.type === 'news').length,
-    alert: feed.filter(f => f.type === 'alert').length,
-    strategy: feed.filter(f => f.type === 'strategy').length,
-  })
-
   // Create balanced, interleaved feed using shared utility
   const balancedFeed = createBalancedFeed(feed, limit + offset + 10, {
     ...FEED_PRESETS.forYouFeed,
-    debug: true,
+    debug: false,
   })
 
   // Apply pagination
   const paginatedItems = balancedFeed.slice(offset, offset + limit)
   const hasMore = balancedFeed.length > offset + limit
   const nextOffset = offset + paginatedItems.length
-
-  console.log('[Feed] Pagination:', {
-    offset,
-    limit,
-    returned: paginatedItems.length,
-    hasMore,
-    nextOffset,
-  })
 
   return {
     items: paginatedItems,
@@ -235,8 +216,8 @@ export async function generatePersonalizedFeed(options = {}) {
  * @param {string} postId - Post ID
  * @returns {Promise<Object>} Updated like status
  */
-export async function togglePostLike(postId) {
-  const { user, supabase } = await requireAuthAndSupabaseAsync('like posts')
+export async function togglePostLike(_postId) {
+  await requireAuthAndSupabaseAsync('like posts')
   // TODO: Implement when Supabase schema is ready
   throw new Error('togglePostLike not yet implemented')
 }
@@ -247,8 +228,8 @@ export async function togglePostLike(postId) {
  * @param {number} optionIndex - Index of the option to vote for
  * @returns {Promise<Object>} Updated poll with vote
  */
-export async function votePoll(pollId, optionIndex) {
-  const { user, supabase } = await requireAuthAndSupabaseAsync('vote on polls')
+export async function votePoll(_pollId, _optionIndex) {
+  await requireAuthAndSupabaseAsync('vote on polls')
   // TODO: Implement when Supabase schema is ready
   throw new Error('votePoll not yet implemented')
 }
@@ -258,8 +239,8 @@ export async function votePoll(pollId, optionIndex) {
  * @param {string} content - Post content
  * @returns {Promise<Object>} Created post
  */
-export async function createPost(content) {
-  const { user, supabase } = await requireAuthAndSupabaseAsync('create posts')
+export async function createPost(_content) {
+  await requireAuthAndSupabaseAsync('create posts')
   // TODO: Implement when Supabase schema is ready
   throw new Error('createPost not yet implemented')
 }
@@ -271,8 +252,8 @@ export async function createPost(content) {
  * @param {number} duration - Poll duration in milliseconds (default: 24 hours)
  * @returns {Promise<Object>} Created poll
  */
-export async function createPoll(question, options, duration = 86400000) {
-  const { user, supabase } = await requireAuthAndSupabaseAsync('create polls')
+export async function createPoll(question, options, _duration = 86400000) {
+  await requireAuthAndSupabaseAsync('create polls')
   // TODO: Implement when Supabase schema is ready
   throw new Error('createPoll not yet implemented')
 }

@@ -1,13 +1,5 @@
 import { useState } from 'react'
-import {
-  Plus,
-  Trash2,
-  TrendingUp,
-  TrendingDown,
-  ArrowRightLeft,
-  Info,
-  Sliders
-} from 'lucide-react'
+import { Trash2, TrendingUp, TrendingDown, ArrowRightLeft, Info, Sliders } from 'lucide-react'
 
 /**
  * Black-Litterman Views Configuration Component
@@ -23,7 +15,7 @@ export default function BlackLittermanConfig({
   delta = 2.5,
   onDeltaChange,
   tau = 0.05,
-  onTauChange
+  onTauChange,
 }) {
   const [showAdvanced, setShowAdvanced] = useState(false)
 
@@ -35,7 +27,7 @@ export default function BlackLittermanConfig({
       type: 'absolute',
       asset: assets[0],
       expectedReturn: 10,
-      confidence: 50
+      confidence: 50,
     }
 
     onViewsChange([...views, newView])
@@ -50,19 +42,17 @@ export default function BlackLittermanConfig({
       longAsset: assets[0],
       shortAsset: assets[1],
       expectedReturn: 5,
-      confidence: 50
+      confidence: 50,
     }
 
     onViewsChange([...views, newView])
   }
 
   const updateView = (id, updates) => {
-    onViewsChange(
-      views.map(v => (v.id === id ? { ...v, ...updates } : v))
-    )
+    onViewsChange(views.map(v => (v.id === id ? { ...v, ...updates } : v)))
   }
 
-  const removeView = (id) => {
+  const removeView = id => {
     onViewsChange(views.filter(v => v.id !== id))
   }
 
@@ -95,14 +85,14 @@ export default function BlackLittermanConfig({
                 <AbsoluteViewRow
                   view={view}
                   assets={assets}
-                  onUpdate={(updates) => updateView(view.id, updates)}
+                  onUpdate={updates => updateView(view.id, updates)}
                   onRemove={() => removeView(view.id)}
                 />
               ) : (
                 <RelativeViewRow
                   view={view}
                   assets={assets}
-                  onUpdate={(updates) => updateView(view.id, updates)}
+                  onUpdate={updates => updateView(view.id, updates)}
                   onRemove={() => removeView(view.id)}
                 />
               )}
@@ -134,10 +124,7 @@ export default function BlackLittermanConfig({
       </div>
 
       {/* Advanced Settings Toggle */}
-      <button
-        className="bl-advanced-toggle"
-        onClick={() => setShowAdvanced(!showAdvanced)}
-      >
+      <button className="bl-advanced-toggle" onClick={() => setShowAdvanced(!showAdvanced)}>
         <span>Advanced Parameters</span>
         <span className={`toggle-arrow ${showAdvanced ? 'open' : ''}`}>▾</span>
       </button>
@@ -146,28 +133,30 @@ export default function BlackLittermanConfig({
       {showAdvanced && (
         <div className="bl-advanced-settings">
           <div className="bl-param-row">
-            <label>
+            <label htmlFor="bl-risk-aversion">
               <span>Risk Aversion (δ)</span>
               <span className="param-hint">Higher = more conservative</span>
             </label>
             <input
+              id="bl-risk-aversion"
               type="number"
               value={delta}
-              onChange={(e) => onDeltaChange(parseFloat(e.target.value) || 2.5)}
+              onChange={e => onDeltaChange(parseFloat(e.target.value) || 2.5)}
               min="0.5"
               max="10"
               step="0.5"
             />
           </div>
           <div className="bl-param-row">
-            <label>
+            <label htmlFor="bl-tau">
               <span>Tau (τ)</span>
               <span className="param-hint">Uncertainty in equilibrium</span>
             </label>
             <input
+              id="bl-tau"
               type="number"
               value={tau}
-              onChange={(e) => onTauChange(parseFloat(e.target.value) || 0.05)}
+              onChange={e => onTauChange(parseFloat(e.target.value) || 0.05)}
               min="0.01"
               max="0.2"
               step="0.01"
@@ -196,11 +185,13 @@ function AbsoluteViewRow({ view, assets, onUpdate, onRemove }) {
       <div className="view-content">
         <select
           value={view.asset}
-          onChange={(e) => onUpdate({ asset: e.target.value })}
+          onChange={e => onUpdate({ asset: e.target.value })}
           className="view-select"
         >
           {assets.map(a => (
-            <option key={a} value={a}>{a}</option>
+            <option key={a} value={a}>
+              {a}
+            </option>
           ))}
         </select>
 
@@ -210,7 +201,7 @@ function AbsoluteViewRow({ view, assets, onUpdate, onRemove }) {
           <input
             type="number"
             value={view.expectedReturn}
-            onChange={(e) => onUpdate({ expectedReturn: parseFloat(e.target.value) || 0 })}
+            onChange={e => onUpdate({ expectedReturn: parseFloat(e.target.value) || 0 })}
             className={`view-input ${view.expectedReturn >= 0 ? 'positive' : 'negative'}`}
           />
           <span className="view-unit">%</span>
@@ -218,13 +209,14 @@ function AbsoluteViewRow({ view, assets, onUpdate, onRemove }) {
       </div>
 
       <div className="view-confidence">
-        <label>Confidence</label>
+        <label htmlFor={`confidence-${view.id}`}>Confidence</label>
         <input
+          id={`confidence-${view.id}`}
           type="range"
           min="10"
           max="90"
           value={view.confidence}
-          onChange={(e) => onUpdate({ confidence: parseInt(e.target.value) })}
+          onChange={e => onUpdate({ confidence: parseInt(e.target.value) })}
           className="confidence-slider"
         />
         <span className="confidence-value">{view.confidence}%</span>
@@ -254,26 +246,30 @@ function RelativeViewRow({ view, assets, onUpdate, onRemove }) {
       <div className="view-content">
         <select
           value={view.longAsset}
-          onChange={(e) => onUpdate({ longAsset: e.target.value })}
+          onChange={e => onUpdate({ longAsset: e.target.value })}
           className="view-select"
         >
           {assets.map(a => (
-            <option key={a} value={a}>{a}</option>
+            <option key={a} value={a}>
+              {a}
+            </option>
           ))}
         </select>
 
-        <span className="view-text">
-          {isPositive ? 'will outperform' : 'will underperform'}
-        </span>
+        <span className="view-text">{isPositive ? 'will outperform' : 'will underperform'}</span>
 
         <select
           value={view.shortAsset}
-          onChange={(e) => onUpdate({ shortAsset: e.target.value })}
+          onChange={e => onUpdate({ shortAsset: e.target.value })}
           className="view-select"
         >
-          {assets.filter(a => a !== view.longAsset).map(a => (
-            <option key={a} value={a}>{a}</option>
-          ))}
+          {assets
+            .filter(a => a !== view.longAsset)
+            .map(a => (
+              <option key={a} value={a}>
+                {a}
+              </option>
+            ))}
         </select>
 
         <span className="view-text">by</span>
@@ -282,7 +278,7 @@ function RelativeViewRow({ view, assets, onUpdate, onRemove }) {
           <input
             type="number"
             value={Math.abs(view.expectedReturn)}
-            onChange={(e) => {
+            onChange={e => {
               const val = parseFloat(e.target.value) || 0
               onUpdate({ expectedReturn: isPositive ? val : -val })
             }}
@@ -293,13 +289,14 @@ function RelativeViewRow({ view, assets, onUpdate, onRemove }) {
       </div>
 
       <div className="view-confidence">
-        <label>Confidence</label>
+        <label htmlFor={`rel-confidence-${view.id}`}>Confidence</label>
         <input
+          id={`rel-confidence-${view.id}`}
           type="range"
           min="10"
           max="90"
           value={view.confidence}
-          onChange={(e) => onUpdate({ confidence: parseInt(e.target.value) })}
+          onChange={e => onUpdate({ confidence: parseInt(e.target.value) })}
           className="confidence-slider"
         />
         <span className="confidence-value">{view.confidence}%</span>

@@ -15,7 +15,7 @@ export const CONNECTION_STATUS = {
   CONNECTING: 'connecting',
   CONNECTED: 'connected',
   RECONNECTING: 'reconnecting',
-  ERROR: 'error'
+  ERROR: 'error',
 }
 
 /**
@@ -28,7 +28,7 @@ export const ORDER_STATUS = {
   FILLED: 'filled',
   CANCELLED: 'cancelled',
   REJECTED: 'rejected',
-  EXPIRED: 'expired'
+  EXPIRED: 'expired',
 }
 
 /**
@@ -36,7 +36,7 @@ export const ORDER_STATUS = {
  */
 export const ORDER_SIDE = {
   BUY: 'buy',
-  SELL: 'sell'
+  SELL: 'sell',
 }
 
 /**
@@ -47,7 +47,7 @@ export const ORDER_TYPE = {
   LIMIT: 'limit',
   STOP: 'stop',
   STOP_LIMIT: 'stop_limit',
-  TRAILING_STOP: 'trailing_stop'
+  TRAILING_STOP: 'trailing_stop',
 }
 
 /**
@@ -57,7 +57,7 @@ export const TIME_IN_FORCE = {
   DAY: 'day',
   GTC: 'gtc',
   IOC: 'ioc',
-  FOK: 'fok'
+  FOK: 'fok',
 }
 
 /**
@@ -85,7 +85,7 @@ export class BrokerAdapter extends EventEmitter {
    * @param {Object} credentials - API keys and secrets
    * @returns {Promise<Object>} Authentication result
    */
-  async authenticate(credentials) {
+  async authenticate(_credentials) {
     throw new Error('authenticate() must be implemented by subclass')
   }
 
@@ -162,7 +162,7 @@ export class BrokerAdapter extends EventEmitter {
    * @param {string} symbol - Asset symbol
    * @returns {Promise<Object>} Order result
    */
-  async closePosition(symbol) {
+  async closePosition(_symbol) {
     throw new Error('closePosition() must be implemented by subclass')
   }
 
@@ -183,7 +183,7 @@ export class BrokerAdapter extends EventEmitter {
    * @param {Object} order - Order details
    * @returns {Promise<Object>} Order result
    */
-  async placeOrder(order) {
+  async placeOrder(_order) {
     throw new Error('placeOrder() must be implemented by subclass')
   }
 
@@ -192,7 +192,7 @@ export class BrokerAdapter extends EventEmitter {
    * @param {string} orderId - Order ID
    * @returns {Promise<Object>} Order details
    */
-  async getOrder(orderId) {
+  async getOrder(_orderId) {
     throw new Error('getOrder() must be implemented by subclass')
   }
 
@@ -209,7 +209,7 @@ export class BrokerAdapter extends EventEmitter {
    * @param {string} orderId - Order ID
    * @returns {Promise<boolean>} Success status
    */
-  async cancelOrder(orderId) {
+  async cancelOrder(_orderId) {
     throw new Error('cancelOrder() must be implemented by subclass')
   }
 
@@ -230,7 +230,7 @@ export class BrokerAdapter extends EventEmitter {
    * @param {string} symbol - Asset symbol
    * @returns {Promise<Object>} Quote data
    */
-  async getQuote(symbol) {
+  async getQuote(_symbol) {
     throw new Error('getQuote() must be implemented by subclass')
   }
 
@@ -242,7 +242,7 @@ export class BrokerAdapter extends EventEmitter {
   async getQuotes(symbols) {
     const quotes = {}
     await Promise.all(
-      symbols.map(async (symbol) => {
+      symbols.map(async symbol => {
         try {
           quotes[symbol] = await this.getQuote(symbol)
         } catch (error) {
@@ -261,7 +261,7 @@ export class BrokerAdapter extends EventEmitter {
    * Subscribe to real-time updates
    * @param {Object} options - Subscription options
    */
-  subscribeToUpdates(options = {}) {
+  subscribeToUpdates(_options = {}) {
     throw new Error('subscribeToUpdates() must be implemented by subclass')
   }
 
@@ -283,7 +283,7 @@ export class BrokerAdapter extends EventEmitter {
    * @returns {Object} Broker order
    */
   translateSignal(signal, context = {}) {
-    const { symbol, currentPrice, position } = context
+    const { symbol, currentPrice: _currentPrice, position } = context
 
     // Map action to side
     let side
@@ -297,8 +297,10 @@ export class BrokerAdapter extends EventEmitter {
 
       case 'sell':
         side = ORDER_SIDE.SELL
-        qty = signal.size === 'all' ? position?.shares || 0 :
-          this._calculateQuantity(signal.size, context, 'sell')
+        qty =
+          signal.size === 'all'
+            ? position?.shares || 0
+            : this._calculateQuantity(signal.size, context, 'sell')
         break
 
       case 'short':
@@ -323,7 +325,7 @@ export class BrokerAdapter extends EventEmitter {
       side,
       qty,
       type: ORDER_TYPE.MARKET,
-      timeInForce: TIME_IN_FORCE.DAY
+      timeInForce: TIME_IN_FORCE.DAY,
     }
 
     // Handle order types
@@ -410,7 +412,7 @@ export class BrokerAdapter extends EventEmitter {
       name: this.name,
       isPaper: this.isPaper,
       connectionStatus: this.connectionStatus,
-      lastError: this.lastError
+      lastError: this.lastError,
     }
   }
 }

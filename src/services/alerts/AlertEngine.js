@@ -5,7 +5,10 @@
 
 import { EventEmitter } from '../EventEmitter.js'
 import { fetchQuotes, ASSET_TYPES } from '../marketData'
-import { playNotificationSound as playAudioSound, playTestSound as playAudioTestSound } from '../../utils/audio'
+import {
+  playNotificationSound as playAudioSound,
+  playTestSound as playAudioTestSound,
+} from '../../utils/audio'
 import { createLogger } from '../../utils/logger'
 
 const log = createLogger('AlertEngine')
@@ -19,7 +22,7 @@ export const ALERT_TYPES = {
   PERCENT_CHANGE: 'percent_change',
   INDICATOR_VALUE: 'indicator_value',
   INDICATOR_CROSS: 'indicator_cross',
-  VOLUME_SPIKE: 'volume_spike'
+  VOLUME_SPIKE: 'volume_spike',
 }
 
 // Alert status
@@ -27,7 +30,7 @@ export const ALERT_STATUS = {
   ACTIVE: 'active',
   TRIGGERED: 'triggered',
   EXPIRED: 'expired',
-  DISABLED: 'disabled'
+  DISABLED: 'disabled',
 }
 
 // Alert priorities
@@ -35,14 +38,14 @@ export const ALERT_PRIORITY = {
   LOW: 'low',
   MEDIUM: 'medium',
   HIGH: 'high',
-  URGENT: 'urgent'
+  URGENT: 'urgent',
 }
 
 // Notification channels
 export const NOTIFICATION_CHANNELS = {
   IN_APP: 'in_app',
   BROWSER: 'browser',
-  SOUND: 'sound'
+  SOUND: 'sound',
 }
 
 const STORAGE_KEY = 'northstar_alerts'
@@ -119,9 +122,12 @@ export class AlertEngine extends EventEmitter {
       symbol: alertConfig.symbol?.toUpperCase(),
       type: alertConfig.type || ALERT_TYPES.PRICE_ABOVE,
       priority: alertConfig.priority || ALERT_PRIORITY.MEDIUM,
-      channels: alertConfig.channels || [NOTIFICATION_CHANNELS.IN_APP, NOTIFICATION_CHANNELS.BROWSER],
+      channels: alertConfig.channels || [
+        NOTIFICATION_CHANNELS.IN_APP,
+        NOTIFICATION_CHANNELS.BROWSER,
+      ],
       repeat: alertConfig.repeat || false,
-      expiresAt: alertConfig.expiresAt || null
+      expiresAt: alertConfig.expiresAt || null,
     }
 
     // Validate alert
@@ -366,7 +372,7 @@ export class AlertEngine extends EventEmitter {
           averageVolume: quote.averageVolume,
           high: quote.high,
           low: quote.low,
-          open: quote.open
+          open: quote.open,
         })
       }
     } catch (error) {
@@ -401,7 +407,7 @@ export class AlertEngine extends EventEmitter {
         if (!previousData) return false
         return previousData.price > alert.targetPrice && currentPrice <= alert.targetPrice
 
-      case ALERT_TYPES.PERCENT_CHANGE:
+      case ALERT_TYPES.PERCENT_CHANGE: {
         const changePercent = Math.abs(priceData.changePercent)
         if (alert.direction === 'up') {
           return priceData.changePercent >= alert.percentChange
@@ -409,6 +415,7 @@ export class AlertEngine extends EventEmitter {
           return priceData.changePercent <= -alert.percentChange
         }
         return changePercent >= Math.abs(alert.percentChange)
+      }
 
       case ALERT_TYPES.VOLUME_SPIKE:
         if (!priceData.volume || !priceData.averageVolume) return false
@@ -451,7 +458,7 @@ export class AlertEngine extends EventEmitter {
       name: alert.name,
       message: this.formatTriggerMessage(alert, priceData),
       triggeredAt,
-      priceData: { ...priceData }
+      priceData: { ...priceData },
     }
     this.triggeredAlerts.push(triggerRecord)
 
@@ -484,9 +491,10 @@ export class AlertEngine extends EventEmitter {
         return `${alert.symbol} crossed below $${alert.targetPrice} (Current: $${price})`
       case ALERT_TYPES.PERCENT_CHANGE:
         return `${alert.symbol} moved ${priceData.changePercent.toFixed(2)}% (Current: $${price})`
-      case ALERT_TYPES.VOLUME_SPIKE:
+      case ALERT_TYPES.VOLUME_SPIKE: {
         const ratio = (priceData.volume / priceData.averageVolume).toFixed(1)
         return `${alert.symbol} volume spike: ${ratio}x average volume`
+      }
       default:
         return `Alert triggered for ${alert.symbol}`
     }
@@ -507,19 +515,21 @@ export class AlertEngine extends EventEmitter {
       title: alert.name || `${alert.symbol} Alert`,
       message: triggerRecord.message,
       timestamp: triggerRecord.triggeredAt,
-      data: triggerRecord
+      data: triggerRecord,
     })
 
     // Browser notification
-    if (channels.includes(NOTIFICATION_CHANNELS.BROWSER) &&
-        'Notification' in window &&
-        Notification.permission === 'granted') {
+    if (
+      channels.includes(NOTIFICATION_CHANNELS.BROWSER) &&
+      'Notification' in window &&
+      Notification.permission === 'granted'
+    ) {
       try {
         new Notification(alert.name || `${alert.symbol} Alert`, {
           body: triggerRecord.message,
           icon: '/favicon.ico',
           tag: alert.id,
-          requireInteraction: alert.priority === ALERT_PRIORITY.URGENT
+          requireInteraction: alert.priority === ALERT_PRIORITY.URGENT,
         })
       } catch (error) {
         log.warn('Failed to show browser notification:', error)
@@ -605,7 +615,7 @@ export class AlertEngine extends EventEmitter {
       bySymbol: alerts.reduce((acc, a) => {
         acc[a.symbol] = (acc[a.symbol] || 0) + 1
         return acc
-      }, {})
+      }, {}),
     }
   }
 }

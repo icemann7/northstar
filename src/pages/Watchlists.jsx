@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { TrendingUp, TrendingDown, Star, Search, Plus, BarChart3, Bitcoin, RefreshCcw } from 'lucide-react'
+import {
+  TrendingUp,
+  TrendingDown,
+  Star,
+  Search,
+  Plus,
+  BarChart3,
+  Bitcoin,
+  RefreshCcw,
+} from 'lucide-react'
 import Card from '../components/common/Card'
 import { formatCompact, formatCurrency, formatPercent } from '../utils/formatters'
 import {
@@ -9,7 +18,7 @@ import {
   refreshCryptoPrices,
   refreshStockPrices,
   searchCrypto,
-  searchStocks
+  searchStocks,
 } from '../services/marketLookup'
 
 // Storage keys for persisting watchlists
@@ -30,8 +39,8 @@ function loadWatchlist(key) {
 function saveWatchlist(key, data) {
   try {
     localStorage.setItem(key, JSON.stringify(data))
-  } catch (err) {
-    console.warn('Failed to save watchlist:', err)
+  } catch {
+    // Failed to save watchlist - silently ignore
   }
 }
 
@@ -51,12 +60,13 @@ function Watchlists() {
   const cryptoRef = useRef(crypto)
 
   const currentList = activeTab === 'stocks' ? stocks : crypto
-  const filteredList = currentList.filter(item =>
-    item.symbol.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    item.name.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredList = currentList.filter(
+    item =>
+      item.symbol.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.name.toLowerCase().includes(searchQuery.toLowerCase())
   )
 
-  const handleRemove = (symbol) => {
+  const handleRemove = symbol => {
     if (activeTab === 'stocks') {
       setStocks(stocks.filter(s => s.symbol !== symbol))
     } else {
@@ -64,10 +74,10 @@ function Watchlists() {
     }
   }
 
-  const handleAddFromLookup = (result) => {
+  const handleAddFromLookup = result => {
     if (lookupTab === 'stocks') {
-      setStocks((prev) => {
-        if (prev.some((item) => item.symbol === result.symbol)) return prev
+      setStocks(prev => {
+        if (prev.some(item => item.symbol === result.symbol)) return prev
         return [
           ...prev,
           {
@@ -78,12 +88,12 @@ function Watchlists() {
             changePercent: Number.isFinite(result.changePercent) ? result.changePercent : 0,
             volume: Number.isFinite(result.volume) ? result.volume : null,
             marketCap: Number.isFinite(result.marketCap) ? result.marketCap : null,
-          }
+          },
         ]
       })
     } else {
-      setCrypto((prev) => {
-        if (prev.some((item) => item.symbol === result.symbol)) return prev
+      setCrypto(prev => {
+        if (prev.some(item => item.symbol === result.symbol)) return prev
         return [
           ...prev,
           {
@@ -95,7 +105,7 @@ function Watchlists() {
             volume: null,
             marketCap: null,
             id: result.id,
-          }
+          },
         ]
       })
     }
@@ -117,8 +127,8 @@ function Watchlists() {
     const controller = new AbortController()
 
     try {
-      const stockSymbols = stocksRef.current.map((item) => item.symbol)
-      const cryptoIds = cryptoRef.current.map((item) => item.id).filter(Boolean)
+      const stockSymbols = stocksRef.current.map(item => item.symbol)
+      const cryptoIds = cryptoRef.current.map(item => item.id).filter(Boolean)
 
       const [stockQuotes, cryptoQuotes] = await Promise.all([
         refreshStockPrices(stockSymbols, { signal: controller.signal }),
@@ -126,32 +136,40 @@ function Watchlists() {
       ])
 
       if (stockQuotes) {
-        setStocks((prev) => prev.map((item) => {
-          const quote = stockQuotes[item.symbol]
-          if (!quote) return item
-          return {
-            ...item,
-            name: quote.name || item.name,
-            price: Number.isFinite(quote.price) ? quote.price : item.price,
-            change: Number.isFinite(quote.change) ? quote.change : item.change,
-            changePercent: Number.isFinite(quote.changePercent) ? quote.changePercent : item.changePercent,
-            volume: Number.isFinite(quote.volume) ? quote.volume : item.volume,
-            marketCap: Number.isFinite(quote.marketCap) ? quote.marketCap : item.marketCap,
-          }
-        }))
+        setStocks(prev =>
+          prev.map(item => {
+            const quote = stockQuotes[item.symbol]
+            if (!quote) return item
+            return {
+              ...item,
+              name: quote.name || item.name,
+              price: Number.isFinite(quote.price) ? quote.price : item.price,
+              change: Number.isFinite(quote.change) ? quote.change : item.change,
+              changePercent: Number.isFinite(quote.changePercent)
+                ? quote.changePercent
+                : item.changePercent,
+              volume: Number.isFinite(quote.volume) ? quote.volume : item.volume,
+              marketCap: Number.isFinite(quote.marketCap) ? quote.marketCap : item.marketCap,
+            }
+          })
+        )
       }
 
       if (cryptoQuotes) {
-        setCrypto((prev) => prev.map((item) => {
-          const key = item.id
-          const quote = cryptoQuotes[key]
-          if (!quote) return item
-          return {
-            ...item,
-            price: Number.isFinite(quote.usd) ? quote.usd : item.price,
-            changePercent: Number.isFinite(quote.usd_24h_change) ? quote.usd_24h_change : item.changePercent,
-          }
-        }))
+        setCrypto(prev =>
+          prev.map(item => {
+            const key = item.id
+            const quote = cryptoQuotes[key]
+            if (!quote) return item
+            return {
+              ...item,
+              price: Number.isFinite(quote.usd) ? quote.usd : item.price,
+              changePercent: Number.isFinite(quote.usd_24h_change)
+                ? quote.usd_24h_change
+                : item.changePercent,
+            }
+          })
+        )
       }
 
       setLastUpdated(new Date())
@@ -252,7 +270,7 @@ function Watchlists() {
               className="search-input"
               placeholder={`Search ${lookupTab === 'stocks' ? 'tickers' : 'coins'}...`}
               value={lookupQuery}
-              onChange={(e) => setLookupQuery(e.target.value)}
+              onChange={e => setLookupQuery(e.target.value)}
             />
           </div>
           <div className="market-lookup-status">
@@ -263,18 +281,24 @@ function Watchlists() {
               </span>
             ) : (
               <span className="lookup-note">
-                {shouldPromptMore ? 'Type 2+ characters' : (trimmedLookup ? 'Live results' : 'Trending list')}
+                {shouldPromptMore
+                  ? 'Type 2+ characters'
+                  : trimmedLookup
+                    ? 'Live results'
+                    : 'Trending list'}
               </span>
             )}
           </div>
         </div>
 
         <div className="market-results">
-          {lookupResults.map((result) => {
+          {lookupResults.map(result => {
             const list = lookupTab === 'stocks' ? stocks : crypto
-            const isAdded = list.some((item) => item.symbol === result.symbol)
+            const isAdded = list.some(item => item.symbol === result.symbol)
             const hasPrice = Number.isFinite(result.price)
-            const changePercent = Number.isFinite(result.changePercent) ? result.changePercent : null
+            const changePercent = Number.isFinite(result.changePercent)
+              ? result.changePercent
+              : null
 
             return (
               <div key={`${result.symbol}-${result.name}`} className="market-result-row">
@@ -286,16 +310,17 @@ function Watchlists() {
                   {lookupTab === 'stocks' ? (
                     <span className="result-pill">{result.exchange || 'Market'}</span>
                   ) : (
-                    <span className="result-pill">
-                      Rank {result.marketCapRank || '--'}
-                    </span>
+                    <span className="result-pill">Rank {result.marketCapRank || '--'}</span>
                   )}
                 </div>
                 <div className="market-result-price">
                   {hasPrice ? formatCurrency(result.price, { maximumFractionDigits: 4 }) : '--'}
                   {changePercent !== null && (
-                    <span className={`result-change ${changePercent >= 0 ? 'positive' : 'negative'}`}>
-                      {changePercent >= 0 ? '+' : ''}{changePercent.toFixed(2)}%
+                    <span
+                      className={`result-change ${changePercent >= 0 ? 'positive' : 'negative'}`}
+                    >
+                      {changePercent >= 0 ? '+' : ''}
+                      {changePercent.toFixed(2)}%
                     </span>
                   )}
                 </div>
@@ -304,7 +329,9 @@ function Watchlists() {
                   onClick={() => handleAddFromLookup(result)}
                   disabled={isAdded}
                 >
-                  {isAdded ? 'Added' : (
+                  {isAdded ? (
+                    'Added'
+                  ) : (
                     <>
                       <Plus size={14} />
                       Add
@@ -352,7 +379,7 @@ function Watchlists() {
                 className="search-input"
                 placeholder="Search..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={e => setSearchQuery(e.target.value)}
               />
             </div>
             <button
@@ -383,17 +410,17 @@ function Watchlists() {
               <span></span>
             </div>
 
-            {filteredList.map((item) => {
+            {filteredList.map(item => {
               const isPositive = item.change >= 0
               const isCrypto = activeTab === 'crypto'
               const hasPrice = Number.isFinite(item.price)
               const changePercent = Number.isFinite(item.changePercent) ? item.changePercent : null
               const volumeDisplay = Number.isFinite(item.volume)
                 ? formatCompact(item.volume)
-                : (item.volume || '--')
+                : item.volume || '--'
               const marketCapDisplay = Number.isFinite(item.marketCap)
                 ? formatCompact(item.marketCap)
-                : (item.marketCap || '--')
+                : item.marketCap || '--'
 
               const handleRowClick = () => {
                 const type = isCrypto ? 'crypto' : 'stock'
@@ -401,11 +428,16 @@ function Watchlists() {
               }
 
               return (
-                <div key={item.symbol} className="watchlist-row clickable" onClick={handleRowClick}>
+                <div
+                  key={item.symbol}
+                  className="watchlist-row clickable"
+                  onClick={handleRowClick}
+                  onKeyDown={e => e.key === 'Enter' && handleRowClick()}
+                  role="button"
+                  tabIndex={0}
+                >
                   <div className="watchlist-symbol">
-                    <div className="watchlist-symbol-icon">
-                      {item.symbol.slice(0, 2)}
-                    </div>
+                    <div className="watchlist-symbol-icon">{item.symbol.slice(0, 2)}</div>
                     <div className="watchlist-symbol-info">
                       <span className="watchlist-symbol-name">{item.symbol}</span>
                       <span className="watchlist-symbol-full">{item.name}</span>
@@ -413,13 +445,13 @@ function Watchlists() {
                   </div>
 
                   <span className="watchlist-price">
-                    {!hasPrice ? '--' : (
-                      isCrypto && item.price >= 1
+                    {!hasPrice
+                      ? '--'
+                      : isCrypto && item.price >= 1
                         ? formatCurrency(item.price, { maximumFractionDigits: 2 })
                         : isCrypto && item.price < 1
-                        ? `$${item.price.toFixed(4)}`
-                        : formatCurrency(item.price)
-                    )}
+                          ? `$${item.price.toFixed(4)}`
+                          : formatCurrency(item.price)}
                   </span>
 
                   <div className={`watchlist-change price-change ${isPositive ? 'up' : 'down'}`}>
@@ -441,12 +473,17 @@ function Watchlists() {
                       className="icon-btn"
                       title="Remove from watchlist"
                       aria-label={`Remove ${item.symbol} from watchlist`}
-                      onClick={(e) => {
+                      onClick={e => {
                         e.stopPropagation()
                         handleRemove(item.symbol)
                       }}
                     >
-                      <Star size={16} fill="var(--accent-warning)" color="var(--accent-warning)" aria-hidden="true" />
+                      <Star
+                        size={16}
+                        fill="var(--accent-warning)"
+                        color="var(--accent-warning)"
+                        aria-hidden="true"
+                      />
                     </button>
                   </div>
                 </div>

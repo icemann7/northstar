@@ -14,7 +14,7 @@ import {
   Zap,
   DollarSign,
   Percent,
-  Info
+  Info,
 } from 'lucide-react'
 import { COPY_MODE, suggestAllocation } from '../../services/social/copyTrading'
 
@@ -27,30 +27,25 @@ const RISK_PROFILES = [
     label: 'Conservative',
     icon: Shield,
     description: 'Lower risk, steady returns',
-    color: '#22c55e'
+    color: '#22c55e',
   },
   {
     id: 'moderate',
     label: 'Moderate',
     icon: Sliders,
     description: 'Balanced risk and reward',
-    color: '#3b82f6'
+    color: '#3b82f6',
   },
   {
     id: 'aggressive',
     label: 'Aggressive',
     icon: Zap,
     description: 'Higher risk, higher potential',
-    color: '#f59e0b'
-  }
+    color: '#f59e0b',
+  },
 ]
 
-export default function CopyTradingModal({
-  strategy,
-  onClose,
-  onConfirm,
-  portfolioValue = 10000
-}) {
+export default function CopyTradingModal({ strategy, onClose, onConfirm, portfolioValue = 10000 }) {
   const [step, setStep] = useState(1)
   const [riskProfile, setRiskProfile] = useState('moderate')
   const [config, setConfig] = useState({
@@ -59,21 +54,21 @@ export default function CopyTradingModal({
     maxPositionSize: 20,
     stopLossPercent: 5,
     takeProfitPercent: null,
-    excludeSymbols: []
+    excludeSymbols: [],
   })
   const [excludeInput, setExcludeInput] = useState('')
 
   // Get suggested allocation based on risk profile
   const suggestion = suggestAllocation(riskProfile, portfolioValue)
 
-  const handleRiskProfileChange = (profile) => {
+  const handleRiskProfileChange = profile => {
     setRiskProfile(profile)
     const newSuggestion = suggestAllocation(profile, portfolioValue)
     setConfig(prev => ({
       ...prev,
       allocation: newSuggestion.allocation,
       maxPositionSize: newSuggestion.maxPositionSize,
-      stopLossPercent: newSuggestion.stopLossPercent
+      stopLossPercent: newSuggestion.stopLossPercent,
     }))
   }
 
@@ -82,35 +77,42 @@ export default function CopyTradingModal({
     if (symbol && !config.excludeSymbols.includes(symbol)) {
       setConfig(prev => ({
         ...prev,
-        excludeSymbols: [...prev.excludeSymbols, symbol]
+        excludeSymbols: [...prev.excludeSymbols, symbol],
       }))
       setExcludeInput('')
     }
   }
 
-  const handleRemoveExclude = (symbol) => {
+  const handleRemoveExclude = symbol => {
     setConfig(prev => ({
       ...prev,
-      excludeSymbols: prev.excludeSymbols.filter(s => s !== symbol)
+      excludeSymbols: prev.excludeSymbols.filter(s => s !== symbol),
     }))
   }
 
   const handleConfirm = () => {
     onConfirm?.({
       strategyId: strategy.id,
-      ...config
+      ...config,
     })
   }
 
   const allocationAmount = (portfolioValue * config.allocation) / 100
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="copy-trading-modal" onClick={(e) => e.stopPropagation()}>
+    <div className="modal-overlay" onClick={onClose} role="presentation">
+      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- modal inner div stops click propagation */}
+      <div
+        className="copy-trading-modal"
+        onClick={e => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="copy-trading-title"
+      >
         <div className="modal-header">
           <div className="modal-title">
             <Copy size={20} />
-            <span>Copy Trading Setup</span>
+            <span id="copy-trading-title">Copy Trading Setup</span>
           </div>
           <button className="modal-close" onClick={onClose}>
             <X size={20} />
@@ -121,9 +123,7 @@ export default function CopyTradingModal({
         <div className="strategy-summary">
           <div className="summary-info">
             <h4>{strategy?.name || 'Strategy'}</h4>
-            <span className="summary-author">
-              by @{strategy?.user?.username || 'unknown'}
-            </span>
+            <span className="summary-author">by @{strategy?.user?.username || 'unknown'}</span>
           </div>
           <div className="summary-stats">
             <div className="summary-stat">
@@ -134,9 +134,7 @@ export default function CopyTradingModal({
             </div>
             <div className="summary-stat">
               <span className="label">Followers</span>
-              <span className="value">
-                {strategy?.stats?.total_followers || 0}
-              </span>
+              <span className="value">{strategy?.stats?.total_followers || 0}</span>
             </div>
           </div>
         </div>
@@ -196,7 +194,8 @@ export default function CopyTradingModal({
                   <strong>Suggested Allocation:</strong> {suggestion.allocation}% of portfolio
                   <br />
                   <span className="suggestion-amount">
-                    ~${allocationAmount.toLocaleString()} based on ${portfolioValue.toLocaleString()}
+                    ~${allocationAmount.toLocaleString()} based on $
+                    {portfolioValue.toLocaleString()}
                   </span>
                 </div>
               </div>
@@ -207,115 +206,118 @@ export default function CopyTradingModal({
           {step === 2 && (
             <div className="step-content">
               <h3>Configure Settings</h3>
-              <p className="step-description">
-                Fine-tune your copy trading parameters
-              </p>
+              <p className="step-description">Fine-tune your copy trading parameters</p>
 
               <div className="settings-grid">
                 <div className="setting-field">
-                  <label>
+                  <label htmlFor="copy-allocation">
                     <Percent size={14} />
                     Allocation
                   </label>
                   <div className="input-with-unit">
                     <input
+                      id="copy-allocation"
                       type="number"
                       value={config.allocation}
-                      onChange={(e) => setConfig(prev => ({
-                        ...prev,
-                        allocation: parseFloat(e.target.value) || 0
-                      }))}
+                      onChange={e =>
+                        setConfig(prev => ({
+                          ...prev,
+                          allocation: parseFloat(e.target.value) || 0,
+                        }))
+                      }
                       min="1"
                       max="100"
                     />
                     <span className="unit">%</span>
                   </div>
-                  <span className="field-hint">
-                    ~${allocationAmount.toLocaleString()}
-                  </span>
+                  <span className="field-hint">~${allocationAmount.toLocaleString()}</span>
                 </div>
 
                 <div className="setting-field">
-                  <label>
+                  <label htmlFor="copy-max-position">
                     <DollarSign size={14} />
                     Max Position Size
                   </label>
                   <div className="input-with-unit">
                     <input
+                      id="copy-max-position"
                       type="number"
                       value={config.maxPositionSize}
-                      onChange={(e) => setConfig(prev => ({
-                        ...prev,
-                        maxPositionSize: parseFloat(e.target.value) || 0
-                      }))}
+                      onChange={e =>
+                        setConfig(prev => ({
+                          ...prev,
+                          maxPositionSize: parseFloat(e.target.value) || 0,
+                        }))
+                      }
                       min="1"
                       max="100"
                     />
                     <span className="unit">%</span>
                   </div>
-                  <span className="field-hint">
-                    Per position limit
-                  </span>
+                  <span className="field-hint">Per position limit</span>
                 </div>
 
                 <div className="setting-field">
-                  <label>
+                  <label htmlFor="copy-stop-loss">
                     <AlertTriangle size={14} />
                     Stop Loss
                   </label>
                   <div className="input-with-unit">
                     <input
+                      id="copy-stop-loss"
                       type="number"
                       value={config.stopLossPercent || ''}
-                      onChange={(e) => setConfig(prev => ({
-                        ...prev,
-                        stopLossPercent: parseFloat(e.target.value) || null
-                      }))}
+                      onChange={e =>
+                        setConfig(prev => ({
+                          ...prev,
+                          stopLossPercent: parseFloat(e.target.value) || null,
+                        }))
+                      }
                       min="0"
                       max="50"
                       placeholder="Optional"
                     />
                     <span className="unit">%</span>
                   </div>
-                  <span className="field-hint">
-                    Auto-close losing positions
-                  </span>
+                  <span className="field-hint">Auto-close losing positions</span>
                 </div>
 
                 <div className="setting-field">
-                  <label>
+                  <label htmlFor="copy-take-profit">
                     <TrendingUp size={14} />
                     Take Profit
                   </label>
                   <div className="input-with-unit">
                     <input
+                      id="copy-take-profit"
                       type="number"
                       value={config.takeProfitPercent || ''}
-                      onChange={(e) => setConfig(prev => ({
-                        ...prev,
-                        takeProfitPercent: parseFloat(e.target.value) || null
-                      }))}
+                      onChange={e =>
+                        setConfig(prev => ({
+                          ...prev,
+                          takeProfitPercent: parseFloat(e.target.value) || null,
+                        }))
+                      }
                       min="0"
                       max="100"
                       placeholder="Optional"
                     />
                     <span className="unit">%</span>
                   </div>
-                  <span className="field-hint">
-                    Auto-close winning positions
-                  </span>
+                  <span className="field-hint">Auto-close winning positions</span>
                 </div>
               </div>
 
               <div className="setting-field full-width">
-                <label>Exclude Symbols</label>
+                <label htmlFor="copy-exclude-symbols">Exclude Symbols</label>
                 <div className="exclude-input">
                   <input
+                    id="copy-exclude-symbols"
                     type="text"
                     value={excludeInput}
-                    onChange={(e) => setExcludeInput(e.target.value)}
+                    onChange={e => setExcludeInput(e.target.value)}
                     placeholder="Enter symbol (e.g., TSLA)"
-                    onKeyPress={(e) => e.key === 'Enter' && handleAddExclude()}
+                    onKeyPress={e => e.key === 'Enter' && handleAddExclude()}
                   />
                   <button className="btn btn-sm" onClick={handleAddExclude}>
                     Add
@@ -339,9 +341,7 @@ export default function CopyTradingModal({
           {step === 3 && (
             <div className="step-content">
               <h3>Review & Confirm</h3>
-              <p className="step-description">
-                Review your copy trading configuration
-              </p>
+              <p className="step-description">Review your copy trading configuration</p>
 
               <div className="review-summary">
                 <div className="review-row">
@@ -375,9 +375,7 @@ export default function CopyTradingModal({
                 {config.excludeSymbols.length > 0 && (
                   <div className="review-row">
                     <span className="review-label">Excluded Symbols</span>
-                    <span className="review-value">
-                      {config.excludeSymbols.join(', ')}
-                    </span>
+                    <span className="review-value">{config.excludeSymbols.join(', ')}</span>
                   </div>
                 )}
               </div>
@@ -395,26 +393,17 @@ export default function CopyTradingModal({
 
         <div className="modal-footer">
           {step > 1 && (
-            <button
-              className="btn btn-ghost"
-              onClick={() => setStep(step - 1)}
-            >
+            <button className="btn btn-ghost" onClick={() => setStep(step - 1)}>
               Back
             </button>
           )}
 
           {step < 3 ? (
-            <button
-              className="btn btn-primary"
-              onClick={() => setStep(step + 1)}
-            >
+            <button className="btn btn-primary" onClick={() => setStep(step + 1)}>
               Continue
             </button>
           ) : (
-            <button
-              className="btn btn-primary"
-              onClick={handleConfirm}
-            >
+            <button className="btn btn-primary" onClick={handleConfirm}>
               <Copy size={16} />
               Start Copying
             </button>

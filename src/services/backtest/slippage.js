@@ -15,19 +15,19 @@ export const SLIPPAGE_MODELS = {
   VOLUME_BASED: 'volume_based',
   BID_ASK_SPREAD: 'bid_ask_spread',
   MARKET_IMPACT: 'market_impact',
-  COMPOSITE: 'composite'
+  COMPOSITE: 'composite',
 }
 
 /**
  * Default transaction cost configuration
  */
 export const DEFAULT_TRANSACTION_COSTS = {
-  commission: 0.001,             // 0.1% commission
-  bidAskSpreadBps: 10,           // 10 basis points default spread
-  marketImpactCoeff: 0.1,        // Square root model coefficient
+  commission: 0.001, // 0.1% commission
+  bidAskSpreadBps: 10, // 10 basis points default spread
+  marketImpactCoeff: 0.1, // Square root model coefficient
   enablePartialFills: false,
-  maxParticipationRate: 0.05,    // Max 5% of daily volume
-  minimumOrderSize: 1            // Minimum shares per order
+  maxParticipationRate: 0.05, // Max 5% of daily volume
+  minimumOrderSize: 1, // Minimum shares per order
 }
 
 /**
@@ -47,7 +47,7 @@ export function calculateSlippage(basePrice, action, slippageConfig, bar = null,
     fixed = 0,
     volumeImpact = 0.1,
     bidAskSpreadBps = 10,
-    marketImpactCoeff = 0.1
+    marketImpactCoeff = 0.1,
   } = slippageConfig || {}
 
   if (model === 'none' || model === SLIPPAGE_MODELS.NONE) {
@@ -82,12 +82,13 @@ export function calculateSlippage(basePrice, action, slippageConfig, bar = null,
       break
 
     case SLIPPAGE_MODELS.BID_ASK_SPREAD:
-    case 'bid_ask_spread':
+    case 'bid_ask_spread': {
       // Half spread applied to each side of the trade
       // Spread in basis points: 10 bps = 0.10%
-      const halfSpread = (bidAskSpreadBps / 10000) / 2
+      const halfSpread = bidAskSpreadBps / 10000 / 2
       slippageAmount = basePrice * halfSpread
       break
+    }
 
     case SLIPPAGE_MODELS.MARKET_IMPACT:
     case 'market_impact':
@@ -97,14 +98,15 @@ export function calculateSlippage(basePrice, action, slippageConfig, bar = null,
         const avgDailyVolume = bar.volume * bar.close
         const participationRate = orderValue / avgDailyVolume
         // Impact increases with square root of participation
-        slippageAmount = basePrice * marketImpactCoeff * Math.sqrt(Math.max(participationRate, 0.001))
+        slippageAmount =
+          basePrice * marketImpactCoeff * Math.sqrt(Math.max(participationRate, 0.001))
       }
       break
 
     case SLIPPAGE_MODELS.COMPOSITE:
-    case 'composite':
+    case 'composite': {
       // Combine bid-ask spread + market impact for most realistic simulation
-      const spreadCost = basePrice * (bidAskSpreadBps / 10000) / 2
+      const spreadCost = (basePrice * (bidAskSpreadBps / 10000)) / 2
       let impactCost = 0
 
       if (bar && bar.volume > 0 && quantity > 0) {
@@ -116,6 +118,7 @@ export function calculateSlippage(basePrice, action, slippageConfig, bar = null,
 
       slippageAmount = spreadCost + impactCost
       break
+    }
 
     default:
       return basePrice
@@ -123,9 +126,7 @@ export function calculateSlippage(basePrice, action, slippageConfig, bar = null,
 
   // For buys, we slip higher (worse price)
   // For sells, we slip lower (worse price)
-  return action === 'buy'
-    ? basePrice + slippageAmount
-    : basePrice - slippageAmount
+  return action === 'buy' ? basePrice + slippageAmount : basePrice - slippageAmount
 }
 
 /**
@@ -136,17 +137,13 @@ export function calculateSlippage(basePrice, action, slippageConfig, bar = null,
  * @returns {Object} { fillQuantity, isFull, fillRatio }
  */
 export function calculatePartialFill(requestedQuantity, bar, config = {}) {
-  const {
-    enablePartialFills = false,
-    maxParticipationRate = 0.05,
-    minimumOrderSize = 1
-  } = config
+  const { enablePartialFills = false, maxParticipationRate = 0.05, minimumOrderSize = 1 } = config
 
   if (!enablePartialFills || !bar || !bar.volume) {
     return {
       fillQuantity: requestedQuantity,
       isFull: true,
-      fillRatio: 1.0
+      fillRatio: 1.0,
     }
   }
 
@@ -158,7 +155,7 @@ export function calculatePartialFill(requestedQuantity, bar, config = {}) {
     return {
       fillQuantity: requestedQuantity,
       isFull: true,
-      fillRatio: 1.0
+      fillRatio: 1.0,
     }
   }
 
@@ -168,7 +165,7 @@ export function calculatePartialFill(requestedQuantity, bar, config = {}) {
   return {
     fillQuantity,
     isFull: false,
-    fillRatio: fillQuantity / requestedQuantity
+    fillRatio: fillQuantity / requestedQuantity,
   }
 }
 
@@ -187,7 +184,7 @@ export function calculateTotalTransactionCosts(price, quantity, action, config =
     bidAskSpreadBps = 10,
     marketImpactCoeff = 0.1,
     model = 'percentage',
-    percent = 0
+    percent = 0,
   } = config
 
   const orderValue = price * quantity
@@ -196,7 +193,7 @@ export function calculateTotalTransactionCosts(price, quantity, action, config =
   const commissionCost = orderValue * commission
 
   // Bid-ask spread cost (half spread per side)
-  const spreadCost = orderValue * (bidAskSpreadBps / 10000) / 2
+  const spreadCost = (orderValue * (bidAskSpreadBps / 10000)) / 2
 
   // Market impact (square root model)
   let marketImpact = 0
@@ -214,7 +211,7 @@ export function calculateTotalTransactionCosts(price, quantity, action, config =
     slippage: Number(basicSlippage.toFixed(2)),
     marketImpact: Number(marketImpact.toFixed(2)),
     spreadCost: Number(spreadCost.toFixed(2)),
-    total: Number((commissionCost + basicSlippage + marketImpact + spreadCost).toFixed(2))
+    total: Number((commissionCost + basicSlippage + marketImpact + spreadCost).toFixed(2)),
   }
 }
 
@@ -231,6 +228,6 @@ export function validateSlippageConfig(config = {}) {
     volumeImpact: parseFloat(config.volumeImpact) || 0.1,
     bidAskSpreadBps: parseFloat(config.bidAskSpreadBps) || 10,
     marketImpactCoeff: parseFloat(config.marketImpactCoeff) || 0.1,
-    ...config
+    ...config,
   }
 }

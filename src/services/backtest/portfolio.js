@@ -18,10 +18,7 @@ export function calculateCorrelationMatrix(symbolReturns) {
       if (sym1 === sym2) {
         matrix[sym1][sym2] = 1.0
       } else {
-        matrix[sym1][sym2] = pearsonCorrelation(
-          symbolReturns[sym1],
-          symbolReturns[sym2]
-        )
+        matrix[sym1][sym2] = pearsonCorrelation(symbolReturns[sym1], symbolReturns[sym2])
       }
     }
   }
@@ -126,7 +123,7 @@ export function calculatePortfolioVolatility(weights, covMatrix) {
   }
 
   // Annualize (assuming daily returns)
-  return Number((Math.sqrt(variance * 252)).toFixed(4))
+  return Number(Math.sqrt(variance * 252).toFixed(4))
 }
 
 /**
@@ -161,7 +158,7 @@ export function calculateConcentrationRisk(positions) {
       concentrationLevel: 'none',
       topHolding: null,
       topHoldingWeight: 0,
-      effectivePositions: 0
+      effectivePositions: 0,
     }
   }
 
@@ -172,14 +169,14 @@ export function calculateConcentrationRisk(positions) {
       concentrationLevel: 'none',
       topHolding: null,
       topHoldingWeight: 0,
-      effectivePositions: 0
+      effectivePositions: 0,
     }
   }
 
   // Calculate weights
   const weights = positions.map(p => ({
     symbol: p.symbol,
-    weight: Math.abs(p.value || 0) / totalValue
+    weight: Math.abs(p.value || 0) / totalValue,
   }))
 
   // Sort by weight descending
@@ -206,7 +203,7 @@ export function calculateConcentrationRisk(positions) {
     concentrationLevel,
     topHolding: weights[0]?.symbol || null,
     topHoldingWeight: Number(((weights[0]?.weight || 0) * 100).toFixed(1)),
-    effectivePositions: Number(effectivePositions.toFixed(1))
+    effectivePositions: Number(effectivePositions.toFixed(1)),
   }
 }
 
@@ -229,7 +226,9 @@ export function calculateMarginalRisk(weights, covMatrix, portfolioVolatility) {
       mrc += weights[sym2] * (covMatrix[sym]?.[sym2] || 0)
     }
     // Marginal contribution = weight * marginal risk / portfolio variance
-    marginalRisk[sym] = Number((weights[sym] * mrc / (portfolioVolatility * portfolioVolatility) * 100).toFixed(2))
+    marginalRisk[sym] = Number(
+      (((weights[sym] * mrc) / (portfolioVolatility * portfolioVolatility)) * 100).toFixed(2)
+    )
   }
 
   return marginalRisk
@@ -326,8 +325,6 @@ export function calculateTrackingError(portfolioReturns, benchmarkReturns) {
  * @returns {Object} Complete portfolio analysis
  */
 export function analyzePortfolio(positions, symbolReturns, portfolioEquity, options = {}) {
-  const symbols = Object.keys(symbolReturns)
-
   // Calculate total portfolio value
   const totalValue = positions.reduce((sum, p) => sum + Math.abs(p.value || 0), 0)
 
@@ -364,7 +361,11 @@ export function analyzePortfolio(positions, symbolReturns, portfolioEquity, opti
 
     // Risk metrics
     portfolioVolatility: Number((portfolioVolatility * 100).toFixed(2)),
-    diversificationRatio: calculateDiversificationRatio(weights, symbolVolatilities, portfolioVolatility),
+    diversificationRatio: calculateDiversificationRatio(
+      weights,
+      symbolVolatilities,
+      portfolioVolatility
+    ),
     concentrationRisk: calculateConcentrationRisk(positions),
 
     // Correlation analysis
@@ -386,7 +387,7 @@ export function analyzePortfolio(positions, symbolReturns, portfolioEquity, opti
     // Benchmark comparison (if provided)
     trackingError: options.benchmarkReturns
       ? calculateTrackingError(portfolioReturns, options.benchmarkReturns)
-      : null
+      : null,
   }
 }
 
@@ -434,8 +435,8 @@ export function generatePortfolioContext(portfolioValue, positions, symbolPrices
       currentPrice: price,
       value,
       weight: portfolioValue > 0 ? value / portfolioValue : 0,
-      unrealizedPnl: value - (pos.shares * pos.avgCost),
-      unrealizedPnlPercent: pos.avgCost > 0 ? ((price - pos.avgCost) / pos.avgCost) * 100 : 0
+      unrealizedPnl: value - pos.shares * pos.avgCost,
+      unrealizedPnlPercent: pos.avgCost > 0 ? ((price - pos.avgCost) / pos.avgCost) * 100 : 0,
     })
   }
 
@@ -445,6 +446,6 @@ export function generatePortfolioContext(portfolioValue, positions, symbolPrices
     positions: positionsList,
     positionCount: positionsList.length,
     largestPosition: positionsList.sort((a, b) => b.value - a.value)[0] || null,
-    totalUnrealizedPnl: positionsList.reduce((sum, p) => sum + p.unrealizedPnl, 0)
+    totalUnrealizedPnl: positionsList.reduce((sum, p) => sum + p.unrealizedPnl, 0),
   }
 }

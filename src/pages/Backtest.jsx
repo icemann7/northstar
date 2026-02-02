@@ -30,29 +30,58 @@ import {
   Shield,
   Crosshair,
   Plus,
-  Save,
-  Upload,
-  FileJson,
+  Save as _Save,
+  Upload as _Upload,
+  FileJson as _FileJson,
   Layers,
-  TrendingUp as TrendUp,
+  TrendingUp as _TrendUp,
   Database,
-  Award
+  Award,
 } from 'lucide-react'
 import Card from '../components/common/Card'
 import { formatCurrency } from '../utils/formatters'
-import { runBacktest, SLIPPAGE_MODELS, DEFAULT_TRANSACTION_COSTS } from '../services/backtest/engine'
+import {
+  runBacktest,
+  SLIPPAGE_MODELS as _SLIPPAGE_MODELS,
+  DEFAULT_TRANSACTION_COSTS as _DEFAULT_TRANSACTION_COSTS,
+} from '../services/backtest/engine'
 import { runWalkForwardValidation } from '../services/backtest/validation'
 import { BENCHMARKS, runBenchmarkComparison } from '../services/backtest/benchmark'
 import { POSITION_SIZING_METHODS } from '../services/backtest/positionSizing'
 import { runMonteCarloSimulation, generateHistogram } from '../services/backtest/monteCarlo'
-import { runGridSearch, STRATEGY_PARAMETERS, getStrategyParameterRanges, OPTIMIZATION_OBJECTIVES } from '../services/backtest/optimizer'
-import { exportTradeLog, exportEquityCurve, exportMetricsSummary, exportFullReport, exportMonteCarloResults, exportOptimizationResults, exportPDFReport, exportTradeLogPDF, exportMetricsSummaryPDF } from '../utils/csvExport'
+import {
+  runGridSearch,
+  STRATEGY_PARAMETERS,
+  getStrategyParameterRanges,
+  OPTIMIZATION_OBJECTIVES,
+} from '../services/backtest/optimizer'
+import {
+  exportTradeLog,
+  exportEquityCurve,
+  exportMetricsSummary,
+  exportFullReport,
+  exportMonteCarloResults,
+  exportOptimizationResults,
+  exportPDFReport,
+  exportTradeLogPDF,
+  exportMetricsSummaryPDF,
+} from '../utils/csvExport'
 import { StrategyBuilder } from '../components/StrategyBuilder'
 import { loadCustomStrategies } from '../services/backtest/strategyCompiler'
 import { useStrategies } from '../contexts/StrategyContext'
-import { analyzeDataQuality, generateDataQualityWarnings, calculateDataQualityScore, getQualityGrade } from '../services/backtest/dataQuality'
+import {
+  analyzeDataQuality,
+  generateDataQualityWarnings,
+  calculateDataQualityScore,
+  getQualityGrade,
+} from '../services/backtest/dataQuality'
 import { calculateExtendedMetrics, calculateRollingWindows } from '../services/backtest/metrics'
-import { runRegimeAnalysis, REGIME_TYPES, REGIME_COLORS, formatRegimeName } from '../services/backtest/regimeDetection'
+import {
+  runRegimeAnalysis,
+  REGIME_TYPES as _REGIME_TYPES,
+  REGIME_COLORS,
+  formatRegimeName,
+} from '../services/backtest/regimeDetection'
 import { analyzePortfolio } from '../services/backtest/portfolio'
 import InteractiveEquityCurve from '../components/Backtest/InteractiveEquityCurve'
 import DrawdownChart from '../components/Backtest/DrawdownChart'
@@ -72,7 +101,7 @@ const SECTORS = {
   HEALTHCARE: 'Healthcare',
   INDUSTRIAL: 'Industrial',
   ENERGY: 'Energy',
-  ETF: 'ETF'
+  ETF: 'ETF',
 }
 
 // Popular symbols for quick selection with sector/industry info
@@ -80,13 +109,28 @@ const stockSymbols = [
   { symbol: 'AAPL', name: 'Apple', sector: SECTORS.TECHNOLOGY, industry: 'Consumer Electronics' },
   { symbol: 'GOOGL', name: 'Google', sector: SECTORS.COMMUNICATION, industry: 'Internet Services' },
   { symbol: 'MSFT', name: 'Microsoft', sector: SECTORS.TECHNOLOGY, industry: 'Software' },
-  { symbol: 'AMZN', name: 'Amazon', sector: SECTORS.CONSUMER_DISCRETIONARY, industry: 'E-Commerce' },
+  {
+    symbol: 'AMZN',
+    name: 'Amazon',
+    sector: SECTORS.CONSUMER_DISCRETIONARY,
+    industry: 'E-Commerce',
+  },
   { symbol: 'NVDA', name: 'NVIDIA', sector: SECTORS.TECHNOLOGY, industry: 'Semiconductors' },
-  { symbol: 'TSLA', name: 'Tesla', sector: SECTORS.CONSUMER_DISCRETIONARY, industry: 'Electric Vehicles' },
+  {
+    symbol: 'TSLA',
+    name: 'Tesla',
+    sector: SECTORS.CONSUMER_DISCRETIONARY,
+    industry: 'Electric Vehicles',
+  },
   { symbol: 'META', name: 'Meta', sector: SECTORS.COMMUNICATION, industry: 'Social Media' },
   { symbol: 'SPY', name: 'S&P 500 ETF', sector: SECTORS.ETF, industry: 'Index Fund' },
   { symbol: 'JPM', name: 'JPMorgan', sector: SECTORS.FINANCIAL, industry: 'Banking' },
-  { symbol: 'JNJ', name: 'Johnson & Johnson', sector: SECTORS.HEALTHCARE, industry: 'Pharmaceuticals' },
+  {
+    symbol: 'JNJ',
+    name: 'Johnson & Johnson',
+    sector: SECTORS.HEALTHCARE,
+    industry: 'Pharmaceuticals',
+  },
   { symbol: 'XOM', name: 'Exxon Mobil', sector: SECTORS.ENERGY, industry: 'Oil & Gas' },
   { symbol: 'BA', name: 'Boeing', sector: SECTORS.INDUSTRIAL, industry: 'Aerospace' },
   { symbol: 'V', name: 'Visa', sector: SECTORS.FINANCIAL, industry: 'Payment Services' },
@@ -109,11 +153,31 @@ const cryptoSymbols = [
 
 // Pre-built strategies
 const strategies = [
-  { id: 'rsi_momentum', name: 'RSI Momentum', description: 'Buy oversold, sell overbought', risk: 'moderate' },
-  { id: 'ma_crossover', name: 'Moving Average Crossover', description: '50/200 day MA strategy', risk: 'low' },
+  {
+    id: 'rsi_momentum',
+    name: 'RSI Momentum',
+    description: 'Buy oversold, sell overbought',
+    risk: 'moderate',
+  },
+  {
+    id: 'ma_crossover',
+    name: 'Moving Average Crossover',
+    description: '50/200 day MA strategy',
+    risk: 'low',
+  },
   { id: 'breakout', name: 'Breakout Strategy', description: 'Buy on 52-week highs', risk: 'high' },
-  { id: 'mean_reversion', name: 'Mean Reversion', description: 'Buy dips, sell rallies', risk: 'moderate' },
-  { id: 'trend_following', name: 'Trend Following', description: 'Follow the trend with stops', risk: 'moderate' },
+  {
+    id: 'mean_reversion',
+    name: 'Mean Reversion',
+    description: 'Buy dips, sell rallies',
+    risk: 'moderate',
+  },
+  {
+    id: 'trend_following',
+    name: 'Trend Following',
+    description: 'Follow the trend with stops',
+    risk: 'moderate',
+  },
 ]
 
 // Position sizing method labels
@@ -122,7 +186,7 @@ const positionSizingLabels = {
   [POSITION_SIZING_METHODS.KELLY_CRITERION]: 'Kelly Criterion',
   [POSITION_SIZING_METHODS.FIXED_FRACTIONAL]: 'Fixed Fractional',
   [POSITION_SIZING_METHODS.VOLATILITY_BASED]: 'Volatility Based',
-  [POSITION_SIZING_METHODS.EQUAL_WEIGHT]: 'Equal Weight'
+  [POSITION_SIZING_METHODS.EQUAL_WEIGHT]: 'Equal Weight',
 }
 
 function Backtest() {
@@ -158,33 +222,37 @@ function Backtest() {
   const [benchmarkResults, setBenchmarkResults] = useState(null)
 
   // Position Sizing state
-  const [positionSizingMethod, setPositionSizingMethod] = useState(POSITION_SIZING_METHODS.FIXED_PERCENT)
+  const [positionSizingMethod, setPositionSizingMethod] = useState(
+    POSITION_SIZING_METHODS.FIXED_PERCENT
+  )
   const [positionSizingPercent, setPositionSizingPercent] = useState('95')
   const [riskPerTrade, setRiskPerTrade] = useState('2')
 
   // Slippage state
   const [slippagePercent, setSlippagePercent] = useState('0.1')
-  const [slippageModel, setSlippageModel] = useState('percentage')
+  const [slippageModel, _setSlippageModel] = useState('percentage')
 
   // Monte Carlo state
   const [enableMonteCarlo, setEnableMonteCarlo] = useState(false)
   const [monteCarloSimulations, setMonteCarloSimulations] = useState('1000')
   const [monteCarloResults, setMonteCarloResults] = useState(null)
-  const [isRunningMonteCarlo, setIsRunningMonteCarlo] = useState(false)
+  const [_isRunningMonteCarlo, setIsRunningMonteCarlo] = useState(false)
 
   // Optimization state
   const [enableOptimization, setEnableOptimization] = useState(false)
-  const [optimizationObjective, setOptimizationObjective] = useState(OPTIMIZATION_OBJECTIVES.SHARPE_RATIO)
+  const [optimizationObjective, setOptimizationObjective] = useState(
+    OPTIMIZATION_OBJECTIVES.SHARPE_RATIO
+  )
   const [paramRanges, setParamRanges] = useState({})
   const [optimizationResults, setOptimizationResults] = useState(null)
-  const [isRunningOptimization, setIsRunningOptimization] = useState(false)
+  const [_isRunningOptimization, setIsRunningOptimization] = useState(false)
 
   // Custom Strategies state (from localStorage)
   const [customStrategies, setCustomStrategies] = useState([])
   const [currentStrategyDefinition, setCurrentStrategyDefinition] = useState(null)
 
   // Saved Strategies from StrategyContext (Supabase-backed)
-  const { userStrategies: savedStrategies, loading: strategiesLoading } = useStrategies()
+  const { userStrategies: savedStrategies, loading: _strategiesLoading } = useStrategies()
 
   // Export dropdown state
   const [showExportMenu, setShowExportMenu] = useState(false)
@@ -259,24 +327,22 @@ function Backtest() {
   const allSymbols = assetClass === 'stocks' ? stockSymbols : cryptoSymbols
 
   // Filter symbols by sector/category
-  const symbols = sectorFilter === 'all'
-    ? allSymbols
-    : allSymbols.filter(s =>
-        assetClass === 'stocks'
-          ? s.sector === sectorFilter
-          : s.category === sectorFilter
-      )
+  const symbols =
+    sectorFilter === 'all'
+      ? allSymbols
+      : allSymbols.filter(s =>
+          assetClass === 'stocks' ? s.sector === sectorFilter : s.category === sectorFilter
+        )
 
   // Get unique sectors/categories for filter dropdown
-  const filterOptions = assetClass === 'stocks'
-    ? [...new Set(stockSymbols.map(s => s.sector))]
-    : [...new Set(cryptoSymbols.map(s => s.category))]
+  const filterOptions =
+    assetClass === 'stocks'
+      ? [...new Set(stockSymbols.map(s => s.sector))]
+      : [...new Set(cryptoSymbols.map(s => s.category))]
 
-  const toggleSymbol = (symbol) => {
+  const toggleSymbol = symbol => {
     setSelectedSymbols(prev =>
-      prev.includes(symbol)
-        ? prev.filter(s => s !== symbol)
-        : [...prev, symbol]
+      prev.includes(symbol) ? prev.filter(s => s !== symbol) : [...prev, symbol]
     )
   }
 
@@ -289,7 +355,7 @@ function Backtest() {
       description: 'Custom Strategy',
       risk: 'custom',
       isCustom: true,
-      definition: cs
+      definition: cs,
     })),
     ...(savedStrategies || []).map(s => ({
       id: `saved_${s.id}`,
@@ -297,8 +363,8 @@ function Backtest() {
       description: s.description || 'Saved Strategy',
       risk: s.risk || 'medium',
       isSaved: true,
-      definition: s
-    }))
+      definition: s,
+    })),
   ]
 
   const handleRunBacktest = useCallback(async () => {
@@ -341,23 +407,25 @@ function Backtest() {
           bidAskSpreadBps: parseFloat(bidAskSpread) || 10,
           marketImpactCoeff: parseFloat(marketImpactCoeff) || 0.1,
           enablePartialFills,
-          maxParticipationRate: 0.05
+          maxParticipationRate: 0.05,
         },
         positionSizing: positionSizingMethod,
         positionSizingParams: {
           percent: parseFloat(positionSizingPercent) / 100 || 0.95,
           riskPercent: parseFloat(riskPerTrade) || 2,
           // Pass stop loss percent for Fixed Fractional sizing
-          stopLossPercent: enableStopLoss ? parseFloat(stopLossPercent) : 5
+          stopLossPercent: enableStopLoss ? parseFloat(stopLossPercent) : 5,
         },
         // Risk Management
         riskManagement: {
-          stopLoss: enableStopLoss ? {
-            type: stopLossType,
-            value: parseFloat(stopLossPercent) / 100
-          } : null,
+          stopLoss: enableStopLoss
+            ? {
+                type: stopLossType,
+                value: parseFloat(stopLossPercent) / 100,
+              }
+            : null,
           takeProfit: enableTakeProfit ? parseFloat(takeProfitPercent) / 100 : null,
-          trailingStop: enableTrailingStop ? parseFloat(trailingStopPercent) / 100 : null
+          trailingStop: enableTrailingStop ? parseFloat(trailingStopPercent) / 100 : null,
         },
         // Short Selling
         enableShortSelling,
@@ -365,21 +433,23 @@ function Backtest() {
         orderType,
         orderTypeParams: {
           limitOffsetPercent: parseFloat(limitOffsetPercent) / 100 || 0.005,
-          stopTriggerPercent: parseFloat(stopTriggerPercent) / 100 || 0.01
+          stopTriggerPercent: parseFloat(stopTriggerPercent) / 100 || 0.01,
         },
         // Max Positions
         maxOpenPositions: enableMaxPositions ? parseInt(maxOpenPositions, 10) : null,
         // Portfolio Rebalancing
-        rebalancing: enableRebalancing ? {
-          frequency: rebalanceFrequency,
-          threshold: parseFloat(rebalanceThreshold) / 100 || 0.05
-        } : null,
-        onProgress: (progressData) => {
+        rebalancing: enableRebalancing
+          ? {
+              frequency: rebalanceFrequency,
+              threshold: parseFloat(rebalanceThreshold) / 100 || 0.05,
+            }
+          : null,
+        onProgress: progressData => {
           setProgress({
             message: progressData.message || progressData.step || 'Processing...',
-            progress: progressData.progress || 0
+            progress: progressData.progress || 0,
           })
-        }
+        },
       }
 
       // Run optimization if enabled
@@ -390,12 +460,12 @@ function Backtest() {
         const optResults = await runGridSearch(config, paramRanges, {
           objective: optimizationObjective,
           maxCombinations: 500,
-          onProgress: (p) => {
+          onProgress: p => {
             setProgress({
               message: `Optimization: Testing combination ${p.current}/${p.total}`,
-              progress: (p.current / p.total) * 50
+              progress: (p.current / p.total) * 50,
             })
-          }
+          },
         })
 
         setOptimizationResults(optResults)
@@ -413,12 +483,12 @@ function Backtest() {
 
         const valResults = await runWalkForwardValidation(config, {
           inSampleRatio,
-          onProgress: (p) => {
+          onProgress: p => {
             setProgress({
               message: `Walk-forward: ${p.phase} phase`,
-              progress: 60 + (p.progress || 0) * 0.2
+              progress: 60 + (p.progress || 0) * 0.2,
             })
-          }
+          },
         })
 
         setValidationResults(valResults)
@@ -486,8 +556,8 @@ function Backtest() {
           pnl: trade.pnl || 0,
           pnlPercent: trade.pnlPercent || 0,
           slippage: trade.slippage || 0,
-          exitReason: trade.exitReason || null
-        }))
+          exitReason: trade.exitReason || null,
+        })),
       }
 
       setResults(transformedResults)
@@ -526,10 +596,7 @@ function Backtest() {
       // Run regime analysis if we have price data
       if (backtestResults.priceData && backtestResults.trades.length > 0) {
         try {
-          const regimeResults = runRegimeAnalysis(
-            backtestResults.priceData,
-            backtestResults.trades
-          )
+          const regimeResults = runRegimeAnalysis(backtestResults.priceData, backtestResults.trades)
           setRegimeAnalysis(regimeResults)
         } catch (regimeErr) {
           console.warn('Regime analysis failed:', regimeErr.message)
@@ -539,11 +606,10 @@ function Backtest() {
       // Run data quality analysis if we have price data
       if (backtestResults.priceData) {
         try {
-          const qualityReport = analyzeDataQuality(
-            backtestResults.priceData,
-            selectedSymbols[0],
-            { startDate, endDate }
-          )
+          const qualityReport = analyzeDataQuality(backtestResults.priceData, selectedSymbols[0], {
+            startDate,
+            endDate,
+          })
           const warnings = generateDataQualityWarnings(qualityReport)
           const score = calculateDataQualityScore(qualityReport)
           const grade = getQualityGrade(score)
@@ -568,11 +634,13 @@ function Backtest() {
           }
 
           // Create positions from final positions
-          const positions = Object.entries(backtestResults.finalPositions || {}).map(([symbol, pos]) => ({
-            symbol,
-            shares: pos.shares || 0,
-            value: (pos.shares || 0) * (pos.avgCost || 0)
-          }))
+          const positions = Object.entries(backtestResults.finalPositions || {}).map(
+            ([symbol, pos]) => ({
+              symbol,
+              shares: pos.shares || 0,
+              value: (pos.shares || 0) * (pos.avgCost || 0),
+            })
+          )
 
           // If no positions, create equal-weight mock positions for correlation analysis
           if (positions.length === 0) {
@@ -604,14 +672,14 @@ function Backtest() {
           const stratId = comparisonStrategies[i]
           setProgress({
             message: `Comparing: ${strategies.find(s => s.id === stratId)?.name || stratId}`,
-            progress: 92 + (i / comparisonStrategies.length) * 3
+            progress: 92 + (i / comparisonStrategies.length) * 3,
           })
 
           const compConfig = {
             ...config,
             strategyId: stratId,
             customStrategy: null,
-            onProgress: null
+            onProgress: null,
           }
 
           try {
@@ -621,7 +689,7 @@ function Backtest() {
               strategyName: strategies.find(s => s.id === stratId)?.name || stratId,
               metrics: stratResults.metrics,
               equityWithDates: stratResults.equityWithDates,
-              trades: stratResults.trades
+              trades: stratResults.trades,
             })
           } catch (stratErr) {
             console.warn(`Comparison failed for ${stratId}:`, stratErr.message)
@@ -638,18 +706,17 @@ function Backtest() {
 
         const mcResults = await runMonteCarloSimulation(backtestResults, {
           simulations: parseInt(monteCarloSimulations) || 1000,
-          onProgress: (p) => {
+          onProgress: p => {
             setProgress({
               message: `Monte Carlo: Simulation ${p.current}/${p.total}`,
-              progress: 95 + (p.current / p.total) * 5
+              progress: 95 + (p.current / p.total) * 5,
             })
-          }
+          },
         })
 
         setMonteCarloResults(mcResults)
         setIsRunningMonteCarlo(false)
       }
-
     } catch (err) {
       console.error('Backtest error:', err)
       setError(err.message || 'An error occurred while running the backtest')
@@ -659,13 +726,32 @@ function Backtest() {
       setIsRunningOptimization(false)
       setProgress({ message: '', progress: 0 })
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
-    selectedSymbols, startDate, endDate, capital, commission, strategy, assetClass,
-    enableWalkForward, inSampleRatio, enableBenchmark, benchmark,
-    positionSizingMethod, positionSizingPercent, riskPerTrade,
-    slippagePercent, slippageModel, enableMonteCarlo, monteCarloSimulations,
-    enableOptimization, paramRanges, optimizationObjective, customStrategies,
-    enableComparison, comparisonStrategies
+    selectedSymbols,
+    startDate,
+    endDate,
+    capital,
+    commission,
+    strategy,
+    assetClass,
+    enableWalkForward,
+    inSampleRatio,
+    enableBenchmark,
+    benchmark,
+    positionSizingMethod,
+    positionSizingPercent,
+    riskPerTrade,
+    slippagePercent,
+    slippageModel,
+    enableMonteCarlo,
+    monteCarloSimulations,
+    enableOptimization,
+    paramRanges,
+    optimizationObjective,
+    customStrategies,
+    enableComparison,
+    comparisonStrategies,
   ])
 
   const handleReset = () => {
@@ -688,7 +774,7 @@ function Backtest() {
     setCapital('10000')
   }
 
-  const handleExport = (type) => {
+  const handleExport = type => {
     if (!results || !rawResults) return
 
     const filename = `backtest_${strategy}_${startDate}_${endDate}`
@@ -732,7 +818,7 @@ function Backtest() {
     setShowExportMenu(false)
   }
 
-  const handleSaveStrategy = (definition) => {
+  const handleSaveStrategy = definition => {
     setCurrentStrategyDefinition(definition)
     const loaded = loadCustomStrategies()
     setCustomStrategies(loaded)
@@ -742,7 +828,7 @@ function Backtest() {
   const isPositive = results?.totalReturn >= 0
 
   // Get robustness grade for walk-forward
-  const getRobustnessGrade = (score) => {
+  const getRobustnessGrade = score => {
     if (score >= 90) return { grade: 'A', color: 'var(--accent-green)' }
     if (score >= 75) return { grade: 'B', color: 'var(--accent-primary)' }
     if (score >= 60) return { grade: 'C', color: 'var(--accent-yellow)' }
@@ -770,7 +856,9 @@ function Backtest() {
             </div>
             <div className="summary-item">
               <span className="summary-label">Period</span>
-              <span className="summary-value">{startDate} → {endDate}</span>
+              <span className="summary-value">
+                {startDate} → {endDate}
+              </span>
             </div>
             <div className="summary-item">
               <span className="summary-label">Symbols</span>
@@ -778,7 +866,10 @@ function Backtest() {
             </div>
             <div className={`summary-item highlight ${isPositive ? 'positive' : 'negative'}`}>
               <span className="summary-label">Return</span>
-              <span className="summary-value">{isPositive ? '+' : ''}{results.totalReturn}%</span>
+              <span className="summary-value">
+                {isPositive ? '+' : ''}
+                {results.totalReturn}%
+              </span>
             </div>
 
             {/* Export Button */}
@@ -800,10 +891,14 @@ function Backtest() {
                     <button onClick={() => handleExport('metrics')}>Metrics Summary</button>
                     <button onClick={() => handleExport('full')}>Full Report</button>
                     {monteCarloResults && (
-                      <button onClick={() => handleExport('montecarlo')}>Monte Carlo Results</button>
+                      <button onClick={() => handleExport('montecarlo')}>
+                        Monte Carlo Results
+                      </button>
                     )}
                     {optimizationResults && (
-                      <button onClick={() => handleExport('optimization')}>Optimization Results</button>
+                      <button onClick={() => handleExport('optimization')}>
+                        Optimization Results
+                      </button>
                     )}
                   </div>
                   <div className="export-menu-section">
@@ -830,14 +925,22 @@ function Backtest() {
             <div className="asset-toggle">
               <button
                 className={`asset-btn ${assetClass === 'stocks' ? 'active' : ''}`}
-                onClick={() => { setAssetClass('stocks'); setSelectedSymbols(['AAPL', 'MSFT']); setError(null); }}
+                onClick={() => {
+                  setAssetClass('stocks')
+                  setSelectedSymbols(['AAPL', 'MSFT'])
+                  setError(null)
+                }}
               >
                 <BarChart2 size={16} />
                 Stocks
               </button>
               <button
                 className={`asset-btn ${assetClass === 'crypto' ? 'active' : ''}`}
-                onClick={() => { setAssetClass('crypto'); setSelectedSymbols(['bitcoin', 'ethereum']); setError(null); }}
+                onClick={() => {
+                  setAssetClass('crypto')
+                  setSelectedSymbols(['bitcoin', 'ethereum'])
+                  setError(null)
+                }}
               >
                 <Activity size={16} />
                 Crypto
@@ -859,12 +962,16 @@ function Backtest() {
               </label>
               <select
                 value={sectorFilter}
-                onChange={(e) => setSectorFilter(e.target.value)}
+                onChange={e => setSectorFilter(e.target.value)}
                 className="sector-select"
               >
-                <option value="all">All {assetClass === 'stocks' ? 'Sectors' : 'Categories'}</option>
+                <option value="all">
+                  All {assetClass === 'stocks' ? 'Sectors' : 'Categories'}
+                </option>
                 {filterOptions.map(option => (
-                  <option key={option} value={option}>{option}</option>
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
                 ))}
               </select>
             </div>
@@ -883,7 +990,10 @@ function Backtest() {
               ))}
             </div>
             <div className="symbol-actions">
-              <button className="btn btn-ghost btn-sm" onClick={() => setSelectedSymbols(symbols.map(s => s.symbol))}>
+              <button
+                className="btn btn-ghost btn-sm"
+                onClick={() => setSelectedSymbols(symbols.map(s => s.symbol))}
+              >
                 Select All
               </button>
               <button className="btn btn-ghost btn-sm" onClick={() => setSelectedSymbols([])}>
@@ -908,11 +1018,13 @@ function Backtest() {
               <select
                 className="strategy-select"
                 value={strategy}
-                onChange={(e) => setStrategy(e.target.value)}
+                onChange={e => setStrategy(e.target.value)}
               >
                 <optgroup label="Built-in Strategies">
                   {strategies.map(s => (
-                    <option key={s.id} value={s.id}>{s.name}</option>
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
                   ))}
                 </optgroup>
                 {customStrategies.length > 0 && (
@@ -979,7 +1091,7 @@ function Backtest() {
                 { label: '5Y', months: 60 },
                 { label: '10Y', months: 120 },
                 { label: 'YTD', type: 'ytd' },
-                { label: 'MAX', type: 'max' }
+                { label: 'MAX', type: 'max' },
               ].map(preset => (
                 <button
                   key={preset.label}
@@ -1005,24 +1117,26 @@ function Backtest() {
             </div>
             <div className="date-inputs">
               <div className="date-field">
-                <label>Start</label>
+                <label htmlFor="backtest-start-date">Start</label>
                 <div className="date-input-wrapper">
                   <Calendar size={14} />
                   <input
+                    id="backtest-start-date"
                     type="date"
                     value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
+                    onChange={e => setStartDate(e.target.value)}
                   />
                 </div>
               </div>
               <div className="date-field">
-                <label>End</label>
+                <label htmlFor="backtest-end-date">End</label>
                 <div className="date-input-wrapper">
                   <Calendar size={14} />
                   <input
+                    id="backtest-end-date"
                     type="date"
                     value={endDate}
-                    onChange={(e) => setEndDate(e.target.value)}
+                    onChange={e => setEndDate(e.target.value)}
                   />
                 </div>
               </div>
@@ -1036,25 +1150,27 @@ function Backtest() {
             </div>
             <div className="capital-inputs">
               <div className="capital-field">
-                <label>Initial Capital</label>
+                <label htmlFor="initial-capital">Initial Capital</label>
                 <div className="capital-input-wrapper">
                   <DollarSign size={14} />
                   <input
+                    id="initial-capital"
                     type="number"
                     value={capital}
-                    onChange={(e) => setCapital(e.target.value)}
+                    onChange={e => setCapital(e.target.value)}
                     placeholder="10000"
                   />
                 </div>
               </div>
               <div className="capital-field">
-                <label>Commission</label>
+                <label htmlFor="commission">Commission</label>
                 <div className="capital-input-wrapper">
                   <Percent size={14} />
                   <input
+                    id="commission"
                     type="number"
                     value={commission}
-                    onChange={(e) => setCommission(e.target.value)}
+                    onChange={e => setCommission(e.target.value)}
                     placeholder="0.001"
                     step="0.001"
                   />
@@ -1068,6 +1184,9 @@ function Backtest() {
             <div
               className="config-section-header clickable"
               onClick={() => setShowAdvanced(!showAdvanced)}
+              onKeyDown={e => e.key === 'Enter' && setShowAdvanced(!showAdvanced)}
+              role="button"
+              tabIndex={0}
             >
               <h3>
                 <Settings size={16} />
@@ -1080,13 +1199,16 @@ function Backtest() {
               <div className="advanced-settings">
                 {/* Enhanced Transaction Costs */}
                 <div className="advanced-subsection">
-                  <h4><Crosshair size={14} /> Transaction Costs</h4>
+                  <h4>
+                    <Crosshair size={14} /> Transaction Costs
+                  </h4>
                   <div className="advanced-row">
                     <div className="advanced-field">
-                      <label>Cost Model</label>
+                      <label htmlFor="cost-model">Cost Model</label>
                       <select
+                        id="cost-model"
                         value={transactionCostModel}
-                        onChange={(e) => setTransactionCostModel(e.target.value)}
+                        onChange={e => setTransactionCostModel(e.target.value)}
                       >
                         <option value="none">No Costs</option>
                         <option value="percentage">Percentage</option>
@@ -1098,25 +1220,28 @@ function Backtest() {
                       </select>
                     </div>
                     <div className="advanced-field">
-                      <label>Slippage (%)</label>
+                      <label htmlFor="slippage-percent">Slippage (%)</label>
                       <input
+                        id="slippage-percent"
                         type="number"
                         value={slippagePercent}
-                        onChange={(e) => setSlippagePercent(e.target.value)}
+                        onChange={e => setSlippagePercent(e.target.value)}
                         placeholder="0.1"
                         step="0.01"
                         disabled={transactionCostModel === 'none'}
                       />
                     </div>
                   </div>
-                  {(transactionCostModel === 'bid_ask_spread' || transactionCostModel === 'composite') && (
+                  {(transactionCostModel === 'bid_ask_spread' ||
+                    transactionCostModel === 'composite') && (
                     <div className="advanced-row">
                       <div className="advanced-field">
-                        <label>Bid-Ask Spread (bps)</label>
+                        <label htmlFor="bid-ask-spread">Bid-Ask Spread (bps)</label>
                         <input
+                          id="bid-ask-spread"
                           type="number"
                           value={bidAskSpread}
-                          onChange={(e) => setBidAskSpread(e.target.value)}
+                          onChange={e => setBidAskSpread(e.target.value)}
                           placeholder="10"
                           step="1"
                           min="1"
@@ -1124,14 +1249,16 @@ function Backtest() {
                       </div>
                     </div>
                   )}
-                  {(transactionCostModel === 'market_impact' || transactionCostModel === 'composite') && (
+                  {(transactionCostModel === 'market_impact' ||
+                    transactionCostModel === 'composite') && (
                     <div className="advanced-row">
                       <div className="advanced-field">
-                        <label>Impact Coefficient</label>
+                        <label htmlFor="impact-coefficient">Impact Coefficient</label>
                         <input
+                          id="impact-coefficient"
                           type="number"
                           value={marketImpactCoeff}
-                          onChange={(e) => setMarketImpactCoeff(e.target.value)}
+                          onChange={e => setMarketImpactCoeff(e.target.value)}
                           placeholder="0.1"
                           step="0.01"
                         />
@@ -1141,7 +1268,7 @@ function Backtest() {
                           <input
                             type="checkbox"
                             checked={enablePartialFills}
-                            onChange={(e) => setEnablePartialFills(e.target.checked)}
+                            onChange={e => setEnablePartialFills(e.target.checked)}
                           />
                           <span className="toggle-slider"></span>
                           Partial Fills
@@ -1153,26 +1280,32 @@ function Backtest() {
 
                 {/* Position Sizing */}
                 <div className="advanced-subsection">
-                  <h4><Shield size={14} /> Position Sizing</h4>
+                  <h4>
+                    <Shield size={14} /> Position Sizing
+                  </h4>
                   <div className="advanced-row">
                     <div className="advanced-field">
-                      <label>Method</label>
+                      <label htmlFor="position-sizing-method">Method</label>
                       <select
+                        id="position-sizing-method"
                         value={positionSizingMethod}
-                        onChange={(e) => setPositionSizingMethod(e.target.value)}
+                        onChange={e => setPositionSizingMethod(e.target.value)}
                       >
                         {Object.entries(positionSizingLabels).map(([value, label]) => (
-                          <option key={value} value={value}>{label}</option>
+                          <option key={value} value={value}>
+                            {label}
+                          </option>
                         ))}
                       </select>
                     </div>
                     {positionSizingMethod === POSITION_SIZING_METHODS.FIXED_PERCENT && (
                       <div className="advanced-field">
-                        <label>Allocation (%)</label>
+                        <label htmlFor="allocation-percent">Allocation (%)</label>
                         <input
+                          id="allocation-percent"
                           type="number"
                           value={positionSizingPercent}
-                          onChange={(e) => setPositionSizingPercent(e.target.value)}
+                          onChange={e => setPositionSizingPercent(e.target.value)}
                           placeholder="95"
                           step="5"
                         />
@@ -1181,11 +1314,12 @@ function Backtest() {
                     {positionSizingMethod === POSITION_SIZING_METHODS.FIXED_FRACTIONAL && (
                       <>
                         <div className="advanced-field">
-                          <label>Risk per Trade (%)</label>
+                          <label htmlFor="risk-per-trade">Risk per Trade (%)</label>
                           <input
+                            id="risk-per-trade"
                             type="number"
                             value={riskPerTrade}
-                            onChange={(e) => setRiskPerTrade(e.target.value)}
+                            onChange={e => setRiskPerTrade(e.target.value)}
                             placeholder="2"
                             step="0.5"
                           />
@@ -1203,14 +1337,16 @@ function Backtest() {
 
                 {/* Risk Management */}
                 <div className="advanced-subsection">
-                  <h4><Shield size={14} /> Risk Management</h4>
+                  <h4>
+                    <Shield size={14} /> Risk Management
+                  </h4>
                   <div className="advanced-row">
                     <div className="toggle-row">
                       <label className="toggle-label">
                         <input
                           type="checkbox"
                           checked={enableStopLoss}
-                          onChange={(e) => setEnableStopLoss(e.target.checked)}
+                          onChange={e => setEnableStopLoss(e.target.checked)}
                         />
                         <span className="toggle-slider"></span>
                         Stop Loss
@@ -1219,21 +1355,25 @@ function Backtest() {
                     {enableStopLoss && (
                       <>
                         <div className="advanced-field">
-                          <label>Type</label>
+                          <label htmlFor="stop-loss-type">Type</label>
                           <select
+                            id="stop-loss-type"
                             value={stopLossType}
-                            onChange={(e) => setStopLossType(e.target.value)}
+                            onChange={e => setStopLossType(e.target.value)}
                           >
                             <option value="percent">Percentage</option>
                             <option value="atr">ATR Multiplier</option>
                           </select>
                         </div>
                         <div className="advanced-field">
-                          <label>{stopLossType === 'percent' ? 'Stop Loss (%)' : 'ATR Multiplier'}</label>
+                          <label htmlFor="stop-loss-percent">
+                            {stopLossType === 'percent' ? 'Stop Loss (%)' : 'ATR Multiplier'}
+                          </label>
                           <input
+                            id="stop-loss-percent"
                             type="number"
                             value={stopLossPercent}
-                            onChange={(e) => setStopLossPercent(e.target.value)}
+                            onChange={e => setStopLossPercent(e.target.value)}
                             placeholder={stopLossType === 'percent' ? '5' : '2'}
                             step={stopLossType === 'percent' ? '0.5' : '0.1'}
                             min="0.1"
@@ -1248,7 +1388,7 @@ function Backtest() {
                         <input
                           type="checkbox"
                           checked={enableTakeProfit}
-                          onChange={(e) => setEnableTakeProfit(e.target.checked)}
+                          onChange={e => setEnableTakeProfit(e.target.checked)}
                         />
                         <span className="toggle-slider"></span>
                         Take Profit
@@ -1256,11 +1396,12 @@ function Backtest() {
                     </div>
                     {enableTakeProfit && (
                       <div className="advanced-field">
-                        <label>Take Profit (%)</label>
+                        <label htmlFor="take-profit-percent">Take Profit (%)</label>
                         <input
+                          id="take-profit-percent"
                           type="number"
                           value={takeProfitPercent}
-                          onChange={(e) => setTakeProfitPercent(e.target.value)}
+                          onChange={e => setTakeProfitPercent(e.target.value)}
                           placeholder="10"
                           step="1"
                           min="0.5"
@@ -1274,7 +1415,7 @@ function Backtest() {
                         <input
                           type="checkbox"
                           checked={enableTrailingStop}
-                          onChange={(e) => setEnableTrailingStop(e.target.checked)}
+                          onChange={e => setEnableTrailingStop(e.target.checked)}
                         />
                         <span className="toggle-slider"></span>
                         Trailing Stop
@@ -1282,11 +1423,12 @@ function Backtest() {
                     </div>
                     {enableTrailingStop && (
                       <div className="advanced-field">
-                        <label>Trail Distance (%)</label>
+                        <label htmlFor="trailing-stop-percent">Trail Distance (%)</label>
                         <input
+                          id="trailing-stop-percent"
                           type="number"
                           value={trailingStopPercent}
-                          onChange={(e) => setTrailingStopPercent(e.target.value)}
+                          onChange={e => setTrailingStopPercent(e.target.value)}
                           placeholder="5"
                           step="0.5"
                           min="0.5"
@@ -1298,14 +1440,16 @@ function Backtest() {
 
                 {/* Short Selling */}
                 <div className="advanced-subsection">
-                  <h4><TrendingDown size={14} /> Short Selling</h4>
+                  <h4>
+                    <TrendingDown size={14} /> Short Selling
+                  </h4>
                   <div className="advanced-row">
                     <div className="toggle-row">
                       <label className="toggle-label">
                         <input
                           type="checkbox"
                           checked={enableShortSelling}
-                          onChange={(e) => setEnableShortSelling(e.target.checked)}
+                          onChange={e => setEnableShortSelling(e.target.checked)}
                         />
                         <span className="toggle-slider"></span>
                         Allow Short Positions
@@ -1314,7 +1458,9 @@ function Backtest() {
                     {enableShortSelling && (
                       <div className="info-hint">
                         <Info size={12} />
-                        <span>Strategies can now open short positions when bearish signals occur</span>
+                        <span>
+                          Strategies can now open short positions when bearish signals occur
+                        </span>
                       </div>
                     )}
                   </div>
@@ -1322,13 +1468,16 @@ function Backtest() {
 
                 {/* Order Types */}
                 <div className="advanced-subsection">
-                  <h4><Target size={14} /> Order Types</h4>
+                  <h4>
+                    <Target size={14} /> Order Types
+                  </h4>
                   <div className="advanced-row">
                     <div className="advanced-field">
-                      <label>Order Type</label>
+                      <label htmlFor="order-type">Order Type</label>
                       <select
+                        id="order-type"
                         value={orderType}
-                        onChange={(e) => setOrderType(e.target.value)}
+                        onChange={e => setOrderType(e.target.value)}
                       >
                         <option value="market">Market Order</option>
                         <option value="limit">Limit Order</option>
@@ -1338,11 +1487,12 @@ function Backtest() {
                     </div>
                     {(orderType === 'limit' || orderType === 'stop_limit') && (
                       <div className="advanced-field">
-                        <label>Limit Offset %</label>
+                        <label htmlFor="limit-offset-percent">Limit Offset %</label>
                         <input
+                          id="limit-offset-percent"
                           type="number"
                           value={limitOffsetPercent}
-                          onChange={(e) => setLimitOffsetPercent(e.target.value)}
+                          onChange={e => setLimitOffsetPercent(e.target.value)}
                           min="0"
                           max="5"
                           step="0.1"
@@ -1351,11 +1501,12 @@ function Backtest() {
                     )}
                     {(orderType === 'stop' || orderType === 'stop_limit') && (
                       <div className="advanced-field">
-                        <label>Stop Trigger %</label>
+                        <label htmlFor="stop-trigger-percent">Stop Trigger %</label>
                         <input
+                          id="stop-trigger-percent"
                           type="number"
                           value={stopTriggerPercent}
-                          onChange={(e) => setStopTriggerPercent(e.target.value)}
+                          onChange={e => setStopTriggerPercent(e.target.value)}
                           min="0"
                           max="10"
                           step="0.1"
@@ -1367,9 +1518,11 @@ function Backtest() {
                     <div className="info-hint">
                       <Info size={12} />
                       <span>
-                        {orderType === 'limit' && 'Limit orders execute at specified price or better'}
+                        {orderType === 'limit' &&
+                          'Limit orders execute at specified price or better'}
                         {orderType === 'stop' && 'Stop orders trigger when price reaches threshold'}
-                        {orderType === 'stop_limit' && 'Stop-limit orders become limit orders once stop is triggered'}
+                        {orderType === 'stop_limit' &&
+                          'Stop-limit orders become limit orders once stop is triggered'}
                       </span>
                     </div>
                   )}
@@ -1377,14 +1530,16 @@ function Backtest() {
 
                 {/* Maximum Open Positions */}
                 <div className="advanced-subsection">
-                  <h4><Layers size={14} /> Position Limits</h4>
+                  <h4>
+                    <Layers size={14} /> Position Limits
+                  </h4>
                   <div className="advanced-row">
                     <div className="toggle-row">
                       <label className="toggle-label">
                         <input
                           type="checkbox"
                           checked={enableMaxPositions}
-                          onChange={(e) => setEnableMaxPositions(e.target.checked)}
+                          onChange={e => setEnableMaxPositions(e.target.checked)}
                         />
                         <span className="toggle-slider"></span>
                         Limit Open Positions
@@ -1392,11 +1547,12 @@ function Backtest() {
                     </div>
                     {enableMaxPositions && (
                       <div className="advanced-field">
-                        <label>Max Positions</label>
+                        <label htmlFor="max-positions">Max Positions</label>
                         <input
+                          id="max-positions"
                           type="number"
                           value={maxOpenPositions}
-                          onChange={(e) => setMaxOpenPositions(e.target.value)}
+                          onChange={e => setMaxOpenPositions(e.target.value)}
                           min="1"
                           max="50"
                         />
@@ -1413,14 +1569,16 @@ function Backtest() {
 
                 {/* Portfolio Rebalancing */}
                 <div className="advanced-subsection">
-                  <h4><PieChart size={14} /> Portfolio Rebalancing</h4>
+                  <h4>
+                    <PieChart size={14} /> Portfolio Rebalancing
+                  </h4>
                   <div className="advanced-row">
                     <div className="toggle-row">
                       <label className="toggle-label">
                         <input
                           type="checkbox"
                           checked={enableRebalancing}
-                          onChange={(e) => setEnableRebalancing(e.target.checked)}
+                          onChange={e => setEnableRebalancing(e.target.checked)}
                         />
                         <span className="toggle-slider"></span>
                         Enable Rebalancing
@@ -1429,10 +1587,11 @@ function Backtest() {
                     {enableRebalancing && (
                       <>
                         <div className="advanced-field">
-                          <label>Frequency</label>
+                          <label htmlFor="rebalance-frequency">Frequency</label>
                           <select
+                            id="rebalance-frequency"
                             value={rebalanceFrequency}
-                            onChange={(e) => setRebalanceFrequency(e.target.value)}
+                            onChange={e => setRebalanceFrequency(e.target.value)}
                           >
                             <option value="weekly">Weekly</option>
                             <option value="monthly">Monthly</option>
@@ -1440,11 +1599,12 @@ function Backtest() {
                           </select>
                         </div>
                         <div className="advanced-field">
-                          <label>Threshold %</label>
+                          <label htmlFor="rebalance-threshold">Threshold %</label>
                           <input
+                            id="rebalance-threshold"
                             type="number"
                             value={rebalanceThreshold}
-                            onChange={(e) => setRebalanceThreshold(e.target.value)}
+                            onChange={e => setRebalanceThreshold(e.target.value)}
                             min="1"
                             max="20"
                             step="1"
@@ -1456,21 +1616,25 @@ function Backtest() {
                   {enableRebalancing && (
                     <div className="info-hint">
                       <Info size={12} />
-                      <span>Rebalance when allocation deviates by {rebalanceThreshold}% from target</span>
+                      <span>
+                        Rebalance when allocation deviates by {rebalanceThreshold}% from target
+                      </span>
                     </div>
                   )}
                 </div>
 
                 {/* Benchmark Comparison */}
                 <div className="advanced-subsection">
-                  <h4><BarChart2 size={14} /> Benchmark Comparison</h4>
+                  <h4>
+                    <BarChart2 size={14} /> Benchmark Comparison
+                  </h4>
                   <div className="advanced-row">
                     <div className="toggle-row">
                       <label className="toggle-label">
                         <input
                           type="checkbox"
                           checked={enableBenchmark}
-                          onChange={(e) => setEnableBenchmark(e.target.checked)}
+                          onChange={e => setEnableBenchmark(e.target.checked)}
                         />
                         <span className="toggle-slider"></span>
                         Compare to Benchmark
@@ -1478,15 +1642,20 @@ function Backtest() {
                     </div>
                     {enableBenchmark && (
                       <div className="advanced-field">
-                        <label>Benchmark</label>
+                        <label htmlFor="benchmark-select">Benchmark</label>
                         <select
+                          id="benchmark-select"
                           value={benchmark}
-                          onChange={(e) => setBenchmark(e.target.value)}
+                          onChange={e => setBenchmark(e.target.value)}
                         >
                           {Object.values(BENCHMARKS)
-                            .filter(b => b.assetType === (assetClass === 'stocks' ? 'stock' : assetClass))
+                            .filter(
+                              b => b.assetType === (assetClass === 'stocks' ? 'stock' : assetClass)
+                            )
                             .map(b => (
-                              <option key={b.id} value={b.id}>{b.name}</option>
+                              <option key={b.id} value={b.id}>
+                                {b.name}
+                              </option>
                             ))}
                         </select>
                       </div>
@@ -1496,14 +1665,16 @@ function Backtest() {
 
                 {/* Walk-Forward Validation */}
                 <div className="advanced-subsection">
-                  <h4><GitBranch size={14} /> Walk-Forward Validation</h4>
+                  <h4>
+                    <GitBranch size={14} /> Walk-Forward Validation
+                  </h4>
                   <div className="advanced-row">
                     <div className="toggle-row">
                       <label className="toggle-label">
                         <input
                           type="checkbox"
                           checked={enableWalkForward}
-                          onChange={(e) => setEnableWalkForward(e.target.checked)}
+                          onChange={e => setEnableWalkForward(e.target.checked)}
                         />
                         <span className="toggle-slider"></span>
                         Enable Validation
@@ -1511,14 +1682,15 @@ function Backtest() {
                     </div>
                     {enableWalkForward && (
                       <div className="advanced-field">
-                        <label>In-Sample Ratio</label>
+                        <label htmlFor="in-sample-ratio">In-Sample Ratio</label>
                         <input
+                          id="in-sample-ratio"
                           type="range"
                           min="0.5"
                           max="0.8"
                           step="0.05"
                           value={inSampleRatio}
-                          onChange={(e) => setInSampleRatio(parseFloat(e.target.value))}
+                          onChange={e => setInSampleRatio(parseFloat(e.target.value))}
                         />
                         <span className="range-value">{Math.round(inSampleRatio * 100)}%</span>
                       </div>
@@ -1528,14 +1700,16 @@ function Backtest() {
 
                 {/* Monte Carlo Simulation */}
                 <div className="advanced-subsection">
-                  <h4><Shuffle size={14} /> Monte Carlo Simulation</h4>
+                  <h4>
+                    <Shuffle size={14} /> Monte Carlo Simulation
+                  </h4>
                   <div className="advanced-row">
                     <div className="toggle-row">
                       <label className="toggle-label">
                         <input
                           type="checkbox"
                           checked={enableMonteCarlo}
-                          onChange={(e) => setEnableMonteCarlo(e.target.checked)}
+                          onChange={e => setEnableMonteCarlo(e.target.checked)}
                         />
                         <span className="toggle-slider"></span>
                         Enable Monte Carlo
@@ -1543,11 +1717,12 @@ function Backtest() {
                     </div>
                     {enableMonteCarlo && (
                       <div className="advanced-field">
-                        <label>Simulations</label>
+                        <label htmlFor="monte-carlo-simulations">Simulations</label>
                         <input
+                          id="monte-carlo-simulations"
                           type="number"
                           value={monteCarloSimulations}
-                          onChange={(e) => setMonteCarloSimulations(e.target.value)}
+                          onChange={e => setMonteCarloSimulations(e.target.value)}
                           placeholder="1000"
                           step="100"
                           min="100"
@@ -1560,14 +1735,16 @@ function Backtest() {
 
                 {/* Parameter Optimization */}
                 <div className="advanced-subsection">
-                  <h4><Sliders size={14} /> Parameter Optimization</h4>
+                  <h4>
+                    <Sliders size={14} /> Parameter Optimization
+                  </h4>
                   <div className="advanced-row">
                     <div className="toggle-row">
                       <label className="toggle-label">
                         <input
                           type="checkbox"
                           checked={enableOptimization}
-                          onChange={(e) => setEnableOptimization(e.target.checked)}
+                          onChange={e => setEnableOptimization(e.target.checked)}
                         />
                         <span className="toggle-slider"></span>
                         Enable Optimization
@@ -1575,16 +1752,21 @@ function Backtest() {
                     </div>
                     {enableOptimization && (
                       <div className="advanced-field">
-                        <label>Objective</label>
+                        <label htmlFor="optimization-objective">Objective</label>
                         <select
+                          id="optimization-objective"
                           value={optimizationObjective}
-                          onChange={(e) => setOptimizationObjective(e.target.value)}
+                          onChange={e => setOptimizationObjective(e.target.value)}
                         >
                           <option value={OPTIMIZATION_OBJECTIVES.SHARPE_RATIO}>Sharpe Ratio</option>
                           <option value={OPTIMIZATION_OBJECTIVES.TOTAL_RETURN}>Total Return</option>
                           <option value={OPTIMIZATION_OBJECTIVES.CALMAR_RATIO}>Calmar Ratio</option>
-                          <option value={OPTIMIZATION_OBJECTIVES.SORTINO_RATIO}>Sortino Ratio</option>
-                          <option value={OPTIMIZATION_OBJECTIVES.PROFIT_FACTOR}>Profit Factor</option>
+                          <option value={OPTIMIZATION_OBJECTIVES.SORTINO_RATIO}>
+                            Sortino Ratio
+                          </option>
+                          <option value={OPTIMIZATION_OBJECTIVES.PROFIT_FACTOR}>
+                            Profit Factor
+                          </option>
                         </select>
                       </div>
                     )}
@@ -1592,26 +1774,32 @@ function Backtest() {
                   {enableOptimization && STRATEGY_PARAMETERS[strategy] && (
                     <div className="param-ranges">
                       <p className="param-hint">Parameters will be optimized using grid search</p>
-                      {Object.entries(STRATEGY_PARAMETERS[strategy]?.params || {}).map(([key, config]) => (
-                        <div key={key} className="param-range-row">
-                          <span className="param-name">{config.label}</span>
-                          <span className="param-values">{config.min} - {config.max} (step: {config.step})</span>
-                        </div>
-                      ))}
+                      {Object.entries(STRATEGY_PARAMETERS[strategy]?.params || {}).map(
+                        ([key, config]) => (
+                          <div key={key} className="param-range-row">
+                            <span className="param-name">{config.label}</span>
+                            <span className="param-values">
+                              {config.min} - {config.max} (step: {config.step})
+                            </span>
+                          </div>
+                        )
+                      )}
                     </div>
                   )}
                 </div>
 
                 {/* Strategy Comparison */}
                 <div className="advanced-subsection">
-                  <h4><Layers size={14} /> Strategy Comparison</h4>
+                  <h4>
+                    <Layers size={14} /> Strategy Comparison
+                  </h4>
                   <div className="advanced-row">
                     <div className="toggle-row">
                       <label className="toggle-label">
                         <input
                           type="checkbox"
                           checked={enableComparison}
-                          onChange={(e) => setEnableComparison(e.target.checked)}
+                          onChange={e => setEnableComparison(e.target.checked)}
                         />
                         <span className="toggle-slider"></span>
                         Compare Strategies
@@ -1627,16 +1815,21 @@ function Backtest() {
                             <input
                               type="checkbox"
                               checked={comparisonStrategies.includes(s.id)}
-                              onChange={(e) => {
+                              onChange={e => {
                                 if (e.target.checked) {
                                   if (comparisonStrategies.length < 3) {
                                     setComparisonStrategies([...comparisonStrategies, s.id])
                                   }
                                 } else {
-                                  setComparisonStrategies(comparisonStrategies.filter(id => id !== s.id))
+                                  setComparisonStrategies(
+                                    comparisonStrategies.filter(id => id !== s.id)
+                                  )
                                 }
                               }}
-                              disabled={!comparisonStrategies.includes(s.id) && comparisonStrategies.length >= 3}
+                              disabled={
+                                !comparisonStrategies.includes(s.id) &&
+                                comparisonStrategies.length >= 3
+                              }
                             />
                             <span>{s.name}</span>
                           </label>
@@ -1690,10 +1883,7 @@ function Backtest() {
                 <span>{progress.message}</span>
               </div>
               <div className="progress-bar-container">
-                <div
-                  className="progress-bar-fill"
-                  style={{ width: `${progress.progress}%` }}
-                />
+                <div className="progress-bar-fill" style={{ width: `${progress.progress}%` }} />
               </div>
               <span className="progress-percent">{Math.round(progress.progress)}%</span>
             </Card>
@@ -1709,10 +1899,7 @@ function Backtest() {
                   <p>{error}</p>
                 </div>
               </div>
-              <button
-                className="btn btn-ghost btn-sm"
-                onClick={() => setError(null)}
-              >
+              <button className="btn btn-ghost btn-sm" onClick={() => setError(null)}>
                 <X size={14} />
               </button>
             </Card>
@@ -1730,7 +1917,10 @@ function Backtest() {
                     {isPositive ? <TrendingUp size={24} /> : <TrendingDown size={24} />}
                   </div>
                   <div className="metric-content">
-                    <span className="metric-value">{isPositive ? '+' : ''}{results.totalReturn}%</span>
+                    <span className="metric-value">
+                      {isPositive ? '+' : ''}
+                      {results.totalReturn}%
+                    </span>
                     <span className="metric-label">Total Return</span>
                   </div>
                 </div>
@@ -1773,7 +1963,11 @@ function Backtest() {
                   </div>
                   <div className="metric-content">
                     <span className="metric-value">
-                      {results.profitFactor === Infinity ? '∞' : results.profitFactor === 0 ? 'N/A' : results.profitFactor}
+                      {results.profitFactor === Infinity
+                        ? '∞'
+                        : results.profitFactor === 0
+                          ? 'N/A'
+                          : results.profitFactor}
                     </span>
                     <span className="metric-label">Profit Factor</span>
                   </div>
@@ -1883,11 +2077,13 @@ function Backtest() {
                                 {selectedSymbols.length > 1 && (
                                   <select
                                     value={selectedPriceChartSymbol || selectedSymbols[0]}
-                                    onChange={(e) => setSelectedPriceChartSymbol(e.target.value)}
+                                    onChange={e => setSelectedPriceChartSymbol(e.target.value)}
                                     className="symbol-select"
                                   >
                                     {selectedSymbols.map(sym => (
-                                      <option key={sym} value={sym}>{sym}</option>
+                                      <option key={sym} value={sym}>
+                                        {sym}
+                                      </option>
                                     ))}
                                   </select>
                                 )}
@@ -1901,9 +2097,13 @@ function Backtest() {
                               </div>
                             </div>
                             <CandlestickChart
-                              ohlcvData={rawResults.ohlcvData[selectedPriceChartSymbol || selectedSymbols[0]] || []}
-                              trades={(rawResults?.trades || []).filter(t =>
-                                t.symbol === (selectedPriceChartSymbol || selectedSymbols[0])
+                              ohlcvData={
+                                rawResults.ohlcvData[
+                                  selectedPriceChartSymbol || selectedSymbols[0]
+                                ] || []
+                              }
+                              trades={(rawResults?.trades || []).filter(
+                                t => t.symbol === (selectedPriceChartSymbol || selectedSymbols[0])
                               )}
                               symbol={selectedPriceChartSymbol || selectedSymbols[0]}
                               height={350}
@@ -1955,7 +2155,9 @@ function Backtest() {
                         <div className="chart-section benchmark-comparison">
                           <h4>vs {BENCHMARKS[benchmark]?.name}</h4>
                           <div className="comparison-metrics">
-                            <div className={`comparison-metric ${benchmarkResults.comparison.outperformedReturn ? 'positive' : 'negative'}`}>
+                            <div
+                              className={`comparison-metric ${benchmarkResults.comparison.outperformedReturn ? 'positive' : 'negative'}`}
+                            >
                               <span className="comparison-label">Excess Return</span>
                               <span className="comparison-value">
                                 {benchmarkResults.comparison.excessReturn >= 0 ? '+' : ''}
@@ -1964,19 +2166,27 @@ function Backtest() {
                             </div>
                             <div className="comparison-metric">
                               <span className="comparison-label">Alpha</span>
-                              <span className="comparison-value">{benchmarkResults.comparison.alpha}%</span>
+                              <span className="comparison-value">
+                                {benchmarkResults.comparison.alpha}%
+                              </span>
                             </div>
                             <div className="comparison-metric">
                               <span className="comparison-label">Beta</span>
-                              <span className="comparison-value">{benchmarkResults.comparison.beta}</span>
+                              <span className="comparison-value">
+                                {benchmarkResults.comparison.beta}
+                              </span>
                             </div>
                             <div className="comparison-metric">
                               <span className="comparison-label">Correlation</span>
-                              <span className="comparison-value">{benchmarkResults.comparison.correlation}</span>
+                              <span className="comparison-value">
+                                {benchmarkResults.comparison.correlation}
+                              </span>
                             </div>
                             <div className="comparison-metric">
                               <span className="comparison-label">Info Ratio</span>
-                              <span className="comparison-value">{benchmarkResults.comparison.informationRatio}</span>
+                              <span className="comparison-value">
+                                {benchmarkResults.comparison.informationRatio}
+                              </span>
                             </div>
                           </div>
                         </div>
@@ -1992,7 +2202,9 @@ function Backtest() {
                                 className={`monthly-bar ${ret >= 0 ? 'positive' : 'negative'}`}
                                 style={{ height: `${Math.abs(ret) * 8}px` }}
                               />
-                              <span className="monthly-label">{['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'][i]}</span>
+                              <span className="monthly-label">
+                                {['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'][i]}
+                              </span>
                             </div>
                           ))}
                         </div>
@@ -2007,13 +2219,18 @@ function Backtest() {
                           <Info size={24} />
                           <h4>No Trades Generated</h4>
                           <p>
-                            The strategy did not generate any trade signals during this period.
-                            This can happen when market conditions don't trigger the strategy's buy/sell rules.
+                            The strategy did not generate any trade signals during this period. This
+                            can happen when market conditions don&apos;t trigger the strategy&apos;s
+                            buy/sell rules.
                           </p>
                           <ul>
-                            <li>RSI Momentum: Only trades when RSI drops below 30 or rises above 70</li>
+                            <li>
+                              RSI Momentum: Only trades when RSI drops below 30 or rises above 70
+                            </li>
                             <li>MA Crossover: Only trades when 50-day MA crosses the 200-day MA</li>
-                            <li>Try a longer date range or different symbols to see more signals</li>
+                            <li>
+                              Try a longer date range or different symbols to see more signals
+                            </li>
                           </ul>
                         </div>
                       ) : (
@@ -2031,16 +2248,26 @@ function Backtest() {
                           {results.trades.map(trade => (
                             <div key={trade.id} className="trades-row">
                               <span className="trade-symbol">{trade.symbol}</span>
-                              <span className={`trade-type ${trade.type.toLowerCase()}`}>{trade.type}</span>
+                              <span className={`trade-type ${trade.type.toLowerCase()}`}>
+                                {trade.type}
+                              </span>
                               <span className="trade-date">{trade.date}</span>
                               <span className="trade-price">{formatCurrency(trade.price)}</span>
                               <span className="trade-shares">{trade.shares}</span>
-                              <span className={`trade-pnl ${trade.pnl >= 0 ? 'positive' : 'negative'}`}>
-                                {trade.pnl >= 0 ? '+' : ''}{formatCurrency(trade.pnl)}
-                                <small>({trade.pnlPercent >= 0 ? '+' : ''}{Number(trade.pnlPercent).toFixed(2)}%)</small>
+                              <span
+                                className={`trade-pnl ${trade.pnl >= 0 ? 'positive' : 'negative'}`}
+                              >
+                                {trade.pnl >= 0 ? '+' : ''}
+                                {formatCurrency(trade.pnl)}
+                                <small>
+                                  ({trade.pnlPercent >= 0 ? '+' : ''}
+                                  {Number(trade.pnlPercent).toFixed(2)}%)
+                                </small>
                               </span>
                               <span className={`trade-exit-reason ${trade.exitReason || ''}`}>
-                                {trade.exitReason ? trade.exitReason.replace('_', ' ').toUpperCase() : '-'}
+                                {trade.exitReason
+                                  ? trade.exitReason.replace('_', ' ').toUpperCase()
+                                  : '-'}
                               </span>
                               {parseFloat(slippagePercent) > 0 && (
                                 <span className="trade-slippage negative">
@@ -2063,7 +2290,10 @@ function Backtest() {
                             <div className="win-bar" style={{ width: `${results.winRate}%` }}>
                               <span>{results.winningTrades} wins</span>
                             </div>
-                            <div className="loss-bar" style={{ width: `${100 - results.winRate}%` }}>
+                            <div
+                              className="loss-bar"
+                              style={{ width: `${100 - results.winRate}%` }}
+                            >
                               <span>{results.losingTrades} losses</span>
                             </div>
                           </div>
@@ -2082,11 +2312,15 @@ function Backtest() {
                             </div>
                             <div className="stat-row">
                               <span>Largest Win</span>
-                              <span className="positive">+{formatCurrency(results.largestWin)}</span>
+                              <span className="positive">
+                                +{formatCurrency(results.largestWin)}
+                              </span>
                             </div>
                             <div className="stat-row">
                               <span>Largest Loss</span>
-                              <span className="negative">{formatCurrency(results.largestLoss)}</span>
+                              <span className="negative">
+                                {formatCurrency(results.largestLoss)}
+                              </span>
                             </div>
                             <div className="stat-row">
                               <span>Avg Holding Period</span>
@@ -2095,7 +2329,9 @@ function Backtest() {
                             {results.consecutiveLosses && (
                               <div className="stat-row">
                                 <span>Max Consecutive Losses</span>
-                                <span className="negative">{results.consecutiveLosses.maxConsecutiveLosses}</span>
+                                <span className="negative">
+                                  {results.consecutiveLosses.maxConsecutiveLosses}
+                                </span>
                               </div>
                             )}
                           </div>
@@ -2110,12 +2346,15 @@ function Backtest() {
                             </div>
                             <div className="stat-row">
                               <span>Final Value</span>
-                              <span className="highlight">{formatCurrency(results.finalValue)}</span>
+                              <span className="highlight">
+                                {formatCurrency(results.finalValue)}
+                              </span>
                             </div>
                             <div className="stat-row">
                               <span>Total Profit</span>
                               <span className={results.totalProfit >= 0 ? 'positive' : 'negative'}>
-                                {results.totalProfit >= 0 ? '+' : ''}{formatCurrency(results.totalProfit)}
+                                {results.totalProfit >= 0 ? '+' : ''}
+                                {formatCurrency(results.totalProfit)}
                               </span>
                             </div>
                           </div>
@@ -2135,15 +2374,23 @@ function Backtest() {
                             </div>
                             <div className="stat-row">
                               <span>Value at Risk (95%)</span>
-                              <span className="negative">{results.valueAtRisk ? `${results.valueAtRisk.toFixed(2)}%` : 'N/A'}</span>
+                              <span className="negative">
+                                {results.valueAtRisk ? `${results.valueAtRisk.toFixed(2)}%` : 'N/A'}
+                              </span>
                             </div>
                             <div className="stat-row">
                               <span>CVaR / Expected Shortfall</span>
-                              <span className="negative">{results.conditionalVaR ? `${results.conditionalVaR.toFixed(2)}%` : 'N/A'}</span>
+                              <span className="negative">
+                                {results.conditionalVaR
+                                  ? `${results.conditionalVaR.toFixed(2)}%`
+                                  : 'N/A'}
+                              </span>
                             </div>
                             <div className="stat-row">
                               <span>Ulcer Index</span>
-                              <span>{results.ulcerIndex ? results.ulcerIndex.toFixed(2) : 'N/A'}</span>
+                              <span>
+                                {results.ulcerIndex ? results.ulcerIndex.toFixed(2) : 'N/A'}
+                              </span>
                             </div>
                             <div className="stat-row">
                               <span>Recovery Factor</span>
@@ -2161,17 +2408,27 @@ function Backtest() {
                         {/* Extended Institutional Metrics */}
                         {extendedMetrics && (
                           <div className="analysis-section extended-metrics">
-                            <h4><Award size={14} /> Extended Metrics</h4>
+                            <h4>
+                              <Award size={14} /> Extended Metrics
+                            </h4>
                             <div className="stats-list">
                               <div className="stat-row">
                                 <span>Omega Ratio</span>
-                                <span className={extendedMetrics.omegaRatio > 1 ? 'positive' : 'negative'}>
+                                <span
+                                  className={
+                                    extendedMetrics.omegaRatio > 1 ? 'positive' : 'negative'
+                                  }
+                                >
                                   {extendedMetrics.omegaRatio?.toFixed(2) || 'N/A'}
                                 </span>
                               </div>
                               <div className="stat-row">
                                 <span>Tail Ratio</span>
-                                <span className={extendedMetrics.tailRatio > 1 ? 'positive' : 'negative'}>
+                                <span
+                                  className={
+                                    extendedMetrics.tailRatio > 1 ? 'positive' : 'negative'
+                                  }
+                                >
                                   {extendedMetrics.tailRatio?.toFixed(2) || 'N/A'}
                                 </span>
                               </div>
@@ -2181,7 +2438,9 @@ function Backtest() {
                               </div>
                               <div className="stat-row">
                                 <span>Skewness</span>
-                                <span className={extendedMetrics.skewness > 0 ? 'positive' : 'negative'}>
+                                <span
+                                  className={extendedMetrics.skewness > 0 ? 'positive' : 'negative'}
+                                >
                                   {extendedMetrics.skewness?.toFixed(2) || 'N/A'}
                                 </span>
                               </div>
@@ -2193,11 +2452,15 @@ function Backtest() {
                                 <>
                                   <div className="stat-row">
                                     <span>Max Win Streak</span>
-                                    <span className="positive">{extendedMetrics.streakAnalysis.maxWinStreak}</span>
+                                    <span className="positive">
+                                      {extendedMetrics.streakAnalysis.maxWinStreak}
+                                    </span>
                                   </div>
                                   <div className="stat-row">
                                     <span>Max Loss Streak</span>
-                                    <span className="negative">{extendedMetrics.streakAnalysis.maxLossStreak}</span>
+                                    <span className="negative">
+                                      {extendedMetrics.streakAnalysis.maxLossStreak}
+                                    </span>
                                   </div>
                                 </>
                               )}
@@ -2226,9 +2489,12 @@ function Backtest() {
                       {/* Rolling Performance Metrics */}
                       {rollingMetrics && Object.keys(rollingMetrics).length > 0 && (
                         <div className="rolling-metrics-section">
-                          <h4><Activity size={14} /> Rolling Performance</h4>
+                          <h4>
+                            <Activity size={14} /> Rolling Performance
+                          </h4>
                           <p className="section-description">
-                            Track how key metrics vary over time with 3-month, 6-month, and 1-year rolling windows.
+                            Track how key metrics vary over time with 3-month, 6-month, and 1-year
+                            rolling windows.
                           </p>
                           <RollingMetricsChart
                             rollingData={rollingMetrics}
@@ -2247,36 +2513,75 @@ function Backtest() {
                       {/* Visual Timeline */}
                       <div className="validation-timeline-section">
                         <WalkForwardTimeline
-                          validationResults={validationResults.robustness ? validationResults : {
-                            inSample: validationResults.inSample,
-                            outOfSample: validationResults.outOfSample,
-                            robustness: {
-                              score: validationResults.robustnessScore || 0,
-                              grade: getRobustnessGrade(validationResults.robustnessScore || 0).grade,
-                              returnDegradation: validationResults.inSample?.metrics?.totalReturn && validationResults.outOfSample?.metrics?.totalReturn
-                                ? ((validationResults.inSample.metrics.totalReturn - validationResults.outOfSample.metrics.totalReturn) / Math.abs(validationResults.inSample.metrics.totalReturn || 1)) * 100
-                                : 0,
-                              sharpeDegradation: validationResults.inSample?.metrics?.sharpeRatio && validationResults.outOfSample?.metrics?.sharpeRatio
-                                ? ((validationResults.inSample.metrics.sharpeRatio - validationResults.outOfSample.metrics.sharpeRatio) / Math.abs(validationResults.inSample.metrics.sharpeRatio || 1)) * 100
-                                : 0,
-                              winRateDegradation: validationResults.inSample?.metrics?.winRate && validationResults.outOfSample?.metrics?.winRate
-                                ? ((validationResults.inSample.metrics.winRate - validationResults.outOfSample.metrics.winRate) / Math.abs(validationResults.inSample.metrics.winRate || 1)) * 100
-                                : 0,
-                              drawdownIncrease: validationResults.inSample?.metrics?.maxDrawdown && validationResults.outOfSample?.metrics?.maxDrawdown
-                                ? Math.abs(validationResults.outOfSample.metrics.maxDrawdown) - Math.abs(validationResults.inSample.metrics.maxDrawdown)
-                                : 0,
-                              comparison: {
-                                inSampleReturn: validationResults.inSample?.metrics?.totalReturn,
-                                outOfSampleReturn: validationResults.outOfSample?.metrics?.totalReturn,
-                                inSampleSharpe: validationResults.inSample?.metrics?.sharpeRatio,
-                                outOfSampleSharpe: validationResults.outOfSample?.metrics?.sharpeRatio,
-                                inSampleWinRate: validationResults.inSample?.metrics?.winRate,
-                                outOfSampleWinRate: validationResults.outOfSample?.metrics?.winRate,
-                                inSampleDrawdown: validationResults.inSample?.metrics?.maxDrawdown,
-                                outOfSampleDrawdown: validationResults.outOfSample?.metrics?.maxDrawdown
-                              }
-                            }
-                          }}
+                          validationResults={
+                            validationResults.robustness
+                              ? validationResults
+                              : {
+                                  inSample: validationResults.inSample,
+                                  outOfSample: validationResults.outOfSample,
+                                  robustness: {
+                                    score: validationResults.robustnessScore || 0,
+                                    grade: getRobustnessGrade(
+                                      validationResults.robustnessScore || 0
+                                    ).grade,
+                                    returnDegradation:
+                                      validationResults.inSample?.metrics?.totalReturn &&
+                                      validationResults.outOfSample?.metrics?.totalReturn
+                                        ? ((validationResults.inSample.metrics.totalReturn -
+                                            validationResults.outOfSample.metrics.totalReturn) /
+                                            Math.abs(
+                                              validationResults.inSample.metrics.totalReturn || 1
+                                            )) *
+                                          100
+                                        : 0,
+                                    sharpeDegradation:
+                                      validationResults.inSample?.metrics?.sharpeRatio &&
+                                      validationResults.outOfSample?.metrics?.sharpeRatio
+                                        ? ((validationResults.inSample.metrics.sharpeRatio -
+                                            validationResults.outOfSample.metrics.sharpeRatio) /
+                                            Math.abs(
+                                              validationResults.inSample.metrics.sharpeRatio || 1
+                                            )) *
+                                          100
+                                        : 0,
+                                    winRateDegradation:
+                                      validationResults.inSample?.metrics?.winRate &&
+                                      validationResults.outOfSample?.metrics?.winRate
+                                        ? ((validationResults.inSample.metrics.winRate -
+                                            validationResults.outOfSample.metrics.winRate) /
+                                            Math.abs(
+                                              validationResults.inSample.metrics.winRate || 1
+                                            )) *
+                                          100
+                                        : 0,
+                                    drawdownIncrease:
+                                      validationResults.inSample?.metrics?.maxDrawdown &&
+                                      validationResults.outOfSample?.metrics?.maxDrawdown
+                                        ? Math.abs(
+                                            validationResults.outOfSample.metrics.maxDrawdown
+                                          ) -
+                                          Math.abs(validationResults.inSample.metrics.maxDrawdown)
+                                        : 0,
+                                    comparison: {
+                                      inSampleReturn:
+                                        validationResults.inSample?.metrics?.totalReturn,
+                                      outOfSampleReturn:
+                                        validationResults.outOfSample?.metrics?.totalReturn,
+                                      inSampleSharpe:
+                                        validationResults.inSample?.metrics?.sharpeRatio,
+                                      outOfSampleSharpe:
+                                        validationResults.outOfSample?.metrics?.sharpeRatio,
+                                      inSampleWinRate: validationResults.inSample?.metrics?.winRate,
+                                      outOfSampleWinRate:
+                                        validationResults.outOfSample?.metrics?.winRate,
+                                      inSampleDrawdown:
+                                        validationResults.inSample?.metrics?.maxDrawdown,
+                                      outOfSampleDrawdown:
+                                        validationResults.outOfSample?.metrics?.maxDrawdown,
+                                    },
+                                  },
+                                }
+                          }
                           height={140}
                         />
                       </div>
@@ -2286,13 +2591,17 @@ function Backtest() {
                           <div
                             className="score-circle"
                             style={{
-                              borderColor: getRobustnessGrade(validationResults.robustnessScore || 0).color
+                              borderColor: getRobustnessGrade(
+                                validationResults.robustnessScore || 0
+                              ).color,
                             }}
                           >
                             <span className="score-grade">
                               {getRobustnessGrade(validationResults.robustnessScore || 0).grade}
                             </span>
-                            <span className="score-value">{Math.round(validationResults.robustnessScore || 0)}</span>
+                            <span className="score-value">
+                              {Math.round(validationResults.robustnessScore || 0)}
+                            </span>
                           </div>
                           <div className="score-label">Robustness Score</div>
                         </div>
@@ -2302,7 +2611,9 @@ function Backtest() {
                             {validationResults.warnings.map((warning, i) => (
                               <div key={i} className={`warning-card ${warning.level || ''}`}>
                                 <AlertTriangle size={16} />
-                                <span>{typeof warning === 'string' ? warning : warning.message}</span>
+                                <span>
+                                  {typeof warning === 'string' ? warning : warning.message}
+                                </span>
                               </div>
                             ))}
                           </div>
@@ -2322,26 +2633,71 @@ function Backtest() {
                             <>
                               <div className="comparison-row">
                                 <span>Total Return</span>
-                                <span>{validationResults.inSample.metrics?.totalReturn?.toFixed(2)}%</span>
-                                <span>{validationResults.outOfSample.metrics?.totalReturn?.toFixed(2)}%</span>
-                                <span className={validationResults.outOfSample.metrics?.totalReturn < validationResults.inSample.metrics?.totalReturn ? 'negative' : 'positive'}>
-                                  {((validationResults.outOfSample.metrics?.totalReturn - validationResults.inSample.metrics?.totalReturn) / Math.abs(validationResults.inSample.metrics?.totalReturn || 1) * 100).toFixed(0)}%
+                                <span>
+                                  {validationResults.inSample.metrics?.totalReturn?.toFixed(2)}%
+                                </span>
+                                <span>
+                                  {validationResults.outOfSample.metrics?.totalReturn?.toFixed(2)}%
+                                </span>
+                                <span
+                                  className={
+                                    validationResults.outOfSample.metrics?.totalReturn <
+                                    validationResults.inSample.metrics?.totalReturn
+                                      ? 'negative'
+                                      : 'positive'
+                                  }
+                                >
+                                  {(
+                                    ((validationResults.outOfSample.metrics?.totalReturn -
+                                      validationResults.inSample.metrics?.totalReturn) /
+                                      Math.abs(
+                                        validationResults.inSample.metrics?.totalReturn || 1
+                                      )) *
+                                    100
+                                  ).toFixed(0)}
+                                  %
                                 </span>
                               </div>
                               <div className="comparison-row">
                                 <span>Sharpe Ratio</span>
                                 <span>{validationResults.inSample.metrics?.sharpeRatio}</span>
                                 <span>{validationResults.outOfSample.metrics?.sharpeRatio}</span>
-                                <span className={validationResults.outOfSample.metrics?.sharpeRatio < validationResults.inSample.metrics?.sharpeRatio ? 'negative' : 'positive'}>
-                                  {((validationResults.outOfSample.metrics?.sharpeRatio - validationResults.inSample.metrics?.sharpeRatio) / Math.abs(validationResults.inSample.metrics?.sharpeRatio || 1) * 100).toFixed(0)}%
+                                <span
+                                  className={
+                                    validationResults.outOfSample.metrics?.sharpeRatio <
+                                    validationResults.inSample.metrics?.sharpeRatio
+                                      ? 'negative'
+                                      : 'positive'
+                                  }
+                                >
+                                  {(
+                                    ((validationResults.outOfSample.metrics?.sharpeRatio -
+                                      validationResults.inSample.metrics?.sharpeRatio) /
+                                      Math.abs(
+                                        validationResults.inSample.metrics?.sharpeRatio || 1
+                                      )) *
+                                    100
+                                  ).toFixed(0)}
+                                  %
                                 </span>
                               </div>
                               <div className="comparison-row">
                                 <span>Win Rate</span>
                                 <span>{validationResults.inSample.metrics?.winRate}%</span>
                                 <span>{validationResults.outOfSample.metrics?.winRate}%</span>
-                                <span className={validationResults.outOfSample.metrics?.winRate < validationResults.inSample.metrics?.winRate ? 'negative' : 'positive'}>
-                                  {(validationResults.outOfSample.metrics?.winRate - validationResults.inSample.metrics?.winRate).toFixed(1)}pp
+                                <span
+                                  className={
+                                    validationResults.outOfSample.metrics?.winRate <
+                                    validationResults.inSample.metrics?.winRate
+                                      ? 'negative'
+                                      : 'positive'
+                                  }
+                                >
+                                  {(
+                                    validationResults.outOfSample.metrics?.winRate -
+                                    validationResults.inSample.metrics?.winRate
+                                  ).toFixed(1)}
+                                  pp
                                 </span>
                               </div>
                             </>
@@ -2381,25 +2737,32 @@ function Backtest() {
                             </div>
                             <div className="mc-stat">
                               <span className="mc-stat-label">Simulations</span>
-                              <span className="mc-stat-value">{monteCarloResults.simulations?.length || 0}</span>
+                              <span className="mc-stat-value">
+                                {monteCarloResults.simulations?.length || 0}
+                              </span>
                             </div>
                             <div className="mc-stat">
                               <span className="mc-stat-label">Elapsed Time</span>
-                              <span className="mc-stat-value">{(monteCarloResults.elapsedMs / 1000).toFixed(1)}s</span>
+                              <span className="mc-stat-value">
+                                {(monteCarloResults.elapsedMs / 1000).toFixed(1)}s
+                              </span>
                             </div>
                           </div>
 
                           <div className="mc-section">
                             <h4>Confidence Intervals (Final Value)</h4>
                             <div className="confidence-intervals">
-                              {monteCarloResults.confidenceIntervals && Object.entries(monteCarloResults.confidenceIntervals).map(([level, data]) => (
-                                <div key={level} className="ci-row">
-                                  <span className="ci-level">{level}% CI</span>
-                                  <span className="ci-range">
-                                    {formatCurrency(data.lower)} - {formatCurrency(data.upper)}
-                                  </span>
-                                </div>
-                              ))}
+                              {monteCarloResults.confidenceIntervals &&
+                                Object.entries(monteCarloResults.confidenceIntervals).map(
+                                  ([level, data]) => (
+                                    <div key={level} className="ci-row">
+                                      <span className="ci-level">{level}% CI</span>
+                                      <span className="ci-range">
+                                        {formatCurrency(data.lower)} - {formatCurrency(data.upper)}
+                                      </span>
+                                    </div>
+                                  )
+                                )}
                             </div>
                           </div>
 
@@ -2410,19 +2773,33 @@ function Backtest() {
                                 <>
                                   <div className="stat-row">
                                     <span>Median Return</span>
-                                    <span>{monteCarloResults.statistics.totalReturn.median?.toFixed(2)}%</span>
+                                    <span>
+                                      {monteCarloResults.statistics.totalReturn.median?.toFixed(2)}%
+                                    </span>
                                   </div>
                                   <div className="stat-row">
                                     <span>5th Percentile (Worst)</span>
-                                    <span className="negative">{monteCarloResults.statistics.totalReturn.percentile5?.toFixed(2)}%</span>
+                                    <span className="negative">
+                                      {monteCarloResults.statistics.totalReturn.percentile5?.toFixed(
+                                        2
+                                      )}
+                                      %
+                                    </span>
                                   </div>
                                   <div className="stat-row">
                                     <span>95th Percentile (Best)</span>
-                                    <span className="positive">{monteCarloResults.statistics.totalReturn.percentile95?.toFixed(2)}%</span>
+                                    <span className="positive">
+                                      {monteCarloResults.statistics.totalReturn.percentile95?.toFixed(
+                                        2
+                                      )}
+                                      %
+                                    </span>
                                   </div>
                                   <div className="stat-row">
                                     <span>Standard Deviation</span>
-                                    <span>{monteCarloResults.statistics.totalReturn.std?.toFixed(2)}%</span>
+                                    <span>
+                                      {monteCarloResults.statistics.totalReturn.std?.toFixed(2)}%
+                                    </span>
                                   </div>
                                 </>
                               )}
@@ -2433,27 +2810,32 @@ function Backtest() {
                           <div className="mc-section">
                             <h4>Return Distribution</h4>
                             <div className="mc-histogram">
-                              {monteCarloResults.simulations && (() => {
-                                const histogram = generateHistogram(
-                                  monteCarloResults.simulations.map(s => s.totalReturn),
-                                  20
-                                )
-                                const maxCount = Math.max(...histogram.map(h => h.count))
-                                return histogram.map((bin, i) => (
-                                  <div key={i} className="histogram-bar-container">
-                                    <div
-                                      className={`histogram-bar ${bin.binMid >= 0 ? 'positive' : 'negative'}`}
-                                      style={{ height: `${(bin.count / maxCount) * 100}%` }}
-                                      title={`${bin.binStart.toFixed(1)}% to ${bin.binEnd.toFixed(1)}%: ${bin.count} simulations`}
-                                    />
-                                  </div>
-                                ))
-                              })()}
+                              {monteCarloResults.simulations &&
+                                (() => {
+                                  const histogram = generateHistogram(
+                                    monteCarloResults.simulations.map(s => s.totalReturn),
+                                    20
+                                  )
+                                  const maxCount = Math.max(...histogram.map(h => h.count))
+                                  return histogram.map((bin, i) => (
+                                    <div key={i} className="histogram-bar-container">
+                                      <div
+                                        className={`histogram-bar ${bin.binMid >= 0 ? 'positive' : 'negative'}`}
+                                        style={{ height: `${(bin.count / maxCount) * 100}%` }}
+                                        title={`${bin.binStart.toFixed(1)}% to ${bin.binEnd.toFixed(1)}%: ${bin.count} simulations`}
+                                      />
+                                    </div>
+                                  ))
+                                })()}
                             </div>
                             <div className="histogram-labels">
-                              <span>{monteCarloResults.statistics?.totalReturn?.min?.toFixed(0)}%</span>
+                              <span>
+                                {monteCarloResults.statistics?.totalReturn?.min?.toFixed(0)}%
+                              </span>
                               <span>Return Distribution</span>
-                              <span>{monteCarloResults.statistics?.totalReturn?.max?.toFixed(0)}%</span>
+                              <span>
+                                {monteCarloResults.statistics?.totalReturn?.max?.toFixed(0)}%
+                              </span>
                             </div>
                           </div>
                         </>
@@ -2467,7 +2849,9 @@ function Backtest() {
                       <div className="opt-summary">
                         <div className="opt-stat">
                           <span className="opt-stat-label">Combinations Tested</span>
-                          <span className="opt-stat-value">{optimizationResults.totalCombinations}</span>
+                          <span className="opt-stat-value">
+                            {optimizationResults.totalCombinations}
+                          </span>
                         </div>
                         <div className="opt-stat">
                           <span className="opt-stat-label">Best {optimizationObjective}</span>
@@ -2487,18 +2871,25 @@ function Backtest() {
                         <div className="opt-section">
                           <h4>Best Parameters</h4>
                           <div className="best-params">
-                            {Object.entries(optimizationResults.best.params || {}).map(([key, value]) => (
-                              <div key={key} className="param-chip">
-                                <span className="param-key">{key}</span>
-                                <span className="param-value">{value}</span>
-                              </div>
-                            ))}
+                            {Object.entries(optimizationResults.best.params || {}).map(
+                              ([key, value]) => (
+                                <div key={key} className="param-chip">
+                                  <span className="param-key">{key}</span>
+                                  <span className="param-value">{value}</span>
+                                </div>
+                              )
+                            )}
                           </div>
                           {optimizationResults.best.metrics && (
                             <div className="best-metrics">
-                              <span>Return: {optimizationResults.best.metrics.totalReturn?.toFixed(2)}%</span>
+                              <span>
+                                Return: {optimizationResults.best.metrics.totalReturn?.toFixed(2)}%
+                              </span>
                               <span>Sharpe: {optimizationResults.best.metrics.sharpeRatio}</span>
-                              <span>Drawdown: {optimizationResults.best.metrics.maxDrawdown?.toFixed(2)}%</span>
+                              <span>
+                                Drawdown: {optimizationResults.best.metrics.maxDrawdown?.toFixed(2)}
+                                %
+                              </span>
                             </div>
                           )}
                         </div>
@@ -2518,10 +2909,18 @@ function Backtest() {
                             <div key={i} className={`opt-row ${i === 0 ? 'best' : ''}`}>
                               <span className="opt-rank">#{i + 1}</span>
                               <span className="opt-params">
-                                {Object.entries(result.params || {}).map(([k, v]) => `${k}=${v}`).join(', ')}
+                                {Object.entries(result.params || {})
+                                  .map(([k, v]) => `${k}=${v}`)
+                                  .join(', ')}
                               </span>
-                              <span className="opt-objective">{result.objectiveValue?.toFixed(2)}</span>
-                              <span className={result.metrics?.totalReturn >= 0 ? 'positive' : 'negative'}>
+                              <span className="opt-objective">
+                                {result.objectiveValue?.toFixed(2)}
+                              </span>
+                              <span
+                                className={
+                                  result.metrics?.totalReturn >= 0 ? 'positive' : 'negative'
+                                }
+                              >
                                 {result.metrics?.totalReturn?.toFixed(2)}%
                               </span>
                               <span>{result.metrics?.sharpeRatio}</span>
@@ -2532,9 +2931,12 @@ function Backtest() {
 
                       {optimizationResults.paretoFrontier?.length > 0 && (
                         <div className="opt-section">
-                          <h4>Pareto Frontier ({optimizationResults.paretoFrontier.length} solutions)</h4>
+                          <h4>
+                            Pareto Frontier ({optimizationResults.paretoFrontier.length} solutions)
+                          </h4>
                           <p className="pareto-description">
-                            Non-dominated solutions that offer optimal trade-offs between return and risk.
+                            Non-dominated solutions that offer optimal trade-offs between return and
+                            risk.
                           </p>
                         </div>
                       )}
@@ -2551,7 +2953,8 @@ function Backtest() {
                             {formatRegimeName(regimeAnalysis.bestRegime)}
                           </span>
                           <span className="regime-stat-sub">
-                            {regimeAnalysis.bestRegimeReturn >= 0 ? '+' : ''}{regimeAnalysis.bestRegimeReturn}% avg return
+                            {regimeAnalysis.bestRegimeReturn >= 0 ? '+' : ''}
+                            {regimeAnalysis.bestRegimeReturn}% avg return
                           </span>
                         </div>
                         <div className="regime-stat-card">
@@ -2560,17 +2963,23 @@ function Backtest() {
                             {formatRegimeName(regimeAnalysis.worstRegime)}
                           </span>
                           <span className="regime-stat-sub">
-                            {regimeAnalysis.worstRegimeReturn >= 0 ? '+' : ''}{regimeAnalysis.worstRegimeReturn}% avg return
+                            {regimeAnalysis.worstRegimeReturn >= 0 ? '+' : ''}
+                            {regimeAnalysis.worstRegimeReturn}% avg return
                           </span>
                         </div>
                         <div className="regime-stat-card">
                           <span className="regime-stat-label">Market Correlation</span>
-                          <span className={`regime-stat-value ${Math.abs(regimeAnalysis.marketCorrelation) > 0.5 ? 'warning' : ''}`}>
+                          <span
+                            className={`regime-stat-value ${Math.abs(regimeAnalysis.marketCorrelation) > 0.5 ? 'warning' : ''}`}
+                          >
                             {regimeAnalysis.marketCorrelation}
                           </span>
                           <span className="regime-stat-sub">
-                            {Math.abs(regimeAnalysis.marketCorrelation) < 0.3 ? 'Market Neutral' :
-                             regimeAnalysis.marketCorrelation > 0 ? 'Directional Long' : 'Directional Short'}
+                            {Math.abs(regimeAnalysis.marketCorrelation) < 0.3
+                              ? 'Market Neutral'
+                              : regimeAnalysis.marketCorrelation > 0
+                                ? 'Directional Long'
+                                : 'Directional Short'}
                           </span>
                         </div>
                       </div>
@@ -2596,55 +3005,73 @@ function Backtest() {
                               </div>
                               <div
                                 className="regime-bar sideways"
-                                style={{ width: `${regimeAnalysis.statistics.sidewaysPercentage}%` }}
+                                style={{
+                                  width: `${regimeAnalysis.statistics.sidewaysPercentage}%`,
+                                }}
                                 title={`Sideways: ${regimeAnalysis.statistics.sidewaysPercentage}%`}
                               >
                                 <span>{regimeAnalysis.statistics.sidewaysPercentage}%</span>
                               </div>
                             </div>
                             <div className="regime-legend">
-                              <span className="legend-item"><span className="dot bull"></span> Bull</span>
-                              <span className="legend-item"><span className="dot bear"></span> Bear</span>
-                              <span className="legend-item"><span className="dot sideways"></span> Sideways</span>
+                              <span className="legend-item">
+                                <span className="dot bull"></span> Bull
+                              </span>
+                              <span className="legend-item">
+                                <span className="dot bear"></span> Bear
+                              </span>
+                              <span className="legend-item">
+                                <span className="dot sideways"></span> Sideways
+                              </span>
                             </div>
                           </div>
                         </div>
                       )}
 
-                      {regimeAnalysis.performance && Object.keys(regimeAnalysis.performance).length > 0 && (
-                        <div className="regime-section">
-                          <h4>Performance by Regime</h4>
-                          <div className="regime-performance-grid">
-                            {Object.entries(regimeAnalysis.performance).map(([regime, metrics]) => (
-                              <div key={regime} className="regime-performance-card">
-                                <h5 style={{ color: REGIME_COLORS[regime] }}>{formatRegimeName(regime)}</h5>
-                                <div className="regime-metrics">
-                                  <div className="regime-metric">
-                                    <span className="label">Trades</span>
-                                    <span className="value">{metrics.tradeCount}</span>
+                      {regimeAnalysis.performance &&
+                        Object.keys(regimeAnalysis.performance).length > 0 && (
+                          <div className="regime-section">
+                            <h4>Performance by Regime</h4>
+                            <div className="regime-performance-grid">
+                              {Object.entries(regimeAnalysis.performance).map(
+                                ([regime, metrics]) => (
+                                  <div key={regime} className="regime-performance-card">
+                                    <h5 style={{ color: REGIME_COLORS[regime] }}>
+                                      {formatRegimeName(regime)}
+                                    </h5>
+                                    <div className="regime-metrics">
+                                      <div className="regime-metric">
+                                        <span className="label">Trades</span>
+                                        <span className="value">{metrics.tradeCount}</span>
+                                      </div>
+                                      <div className="regime-metric">
+                                        <span className="label">Win Rate</span>
+                                        <span className="value">{metrics.winRate}%</span>
+                                      </div>
+                                      <div className="regime-metric">
+                                        <span className="label">Avg Return</span>
+                                        <span
+                                          className={`value ${metrics.avgReturn >= 0 ? 'positive' : 'negative'}`}
+                                        >
+                                          {metrics.avgReturn >= 0 ? '+' : ''}
+                                          {metrics.avgReturn}%
+                                        </span>
+                                      </div>
+                                      <div className="regime-metric">
+                                        <span className="label">Profit Factor</span>
+                                        <span className="value">
+                                          {metrics.profitFactor === Infinity
+                                            ? '∞'
+                                            : metrics.profitFactor}
+                                        </span>
+                                      </div>
+                                    </div>
                                   </div>
-                                  <div className="regime-metric">
-                                    <span className="label">Win Rate</span>
-                                    <span className="value">{metrics.winRate}%</span>
-                                  </div>
-                                  <div className="regime-metric">
-                                    <span className="label">Avg Return</span>
-                                    <span className={`value ${metrics.avgReturn >= 0 ? 'positive' : 'negative'}`}>
-                                      {metrics.avgReturn >= 0 ? '+' : ''}{metrics.avgReturn}%
-                                    </span>
-                                  </div>
-                                  <div className="regime-metric">
-                                    <span className="label">Profit Factor</span>
-                                    <span className="value">
-                                      {metrics.profitFactor === Infinity ? '∞' : metrics.profitFactor}
-                                    </span>
-                                  </div>
-                                </div>
-                              </div>
-                            ))}
+                                )
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      )}
+                        )}
                     </div>
                   )}
 
@@ -2652,13 +3079,18 @@ function Backtest() {
                   {resultsTab === 'quality' && dataQuality && (
                     <div className="quality-tab">
                       <div className="quality-header">
-                        <div className="quality-score-circle" style={{ borderColor: dataQuality.grade?.color }}>
+                        <div
+                          className="quality-score-circle"
+                          style={{ borderColor: dataQuality.grade?.color }}
+                        >
                           <span className="quality-grade">{dataQuality.grade?.grade}</span>
                           <span className="quality-score">{dataQuality.score}</span>
                         </div>
                         <div className="quality-label">
                           <h4>Data Quality Score</h4>
-                          <span style={{ color: dataQuality.grade?.color }}>{dataQuality.grade?.label}</span>
+                          <span style={{ color: dataQuality.grade?.color }}>
+                            {dataQuality.grade?.label}
+                          </span>
                         </div>
                       </div>
 
@@ -2673,11 +3105,15 @@ function Backtest() {
                         </div>
                         <div className="quality-stat">
                           <span className="label">Coverage</span>
-                          <span className="value">{(dataQuality.dateRangeCoverage * 100).toFixed(0)}%</span>
+                          <span className="value">
+                            {(dataQuality.dateRangeCoverage * 100).toFixed(0)}%
+                          </span>
                         </div>
                         <div className="quality-stat">
                           <span className="label">Survivorship Risk</span>
-                          <span className={`value ${dataQuality.survivorshipBiasRisk === 'high' ? 'negative' : dataQuality.survivorshipBiasRisk === 'medium' ? 'warning' : 'positive'}`}>
+                          <span
+                            className={`value ${dataQuality.survivorshipBiasRisk === 'high' ? 'negative' : dataQuality.survivorshipBiasRisk === 'medium' ? 'warning' : 'positive'}`}
+                          >
                             {dataQuality.survivorshipBiasRisk}
                           </span>
                         </div>
@@ -2701,7 +3137,9 @@ function Backtest() {
                           <div className="gaps-list">
                             {dataQuality.gapsDetected.slice(0, 5).map((gap, i) => (
                               <div key={i} className="gap-item">
-                                <span>{gap.startDate} - {gap.endDate}</span>
+                                <span>
+                                  {gap.startDate} - {gap.endDate}
+                                </span>
                                 <span className="gap-days">{gap.days} days</span>
                               </div>
                             ))}
@@ -2724,12 +3162,24 @@ function Backtest() {
                       )}
 
                       <div className="quality-adjustments">
-                        <div className={`adjustment-item ${dataQuality.adjustedForSplits ? 'ok' : 'warning'}`}>
-                          {dataQuality.adjustedForSplits ? <Check size={14} /> : <AlertTriangle size={14} />}
+                        <div
+                          className={`adjustment-item ${dataQuality.adjustedForSplits ? 'ok' : 'warning'}`}
+                        >
+                          {dataQuality.adjustedForSplits ? (
+                            <Check size={14} />
+                          ) : (
+                            <AlertTriangle size={14} />
+                          )}
                           <span>Split Adjusted</span>
                         </div>
-                        <div className={`adjustment-item ${dataQuality.adjustedForDividends ? 'ok' : 'warning'}`}>
-                          {dataQuality.adjustedForDividends ? <Check size={14} /> : <AlertTriangle size={14} />}
+                        <div
+                          className={`adjustment-item ${dataQuality.adjustedForDividends ? 'ok' : 'warning'}`}
+                        >
+                          {dataQuality.adjustedForDividends ? (
+                            <Check size={14} />
+                          ) : (
+                            <AlertTriangle size={14} />
+                          )}
                           <span>Dividend Adjusted</span>
                         </div>
                       </div>
@@ -2737,171 +3187,242 @@ function Backtest() {
                   )}
 
                   {/* Strategy Comparison Tab */}
-                  {resultsTab === 'comparison' && comparisonResults && comparisonResults.length >= 2 && (
-                    <div className="comparison-tab">
-                      {/* Comparison Metrics Table */}
-                      <div className="comparison-table-section">
-                        <h4>Strategy Performance Comparison</h4>
-                        <div className="comparison-table-wrapper">
-                          <table className="comparison-table">
-                            <thead>
-                              <tr>
-                                <th>Metric</th>
-                                {comparisonResults.map(res => (
-                                  <th key={res.strategyId}>{res.strategyName}</th>
-                                ))}
-                              </tr>
-                            </thead>
-                            <tbody>
-                              <tr>
-                                <td>Total Return</td>
-                                {comparisonResults.map(res => (
-                                  <td key={res.strategyId} className={res.metrics.totalReturn >= 0 ? 'positive' : 'negative'}>
-                                    {res.metrics.totalReturn >= 0 ? '+' : ''}{res.metrics.totalReturn.toFixed(2)}%
-                                  </td>
-                                ))}
-                              </tr>
-                              <tr>
-                                <td>Sharpe Ratio</td>
-                                {comparisonResults.map(res => (
-                                  <td key={res.strategyId} className={res.metrics.sharpeRatio >= 1 ? 'positive' : res.metrics.sharpeRatio >= 0 ? '' : 'negative'}>
-                                    {res.metrics.sharpeRatio.toFixed(2)}
-                                  </td>
-                                ))}
-                              </tr>
-                              <tr>
-                                <td>Max Drawdown</td>
-                                {comparisonResults.map(res => (
-                                  <td key={res.strategyId} className="negative">
-                                    -{res.metrics.maxDrawdown.toFixed(2)}%
-                                  </td>
-                                ))}
-                              </tr>
-                              <tr>
-                                <td>Win Rate</td>
-                                {comparisonResults.map(res => (
-                                  <td key={res.strategyId} className={res.metrics.winRate >= 50 ? 'positive' : 'negative'}>
-                                    {res.metrics.winRate.toFixed(1)}%
-                                  </td>
-                                ))}
-                              </tr>
-                              <tr>
-                                <td>Profit Factor</td>
-                                {comparisonResults.map(res => (
-                                  <td key={res.strategyId} className={res.metrics.profitFactor >= 1.5 ? 'positive' : res.metrics.profitFactor >= 1 ? '' : 'negative'}>
-                                    {res.metrics.profitFactor.toFixed(2)}
-                                  </td>
-                                ))}
-                              </tr>
-                              <tr>
-                                <td>Total Trades</td>
-                                {comparisonResults.map(res => (
-                                  <td key={res.strategyId}>{res.metrics.totalTrades}</td>
-                                ))}
-                              </tr>
-                              <tr>
-                                <td>Calmar Ratio</td>
-                                {comparisonResults.map(res => (
-                                  <td key={res.strategyId} className={res.metrics.calmarRatio >= 1 ? 'positive' : ''}>
-                                    {res.metrics.calmarRatio?.toFixed(2) || 'N/A'}
-                                  </td>
-                                ))}
-                              </tr>
-                              <tr>
-                                <td>Final Value</td>
-                                {comparisonResults.map(res => (
-                                  <td key={res.strategyId}>
-                                    ${res.metrics.finalValue.toLocaleString(undefined, { maximumFractionDigits: 0 })}
-                                  </td>
-                                ))}
-                              </tr>
-                            </tbody>
-                          </table>
+                  {resultsTab === 'comparison' &&
+                    comparisonResults &&
+                    comparisonResults.length >= 2 && (
+                      <div className="comparison-tab">
+                        {/* Comparison Metrics Table */}
+                        <div className="comparison-table-section">
+                          <h4>Strategy Performance Comparison</h4>
+                          <div className="comparison-table-wrapper">
+                            <table className="comparison-table">
+                              <thead>
+                                <tr>
+                                  <th>Metric</th>
+                                  {comparisonResults.map(res => (
+                                    <th key={res.strategyId}>{res.strategyName}</th>
+                                  ))}
+                                </tr>
+                              </thead>
+                              <tbody>
+                                <tr>
+                                  <td>Total Return</td>
+                                  {comparisonResults.map(res => (
+                                    <td
+                                      key={res.strategyId}
+                                      className={
+                                        res.metrics.totalReturn >= 0 ? 'positive' : 'negative'
+                                      }
+                                    >
+                                      {res.metrics.totalReturn >= 0 ? '+' : ''}
+                                      {res.metrics.totalReturn.toFixed(2)}%
+                                    </td>
+                                  ))}
+                                </tr>
+                                <tr>
+                                  <td>Sharpe Ratio</td>
+                                  {comparisonResults.map(res => (
+                                    <td
+                                      key={res.strategyId}
+                                      className={
+                                        res.metrics.sharpeRatio >= 1
+                                          ? 'positive'
+                                          : res.metrics.sharpeRatio >= 0
+                                            ? ''
+                                            : 'negative'
+                                      }
+                                    >
+                                      {res.metrics.sharpeRatio.toFixed(2)}
+                                    </td>
+                                  ))}
+                                </tr>
+                                <tr>
+                                  <td>Max Drawdown</td>
+                                  {comparisonResults.map(res => (
+                                    <td key={res.strategyId} className="negative">
+                                      -{res.metrics.maxDrawdown.toFixed(2)}%
+                                    </td>
+                                  ))}
+                                </tr>
+                                <tr>
+                                  <td>Win Rate</td>
+                                  {comparisonResults.map(res => (
+                                    <td
+                                      key={res.strategyId}
+                                      className={
+                                        res.metrics.winRate >= 50 ? 'positive' : 'negative'
+                                      }
+                                    >
+                                      {res.metrics.winRate.toFixed(1)}%
+                                    </td>
+                                  ))}
+                                </tr>
+                                <tr>
+                                  <td>Profit Factor</td>
+                                  {comparisonResults.map(res => (
+                                    <td
+                                      key={res.strategyId}
+                                      className={
+                                        res.metrics.profitFactor >= 1.5
+                                          ? 'positive'
+                                          : res.metrics.profitFactor >= 1
+                                            ? ''
+                                            : 'negative'
+                                      }
+                                    >
+                                      {res.metrics.profitFactor.toFixed(2)}
+                                    </td>
+                                  ))}
+                                </tr>
+                                <tr>
+                                  <td>Total Trades</td>
+                                  {comparisonResults.map(res => (
+                                    <td key={res.strategyId}>{res.metrics.totalTrades}</td>
+                                  ))}
+                                </tr>
+                                <tr>
+                                  <td>Calmar Ratio</td>
+                                  {comparisonResults.map(res => (
+                                    <td
+                                      key={res.strategyId}
+                                      className={res.metrics.calmarRatio >= 1 ? 'positive' : ''}
+                                    >
+                                      {res.metrics.calmarRatio?.toFixed(2) || 'N/A'}
+                                    </td>
+                                  ))}
+                                </tr>
+                                <tr>
+                                  <td>Final Value</td>
+                                  {comparisonResults.map(res => (
+                                    <td key={res.strategyId}>
+                                      $
+                                      {res.metrics.finalValue.toLocaleString(undefined, {
+                                        maximumFractionDigits: 0,
+                                      })}
+                                    </td>
+                                  ))}
+                                </tr>
+                              </tbody>
+                            </table>
+                          </div>
                         </div>
-                      </div>
 
-                      {/* Overlaid Equity Curves */}
-                      <div className="chart-section">
-                        <h4>Equity Curves Comparison</h4>
-                        <div className="comparison-chart">
-                          <svg viewBox="0 0 600 300" className="comparison-equity-svg">
-                            {/* Grid lines */}
-                            <g className="grid-lines">
-                              {[0, 1, 2, 3, 4].map(i => (
-                                <line
-                                  key={i}
-                                  x1="50"
-                                  y1={50 + i * 50}
-                                  x2="580"
-                                  y2={50 + i * 50}
-                                  stroke="var(--border-subtle)"
-                                  strokeDasharray="2,4"
-                                />
-                              ))}
-                            </g>
+                        {/* Overlaid Equity Curves */}
+                        <div className="chart-section">
+                          <h4>Equity Curves Comparison</h4>
+                          <div className="comparison-chart">
+                            <svg viewBox="0 0 600 300" className="comparison-equity-svg">
+                              {/* Grid lines */}
+                              <g className="grid-lines">
+                                {[0, 1, 2, 3, 4].map(i => (
+                                  <line
+                                    key={i}
+                                    x1="50"
+                                    y1={50 + i * 50}
+                                    x2="580"
+                                    y2={50 + i * 50}
+                                    stroke="var(--border-subtle)"
+                                    strokeDasharray="2,4"
+                                  />
+                                ))}
+                              </g>
 
-                            {/* Equity curves for each strategy */}
-                            {comparisonResults.map((res, idx) => {
-                              if (!res.equityWithDates || res.equityWithDates.length < 2) return null
-                              const colors = ['var(--accent-primary)', 'var(--accent-success)', 'var(--accent-purple)']
-                              const values = res.equityWithDates.map(e => e.value)
-                              const minVal = Math.min(...comparisonResults.flatMap(r => r.equityWithDates?.map(e => e.value) || []))
-                              const maxVal = Math.max(...comparisonResults.flatMap(r => r.equityWithDates?.map(e => e.value) || []))
-                              const range = maxVal - minVal || 1
+                              {/* Equity curves for each strategy */}
+                              {comparisonResults.map((res, idx) => {
+                                if (!res.equityWithDates || res.equityWithDates.length < 2)
+                                  return null
+                                const colors = [
+                                  'var(--accent-primary)',
+                                  'var(--accent-success)',
+                                  'var(--accent-purple)',
+                                ]
+                                const values = res.equityWithDates.map(e => e.value)
+                                const minVal = Math.min(
+                                  ...comparisonResults.flatMap(
+                                    r => r.equityWithDates?.map(e => e.value) || []
+                                  )
+                                )
+                                const maxVal = Math.max(
+                                  ...comparisonResults.flatMap(
+                                    r => r.equityWithDates?.map(e => e.value) || []
+                                  )
+                                )
+                                const range = maxVal - minVal || 1
 
-                              const points = values.map((val, i) => {
-                                const x = 50 + (i / (values.length - 1)) * 530
-                                const y = 250 - ((val - minVal) / range) * 200
-                                return `${x},${y}`
-                              }).join(' ')
+                                const points = values
+                                  .map((val, i) => {
+                                    const x = 50 + (i / (values.length - 1)) * 530
+                                    const y = 250 - ((val - minVal) / range) * 200
+                                    return `${x},${y}`
+                                  })
+                                  .join(' ')
 
-                              return (
-                                <polyline
-                                  key={res.strategyId}
-                                  points={points}
-                                  fill="none"
-                                  stroke={colors[idx]}
-                                  strokeWidth="2"
-                                  opacity="0.8"
-                                />
-                              )
-                            })}
+                                return (
+                                  <polyline
+                                    key={res.strategyId}
+                                    points={points}
+                                    fill="none"
+                                    stroke={colors[idx]}
+                                    strokeWidth="2"
+                                    opacity="0.8"
+                                  />
+                                )
+                              })}
 
-                            {/* Legend */}
-                            {comparisonResults.map((res, idx) => {
-                              const colors = ['var(--accent-primary)', 'var(--accent-success)', 'var(--accent-purple)']
-                              return (
-                                <g key={res.strategyId}>
-                                  <rect x={60 + idx * 150} y="10" width="12" height="12" fill={colors[idx]} rx="2" />
-                                  <text x={76 + idx * 150} y="20" fill="var(--text-secondary)" fontSize="11">
-                                    {res.strategyName}
-                                  </text>
-                                </g>
-                              )
-                            })}
-                          </svg>
+                              {/* Legend */}
+                              {comparisonResults.map((res, idx) => {
+                                const colors = [
+                                  'var(--accent-primary)',
+                                  'var(--accent-success)',
+                                  'var(--accent-purple)',
+                                ]
+                                return (
+                                  <g key={res.strategyId}>
+                                    <rect
+                                      x={60 + idx * 150}
+                                      y="10"
+                                      width="12"
+                                      height="12"
+                                      fill={colors[idx]}
+                                      rx="2"
+                                    />
+                                    <text
+                                      x={76 + idx * 150}
+                                      y="20"
+                                      fill="var(--text-secondary)"
+                                      fontSize="11"
+                                    >
+                                      {res.strategyName}
+                                    </text>
+                                  </g>
+                                )
+                              })}
+                            </svg>
+                          </div>
                         </div>
-                      </div>
 
-                      {/* Best Strategy Summary */}
-                      <div className="comparison-summary">
-                        {(() => {
-                          const best = comparisonResults.reduce((a, b) =>
-                            a.metrics.sharpeRatio > b.metrics.sharpeRatio ? a : b
-                          )
-                          return (
-                            <div className="best-strategy-card">
-                              <Award size={24} />
-                              <div>
-                                <strong>Best Risk-Adjusted: {best.strategyName}</strong>
-                                <span>Sharpe Ratio: {best.metrics.sharpeRatio.toFixed(2)} | Return: {best.metrics.totalReturn.toFixed(2)}%</span>
+                        {/* Best Strategy Summary */}
+                        <div className="comparison-summary">
+                          {(() => {
+                            const best = comparisonResults.reduce((a, b) =>
+                              a.metrics.sharpeRatio > b.metrics.sharpeRatio ? a : b
+                            )
+                            return (
+                              <div className="best-strategy-card">
+                                <Award size={24} />
+                                <div>
+                                  <strong>Best Risk-Adjusted: {best.strategyName}</strong>
+                                  <span>
+                                    Sharpe Ratio: {best.metrics.sharpeRatio.toFixed(2)} | Return:{' '}
+                                    {best.metrics.totalReturn.toFixed(2)}%
+                                  </span>
+                                </div>
                               </div>
-                            </div>
-                          )
-                        })()}
+                            )
+                          })()}
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )}
                 </div>
               </Card>
             </>
@@ -2912,7 +3433,10 @@ function Backtest() {
                   <FlaskConical size={80} />
                 </div>
                 <h2>Ready to Test Your Strategy</h2>
-                <p>Select your symbols, choose a strategy, and run a backtest to see how it would have performed historically.</p>
+                <p>
+                  Select your symbols, choose a strategy, and run a backtest to see how it would
+                  have performed historically.
+                </p>
                 <div className="empty-tips">
                   <div className="tip">
                     <Info size={16} />

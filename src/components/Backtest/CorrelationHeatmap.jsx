@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { Grid, Info, TrendingUp, TrendingDown, Minus } from 'lucide-react'
+import { Grid, Info, TrendingUp, TrendingDown } from 'lucide-react'
 
 /**
  * Portfolio Correlation Heatmap Component
@@ -9,7 +9,7 @@ export default function CorrelationHeatmap({
   correlationMatrix,
   symbols = [],
   title = 'Asset Correlation Matrix',
-  height = 'auto'
+  height = 'auto',
 }) {
   const [hoveredCell, setHoveredCell] = useState(null)
   const [selectedCell, setSelectedCell] = useState(null)
@@ -29,8 +29,8 @@ export default function CorrelationHeatmap({
       symbol: rowSymbol,
       values: matrixSymbols.map(colSymbol => ({
         symbol: colSymbol,
-        correlation: correlationMatrix[rowSymbol]?.[colSymbol] ?? 0
-      }))
+        correlation: correlationMatrix[rowSymbol]?.[colSymbol] ?? 0,
+      })),
     }))
   }, [correlationMatrix, matrixSymbols])
 
@@ -44,7 +44,7 @@ export default function CorrelationHeatmap({
         const corr = correlationMatrix[matrixSymbols[i]]?.[matrixSymbols[j]] ?? 0
         correlations.push({
           pair: `${matrixSymbols[i]}/${matrixSymbols[j]}`,
-          value: corr
+          value: corr,
         })
       }
     }
@@ -59,12 +59,12 @@ export default function CorrelationHeatmap({
       average: avg,
       highest: sorted[0],
       lowest: sorted[sorted.length - 1],
-      pairCount: correlations.length
+      pairCount: correlations.length,
     }
   }, [correlationMatrix, matrixSymbols])
 
   // Get color for correlation value
-  const getCorrelationColor = (value) => {
+  const getCorrelationColor = value => {
     // Color scale: red (negative) -> white (zero) -> green (positive)
     if (value >= 0.8) return 'rgba(46, 204, 113, 0.9)'
     if (value >= 0.6) return 'rgba(46, 204, 113, 0.7)'
@@ -78,21 +78,28 @@ export default function CorrelationHeatmap({
   }
 
   // Get text color based on background
-  const getTextColor = (value) => {
+  const getTextColor = value => {
     if (Math.abs(value) >= 0.6) return 'var(--text-primary)'
     return 'var(--text-secondary)'
   }
 
   // Get correlation interpretation
-  const getCorrelationInterpretation = (value) => {
-    if (value >= 0.8) return { label: 'Very Strong Positive', icon: TrendingUp, color: 'var(--accent-green)' }
-    if (value >= 0.6) return { label: 'Strong Positive', icon: TrendingUp, color: 'var(--accent-green)' }
-    if (value >= 0.4) return { label: 'Moderate Positive', icon: TrendingUp, color: 'var(--accent-green)' }
-    if (value >= 0.2) return { label: 'Weak Positive', icon: TrendingUp, color: 'var(--text-muted)' }
-    if (value > -0.2) return { label: 'No Correlation', icon: Minus, color: 'var(--text-muted)' }
-    if (value > -0.4) return { label: 'Weak Negative', icon: TrendingDown, color: 'var(--text-muted)' }
-    if (value > -0.6) return { label: 'Moderate Negative', icon: TrendingDown, color: 'var(--accent-red)' }
-    if (value > -0.8) return { label: 'Strong Negative', icon: TrendingDown, color: 'var(--accent-red)' }
+  const getCorrelationInterpretation = value => {
+    if (value >= 0.8)
+      return { label: 'Very Strong Positive', icon: TrendingUp, color: 'var(--accent-green)' }
+    if (value >= 0.6)
+      return { label: 'Strong Positive', icon: TrendingUp, color: 'var(--accent-green)' }
+    if (value >= 0.4)
+      return { label: 'Moderate Positive', icon: TrendingUp, color: 'var(--accent-green)' }
+    if (value >= 0.2)
+      return { label: 'Weak Positive', icon: TrendingUp, color: 'var(--text-muted)' }
+    if (value > -0.2) return { label: 'No Correlation', icon: null, color: 'var(--text-muted)' }
+    if (value > -0.4)
+      return { label: 'Weak Negative', icon: TrendingDown, color: 'var(--text-muted)' }
+    if (value > -0.6)
+      return { label: 'Moderate Negative', icon: TrendingDown, color: 'var(--accent-red)' }
+    if (value > -0.8)
+      return { label: 'Strong Negative', icon: TrendingDown, color: 'var(--accent-red)' }
     return { label: 'Very Strong Negative', icon: TrendingDown, color: 'var(--accent-red)' }
   }
 
@@ -129,13 +136,14 @@ export default function CorrelationHeatmap({
         {stats && (
           <div className="heatmap-stats">
             <span className="stat">
-              Avg: <strong style={{ color: stats.average >= 0 ? 'var(--accent-green)' : 'var(--accent-red)' }}>
+              Avg:{' '}
+              <strong
+                style={{ color: stats.average >= 0 ? 'var(--accent-green)' : 'var(--accent-red)' }}
+              >
                 {stats.average.toFixed(2)}
               </strong>
             </span>
-            <span className="stat">
-              {matrixSymbols.length} assets
-            </span>
+            <span className="stat">{matrixSymbols.length} assets</span>
           </div>
         )}
       </div>
@@ -164,30 +172,64 @@ export default function CorrelationHeatmap({
                 const isSelected = selectedCell?.row === rowIndex && selectedCell?.col === colIndex
 
                 return (
+                  // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- element has role=button when interactive (non-diagonal)
                   <div
                     key={`${row.symbol}-${cell.symbol}`}
                     className={`matrix-cell data-cell ${isDiagonal ? 'diagonal' : ''} ${isHovered ? 'hovered' : ''} ${isSelected ? 'selected' : ''}`}
                     style={{
-                      background: isDiagonal ? 'var(--bg-tertiary)' : getCorrelationColor(cell.correlation),
-                      color: getTextColor(cell.correlation)
+                      background: isDiagonal
+                        ? 'var(--bg-tertiary)'
+                        : getCorrelationColor(cell.correlation),
+                      color: getTextColor(cell.correlation),
                     }}
-                    onMouseEnter={() => !isDiagonal && setHoveredCell({
-                      row: rowIndex,
-                      col: colIndex,
-                      rowSymbol: row.symbol,
-                      colSymbol: cell.symbol,
-                      correlation: cell.correlation
-                    })}
-                    onMouseLeave={() => setHoveredCell(null)}
-                    onClick={() => !isDiagonal && setSelectedCell(
-                      isSelected ? null : {
+                    role={isDiagonal ? undefined : 'button'}
+                    tabIndex={isDiagonal ? undefined : 0}
+                    onMouseEnter={() =>
+                      !isDiagonal &&
+                      setHoveredCell({
                         row: rowIndex,
                         col: colIndex,
                         rowSymbol: row.symbol,
                         colSymbol: cell.symbol,
-                        correlation: cell.correlation
+                        correlation: cell.correlation,
+                      })
+                    }
+                    onMouseLeave={() => setHoveredCell(null)}
+                    onClick={() =>
+                      !isDiagonal &&
+                      setSelectedCell(
+                        isSelected
+                          ? null
+                          : {
+                              row: rowIndex,
+                              col: colIndex,
+                              rowSymbol: row.symbol,
+                              colSymbol: cell.symbol,
+                              correlation: cell.correlation,
+                            }
+                      )
+                    }
+                    onKeyDown={e => {
+                      if (!isDiagonal && (e.key === 'Enter' || e.key === ' ')) {
+                        e.preventDefault()
+                        setSelectedCell(
+                          isSelected
+                            ? null
+                            : {
+                                row: rowIndex,
+                                col: colIndex,
+                                rowSymbol: row.symbol,
+                                colSymbol: cell.symbol,
+                                correlation: cell.correlation,
+                              }
+                        )
                       }
-                    )}
+                    }}
+                    aria-label={
+                      isDiagonal
+                        ? undefined
+                        : `Correlation between ${row.symbol} and ${cell.symbol}: ${cell.correlation.toFixed(2)}`
+                    }
                   >
                     {isDiagonal ? '1.00' : cell.correlation.toFixed(2)}
                   </div>
@@ -206,8 +248,12 @@ export default function CorrelationHeatmap({
                 <span className="separator">↔</span>
                 <span className="symbol">{cellInfo.colSymbol}</span>
               </div>
-              <div className="cell-value" style={{ color: getCorrelationInterpretation(cellInfo.correlation).color }}>
-                {cellInfo.correlation >= 0 ? '+' : ''}{cellInfo.correlation.toFixed(4)}
+              <div
+                className="cell-value"
+                style={{ color: getCorrelationInterpretation(cellInfo.correlation).color }}
+              >
+                {cellInfo.correlation >= 0 ? '+' : ''}
+                {cellInfo.correlation.toFixed(4)}
               </div>
               <div className="cell-interpretation">
                 {(() => {
@@ -215,7 +261,7 @@ export default function CorrelationHeatmap({
                   const IconComponent = interp.icon
                   return (
                     <>
-                      <IconComponent size={14} style={{ color: interp.color }} />
+                      {IconComponent && <IconComponent size={14} style={{ color: interp.color }} />}
                       <span style={{ color: interp.color }}>{interp.label}</span>
                     </>
                   )
@@ -223,9 +269,15 @@ export default function CorrelationHeatmap({
               </div>
               <div className="cell-explanation">
                 {cellInfo.correlation >= 0.6 && 'These assets tend to move together'}
-                {cellInfo.correlation >= 0.2 && cellInfo.correlation < 0.6 && 'Some positive relationship'}
-                {cellInfo.correlation > -0.2 && cellInfo.correlation < 0.2 && 'Little to no relationship'}
-                {cellInfo.correlation <= -0.2 && cellInfo.correlation > -0.6 && 'Some negative relationship'}
+                {cellInfo.correlation >= 0.2 &&
+                  cellInfo.correlation < 0.6 &&
+                  'Some positive relationship'}
+                {cellInfo.correlation > -0.2 &&
+                  cellInfo.correlation < 0.2 &&
+                  'Little to no relationship'}
+                {cellInfo.correlation <= -0.2 &&
+                  cellInfo.correlation > -0.6 &&
+                  'Some negative relationship'}
                 {cellInfo.correlation <= -0.6 && 'These assets tend to move opposite'}
               </div>
             </div>
@@ -248,8 +300,14 @@ export default function CorrelationHeatmap({
               <div className="summary-item">
                 <span className="label">Lowest Correlation</span>
                 <span className="pair">{stats.lowest.pair}</span>
-                <span className="value" style={{ color: stats.lowest.value < 0 ? 'var(--accent-red)' : 'var(--text-muted)' }}>
-                  {stats.lowest.value >= 0 ? '+' : ''}{stats.lowest.value.toFixed(2)}
+                <span
+                  className="value"
+                  style={{
+                    color: stats.lowest.value < 0 ? 'var(--accent-red)' : 'var(--text-muted)',
+                  }}
+                >
+                  {stats.lowest.value >= 0 ? '+' : ''}
+                  {stats.lowest.value.toFixed(2)}
                 </span>
               </div>
             </div>

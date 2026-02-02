@@ -22,13 +22,13 @@ const defaultWatchlist = {
     { symbol: 'MSFT', name: 'Microsoft Corp.' },
     { symbol: 'GOOGL', name: 'Alphabet Inc.' },
     { symbol: 'NVDA', name: 'NVIDIA Corp.' },
-    { symbol: 'TSLA', name: 'Tesla Inc.' }
+    { symbol: 'TSLA', name: 'Tesla Inc.' },
   ],
   crypto: [
     { id: 'bitcoin', symbol: 'BTC', name: 'Bitcoin' },
     { id: 'ethereum', symbol: 'ETH', name: 'Ethereum' },
-    { id: 'solana', symbol: 'SOL', name: 'Solana' }
-  ]
+    { id: 'solana', symbol: 'SOL', name: 'Solana' },
+  ],
 }
 
 /**
@@ -41,11 +41,11 @@ function loadWatchlist() {
       const parsed = JSON.parse(saved)
       return {
         stocks: parsed.stocks || defaultWatchlist.stocks,
-        crypto: parsed.crypto || defaultWatchlist.crypto
+        crypto: parsed.crypto || defaultWatchlist.crypto,
       }
     }
-  } catch (err) {
-    console.warn('[WatchlistContext] Failed to load watchlist:', err)
+  } catch {
+    // Failed to load watchlist - using defaults
   }
   return defaultWatchlist
 }
@@ -56,8 +56,8 @@ function loadWatchlist() {
 function saveWatchlist(watchlist) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(watchlist))
-  } catch (err) {
-    console.warn('[WatchlistContext] Failed to save watchlist:', err)
+  } catch {
+    // Failed to save watchlist - silently ignore
   }
 }
 
@@ -83,7 +83,7 @@ export function WatchlistProvider({ children }) {
 
       const [stockQuotes, cryptoQuotes] = await Promise.all([
         stockSymbols.length > 0 ? refreshStockPrices(stockSymbols) : null,
-        cryptoIds.length > 0 ? refreshCryptoPrices(cryptoIds) : null
+        cryptoIds.length > 0 ? refreshCryptoPrices(cryptoIds) : null,
       ])
 
       const newPrices = {}
@@ -97,7 +97,7 @@ export function WatchlistProvider({ children }) {
             changePercent: quote.changePercent,
             volume: quote.volume,
             marketCap: quote.marketCap,
-            name: quote.name
+            name: quote.name,
           }
         }
       }
@@ -110,7 +110,7 @@ export function WatchlistProvider({ children }) {
             newPrices[item.symbol] = {
               price: quote.usd,
               changePercent: quote.usd_24h_change,
-              id: item.id
+              id: item.id,
             }
           }
         }
@@ -118,8 +118,8 @@ export function WatchlistProvider({ children }) {
 
       setPrices(prev => ({ ...prev, ...newPrices }))
       setLastUpdated(new Date())
-    } catch (error) {
-      console.error('[WatchlistContext] Failed to refresh prices:', error)
+    } catch {
+      // Failed to refresh prices - silently ignore
     } finally {
       setIsRefreshing(false)
     }
@@ -139,27 +139,30 @@ export function WatchlistProvider({ children }) {
   }, [refreshPrices])
 
   // Add a stock to watchlist
-  const addStock = useCallback((item) => {
+  const addStock = useCallback(item => {
     setWatchlist(prev => {
       if (prev.stocks.some(s => s.symbol === item.symbol)) {
         return prev
       }
       return {
         ...prev,
-        stocks: [...prev.stocks, {
-          symbol: item.symbol,
-          name: item.name,
-          exchange: item.exchange
-        }]
+        stocks: [
+          ...prev.stocks,
+          {
+            symbol: item.symbol,
+            name: item.name,
+            exchange: item.exchange,
+          },
+        ],
       }
     })
   }, [])
 
   // Remove a stock from watchlist
-  const removeStock = useCallback((symbol) => {
+  const removeStock = useCallback(symbol => {
     setWatchlist(prev => ({
       ...prev,
-      stocks: prev.stocks.filter(s => s.symbol !== symbol)
+      stocks: prev.stocks.filter(s => s.symbol !== symbol),
     }))
     setPrices(prev => {
       const newPrices = { ...prev }
@@ -169,27 +172,30 @@ export function WatchlistProvider({ children }) {
   }, [])
 
   // Add a crypto to watchlist
-  const addCrypto = useCallback((item) => {
+  const addCrypto = useCallback(item => {
     setWatchlist(prev => {
       if (prev.crypto.some(c => c.symbol === item.symbol)) {
         return prev
       }
       return {
         ...prev,
-        crypto: [...prev.crypto, {
-          id: item.id,
-          symbol: item.symbol,
-          name: item.name
-        }]
+        crypto: [
+          ...prev.crypto,
+          {
+            id: item.id,
+            symbol: item.symbol,
+            name: item.name,
+          },
+        ],
       }
     })
   }, [])
 
   // Remove a crypto from watchlist
-  const removeCrypto = useCallback((symbol) => {
+  const removeCrypto = useCallback(symbol => {
     setWatchlist(prev => ({
       ...prev,
-      crypto: prev.crypto.filter(c => c.symbol !== symbol)
+      crypto: prev.crypto.filter(c => c.symbol !== symbol),
     }))
     setPrices(prev => {
       const newPrices = { ...prev }
@@ -202,14 +208,14 @@ export function WatchlistProvider({ children }) {
   const getEnrichedStocks = useCallback(() => {
     return watchlist.stocks.map(item => ({
       ...item,
-      ...(prices[item.symbol] || {})
+      ...(prices[item.symbol] || {}),
     }))
   }, [watchlist.stocks, prices])
 
   const getEnrichedCrypto = useCallback(() => {
     return watchlist.crypto.map(item => ({
       ...item,
-      ...(prices[item.symbol] || {})
+      ...(prices[item.symbol] || {}),
     }))
   }, [watchlist.crypto, prices])
 
@@ -231,14 +237,10 @@ export function WatchlistProvider({ children }) {
     removeStock,
     addCrypto,
     removeCrypto,
-    refreshPrices
+    refreshPrices,
   }
 
-  return (
-    <WatchlistContext.Provider value={value}>
-      {children}
-    </WatchlistContext.Provider>
-  )
+  return <WatchlistContext.Provider value={value}>{children}</WatchlistContext.Provider>
 }
 
 /**

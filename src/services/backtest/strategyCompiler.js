@@ -16,7 +16,7 @@ export const CONDITION_TYPES = {
   INDICATOR_VALUE_GT: 'indicator_value_gt',
   INDICATOR_VALUE_LT: 'indicator_value_lt',
   PRICE_CHANGE_GT: 'price_change_gt',
-  PRICE_CHANGE_LT: 'price_change_lt'
+  PRICE_CHANGE_LT: 'price_change_lt',
 }
 
 /**
@@ -27,218 +27,218 @@ export const INDICATORS = {
     id: 'close',
     label: 'Close Price',
     category: 'price',
-    getValue: (bar, indicators) => bar.close
+    getValue: (bar, _indicators) => bar.close,
   },
   OPEN: {
     id: 'open',
     label: 'Open Price',
     category: 'price',
-    getValue: (bar, indicators) => bar.open
+    getValue: (bar, _indicators) => bar.open,
   },
   HIGH: {
     id: 'high',
     label: 'High Price',
     category: 'price',
-    getValue: (bar, indicators) => bar.high
+    getValue: (bar, _indicators) => bar.high,
   },
   LOW: {
     id: 'low',
     label: 'Low Price',
     category: 'price',
-    getValue: (bar, indicators) => bar.low
+    getValue: (bar, _indicators) => bar.low,
   },
   SMA_20: {
     id: 'sma20',
     label: 'SMA(20)',
     category: 'moving_average',
-    getValue: (bar, indicators) => indicators.sma20
+    getValue: (bar, indicators) => indicators.sma20,
   },
   SMA_50: {
     id: 'sma50',
     label: 'SMA(50)',
     category: 'moving_average',
-    getValue: (bar, indicators) => indicators.sma50
+    getValue: (bar, indicators) => indicators.sma50,
   },
   SMA_200: {
     id: 'sma200',
     label: 'SMA(200)',
     category: 'moving_average',
-    getValue: (bar, indicators) => indicators.sma200
+    getValue: (bar, indicators) => indicators.sma200,
   },
   EMA_12: {
     id: 'ema12',
     label: 'EMA(12)',
     category: 'moving_average',
-    getValue: (bar, indicators) => indicators.ema12
+    getValue: (bar, indicators) => indicators.ema12,
   },
   EMA_26: {
     id: 'ema26',
     label: 'EMA(26)',
     category: 'moving_average',
-    getValue: (bar, indicators) => indicators.ema26
+    getValue: (bar, indicators) => indicators.ema26,
   },
   RSI_14: {
     id: 'rsi14',
     label: 'RSI(14)',
     category: 'oscillator',
-    getValue: (bar, indicators) => indicators.rsi14
+    getValue: (bar, indicators) => indicators.rsi14,
   },
   MACD: {
     id: 'macd',
     label: 'MACD Line',
     category: 'momentum',
-    getValue: (bar, indicators) => indicators.macd?.macd
+    getValue: (bar, indicators) => indicators.macd?.macd,
   },
   MACD_SIGNAL: {
     id: 'macdSignal',
     label: 'MACD Signal',
     category: 'momentum',
-    getValue: (bar, indicators) => indicators.macd?.signal
+    getValue: (bar, indicators) => indicators.macd?.signal,
   },
   MACD_HISTOGRAM: {
     id: 'macdHistogram',
     label: 'MACD Histogram',
     category: 'momentum',
-    getValue: (bar, indicators) => indicators.macd?.histogram
+    getValue: (bar, indicators) => indicators.macd?.histogram,
   },
   BB_UPPER: {
     id: 'bbUpper',
     label: 'Bollinger Upper',
     category: 'volatility',
-    getValue: (bar, indicators) => indicators.bollingerBands?.upper
+    getValue: (bar, indicators) => indicators.bollingerBands?.upper,
   },
   BB_MIDDLE: {
     id: 'bbMiddle',
     label: 'Bollinger Middle',
     category: 'volatility',
-    getValue: (bar, indicators) => indicators.bollingerBands?.middle
+    getValue: (bar, indicators) => indicators.bollingerBands?.middle,
   },
   BB_LOWER: {
     id: 'bbLower',
     label: 'Bollinger Lower',
     category: 'volatility',
-    getValue: (bar, indicators) => indicators.bollingerBands?.lower
+    getValue: (bar, indicators) => indicators.bollingerBands?.lower,
   },
   ATR_14: {
     id: 'atr14',
     label: 'ATR(14)',
     category: 'volatility',
-    getValue: (bar, indicators) => indicators.atr14
+    getValue: (bar, indicators) => indicators.atr14,
   },
   HIGHEST_52: {
     id: 'highest52Week',
     label: '52-Week High',
     category: 'price',
-    getValue: (bar, indicators) => indicators.highest52Week
+    getValue: (bar, indicators) => indicators.highest52Week,
   },
   LOWEST_52: {
     id: 'lowest52Week',
     label: '52-Week Low',
     category: 'price',
-    getValue: (bar, indicators) => indicators.lowest52Week
+    getValue: (bar, indicators) => indicators.lowest52Week,
   },
   // Trend Indicators
   ADX_14: {
     id: 'adx14',
     label: 'ADX(14)',
     category: 'trend',
-    getValue: (bar, indicators) => indicators.adx14
+    getValue: (bar, indicators) => indicators.adx14,
   },
   PLUS_DI_14: {
     id: 'plusDI14',
     label: '+DI(14)',
     category: 'trend',
-    getValue: (bar, indicators) => indicators.plusDI14
+    getValue: (bar, indicators) => indicators.plusDI14,
   },
   MINUS_DI_14: {
     id: 'minusDI14',
     label: '-DI(14)',
     category: 'trend',
-    getValue: (bar, indicators) => indicators.minusDI14
+    getValue: (bar, indicators) => indicators.minusDI14,
   },
   // Oscillators
   STOCH_K: {
     id: 'stochK',
     label: 'Stochastic %K',
     category: 'oscillator',
-    getValue: (bar, indicators) => indicators.stochK
+    getValue: (bar, indicators) => indicators.stochK,
   },
   STOCH_D: {
     id: 'stochD',
     label: 'Stochastic %D',
     category: 'oscillator',
-    getValue: (bar, indicators) => indicators.stochD
+    getValue: (bar, indicators) => indicators.stochD,
   },
   CCI_20: {
     id: 'cci20',
     label: 'CCI(20)',
     category: 'oscillator',
-    getValue: (bar, indicators) => indicators.cci20
+    getValue: (bar, indicators) => indicators.cci20,
   },
   WILLIAMS_R: {
     id: 'williamsR14',
     label: 'Williams %R(14)',
     category: 'oscillator',
-    getValue: (bar, indicators) => indicators.williamsR14
+    getValue: (bar, indicators) => indicators.williamsR14,
   },
   // Volume Indicators
   OBV: {
     id: 'obv',
     label: 'On Balance Volume',
     category: 'volume',
-    getValue: (bar, indicators) => indicators.obv
+    getValue: (bar, indicators) => indicators.obv,
   },
   VWAP: {
     id: 'vwap',
     label: 'VWAP',
     category: 'volume',
-    getValue: (bar, indicators) => indicators.vwap
+    getValue: (bar, indicators) => indicators.vwap,
   },
   // Multi-Timeframe Indicators (Weekly)
   RSI_14_WEEKLY: {
     id: 'rsi14_weekly',
     label: 'RSI(14) Weekly',
     category: 'multi_timeframe',
-    getValue: (bar, indicators) => indicators.rsi14_weekly
+    getValue: (bar, indicators) => indicators.rsi14_weekly,
   },
   SMA_20_WEEKLY: {
     id: 'sma20_weekly',
     label: 'SMA(20) Weekly',
     category: 'multi_timeframe',
-    getValue: (bar, indicators) => indicators.sma20_weekly
+    getValue: (bar, indicators) => indicators.sma20_weekly,
   },
   EMA_12_WEEKLY: {
     id: 'ema12_weekly',
     label: 'EMA(12) Weekly',
     category: 'multi_timeframe',
-    getValue: (bar, indicators) => indicators.ema12_weekly
+    getValue: (bar, indicators) => indicators.ema12_weekly,
   },
   ADX_14_WEEKLY: {
     id: 'adx14_weekly',
     label: 'ADX(14) Weekly',
     category: 'multi_timeframe',
-    getValue: (bar, indicators) => indicators.adx14_weekly
+    getValue: (bar, indicators) => indicators.adx14_weekly,
   },
   // Multi-Timeframe Indicators (Monthly)
   RSI_14_MONTHLY: {
     id: 'rsi14_monthly',
     label: 'RSI(14) Monthly',
     category: 'multi_timeframe',
-    getValue: (bar, indicators) => indicators.rsi14_monthly
+    getValue: (bar, indicators) => indicators.rsi14_monthly,
   },
   SMA_12_MONTHLY: {
     id: 'sma12_monthly',
     label: 'SMA(12) Monthly',
     category: 'multi_timeframe',
-    getValue: (bar, indicators) => indicators.sma12_monthly
+    getValue: (bar, indicators) => indicators.sma12_monthly,
   },
   MONTHLY_TREND: {
     id: 'monthlyTrend',
     label: 'Monthly Trend',
     category: 'multi_timeframe',
     description: '1 = above monthly SMA, -1 = below',
-    getValue: (bar, indicators) => indicators.monthlyTrend
-  }
+    getValue: (bar, indicators) => indicators.monthlyTrend,
+  },
 }
 
 /**
@@ -252,7 +252,7 @@ export const CONDITION_CONFIGS = {
     evaluate: (bar, indicators, params) => {
       const indicatorValue = getIndicatorValue(params.indicator, bar, indicators)
       return bar.close > indicatorValue
-    }
+    },
   },
   [CONDITION_TYPES.PRICE_BELOW]: {
     label: 'Price Below',
@@ -261,7 +261,7 @@ export const CONDITION_CONFIGS = {
     evaluate: (bar, indicators, params) => {
       const indicatorValue = getIndicatorValue(params.indicator, bar, indicators)
       return bar.close < indicatorValue
-    }
+    },
   },
   [CONDITION_TYPES.INDICATOR_ABOVE]: {
     label: 'Indicator Above',
@@ -271,7 +271,7 @@ export const CONDITION_CONFIGS = {
       const value1 = getIndicatorValue(params.indicator1, bar, indicators)
       const value2 = getIndicatorValue(params.indicator2, bar, indicators)
       return value1 > value2
-    }
+    },
   },
   [CONDITION_TYPES.INDICATOR_BELOW]: {
     label: 'Indicator Below',
@@ -281,7 +281,7 @@ export const CONDITION_CONFIGS = {
       const value1 = getIndicatorValue(params.indicator1, bar, indicators)
       const value2 = getIndicatorValue(params.indicator2, bar, indicators)
       return value1 < value2
-    }
+    },
   },
   [CONDITION_TYPES.INDICATOR_VALUE_GT]: {
     label: 'Indicator Greater Than',
@@ -290,7 +290,7 @@ export const CONDITION_CONFIGS = {
     evaluate: (bar, indicators, params) => {
       const indicatorValue = getIndicatorValue(params.indicator, bar, indicators)
       return indicatorValue > params.value
-    }
+    },
   },
   [CONDITION_TYPES.INDICATOR_VALUE_LT]: {
     label: 'Indicator Less Than',
@@ -299,7 +299,7 @@ export const CONDITION_CONFIGS = {
     evaluate: (bar, indicators, params) => {
       const indicatorValue = getIndicatorValue(params.indicator, bar, indicators)
       return indicatorValue < params.value
-    }
+    },
   },
   [CONDITION_TYPES.INDICATOR_CROSS_ABOVE]: {
     label: 'Crosses Above',
@@ -315,7 +315,7 @@ export const CONDITION_CONFIGS = {
       if (curr1 === null || curr2 === null || prev1 === null || prev2 === null) return false
       // Cross above: was at or below, now above
       return prev1 <= prev2 && curr1 > curr2
-    }
+    },
   },
   [CONDITION_TYPES.INDICATOR_CROSS_BELOW]: {
     label: 'Crosses Below',
@@ -331,8 +331,8 @@ export const CONDITION_CONFIGS = {
       if (curr1 === null || curr2 === null || prev1 === null || prev2 === null) return false
       // Cross below: was at or above, now below
       return prev1 >= prev2 && curr1 < curr2
-    }
-  }
+    },
+  },
 }
 
 /**
@@ -391,9 +391,13 @@ function evaluateRuleGroup(ruleGroup, bar, indicators, prevBar = null, prevIndic
   if (!conditions || conditions.length === 0) return false
 
   if (logic === 'AND') {
-    return conditions.every(cond => evaluateCondition(cond, bar, indicators, prevBar, prevIndicators))
+    return conditions.every(cond =>
+      evaluateCondition(cond, bar, indicators, prevBar, prevIndicators)
+    )
   } else {
-    return conditions.some(cond => evaluateCondition(cond, bar, indicators, prevBar, prevIndicators))
+    return conditions.some(cond =>
+      evaluateCondition(cond, bar, indicators, prevBar, prevIndicators)
+    )
   }
 }
 
@@ -422,7 +426,7 @@ export function compileStrategy(definition) {
     description,
     entryRules,
     exitRules,
-    positionSizing = { type: 'fixed_percent', params: { percentage: 95 } }
+    positionSizing = { type: 'fixed_percent', params: { percentage: 95 } },
   } = definition
 
   // Validate definition
@@ -441,7 +445,15 @@ export function compileStrategy(definition) {
     _prevBar: null,
     _prevIndicators: null,
 
-    generateSignal({ symbol, bar, indicators, index, position, cash, portfolioValue }) {
+    generateSignal({
+      symbol: _symbol,
+      bar,
+      indicators,
+      index: _index,
+      position,
+      cash: _cash,
+      portfolioValue,
+    }) {
       // Check if indicators are available
       if (!indicators) {
         return { action: 'hold' }
@@ -486,7 +498,7 @@ export function compileStrategy(definition) {
       }
 
       return { action: 'hold' }
-    }
+    },
   }
 }
 
@@ -503,11 +515,19 @@ export function validateStrategyDefinition(definition) {
     errors.push('Strategy name is required')
   }
 
-  if (!definition.entryRules || !definition.entryRules.conditions || definition.entryRules.conditions.length === 0) {
+  if (
+    !definition.entryRules ||
+    !definition.entryRules.conditions ||
+    definition.entryRules.conditions.length === 0
+  ) {
     errors.push('At least one entry condition is required')
   }
 
-  if (!definition.exitRules || !definition.exitRules.conditions || definition.exitRules.conditions.length === 0) {
+  if (
+    !definition.exitRules ||
+    !definition.exitRules.conditions ||
+    definition.exitRules.conditions.length === 0
+  ) {
     errors.push('At least one exit condition is required')
   }
 
@@ -623,7 +643,7 @@ export function getIndicatorsByCategory() {
     }
     grouped[indicator.category].push({
       id: indicator.id,
-      label: indicator.label
+      label: indicator.label,
     })
   }
   return grouped
@@ -641,16 +661,16 @@ export function createEmptyStrategy() {
     description: '',
     entryRules: {
       logic: 'AND',
-      conditions: []
+      conditions: [],
     },
     exitRules: {
       logic: 'OR',
-      conditions: []
+      conditions: [],
     },
     positionSizing: {
       type: 'fixed_percent',
-      params: { percentage: 95 }
-    }
+      params: { percentage: 95 },
+    },
   }
 }
 
@@ -669,23 +689,23 @@ export function createSampleRSIStrategy() {
       conditions: [
         {
           type: CONDITION_TYPES.INDICATOR_VALUE_LT,
-          params: { indicator: 'rsi14', value: 30 }
-        }
-      ]
+          params: { indicator: 'rsi14', value: 30 },
+        },
+      ],
     },
     exitRules: {
       logic: 'OR',
       conditions: [
         {
           type: CONDITION_TYPES.INDICATOR_VALUE_GT,
-          params: { indicator: 'rsi14', value: 70 }
-        }
-      ]
+          params: { indicator: 'rsi14', value: 70 },
+        },
+      ],
     },
     positionSizing: {
       type: 'fixed_percent',
-      params: { percentage: 95 }
-    }
+      params: { percentage: 95 },
+    },
   }
 }
 
@@ -704,23 +724,23 @@ export function createSampleMACrossoverStrategy() {
       conditions: [
         {
           type: CONDITION_TYPES.INDICATOR_ABOVE,
-          params: { indicator1: 'sma50', indicator2: 'sma200' }
-        }
-      ]
+          params: { indicator1: 'sma50', indicator2: 'sma200' },
+        },
+      ],
     },
     exitRules: {
       logic: 'OR',
       conditions: [
         {
           type: CONDITION_TYPES.INDICATOR_BELOW,
-          params: { indicator1: 'sma50', indicator2: 'sma200' }
-        }
-      ]
+          params: { indicator1: 'sma50', indicator2: 'sma200' },
+        },
+      ],
     },
     positionSizing: {
       type: 'fixed_percent',
-      params: { percentage: 95 }
-    }
+      params: { percentage: 95 },
+    },
   }
 }
 

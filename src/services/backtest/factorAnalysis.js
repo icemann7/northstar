@@ -25,50 +25,50 @@ export const FACTORS = {
     id: 'MKT',
     name: 'Market',
     description: 'Excess market return over risk-free rate',
-    category: 'market'
+    category: 'market',
   },
   SMB: {
     id: 'SMB',
     name: 'Size (Small Minus Big)',
     description: 'Return of small-cap minus large-cap stocks',
-    category: 'size'
+    category: 'size',
   },
   HML: {
     id: 'HML',
     name: 'Value (High Minus Low)',
     description: 'Return of high book-to-market minus low book-to-market stocks',
-    category: 'value'
+    category: 'value',
   },
   RMW: {
     id: 'RMW',
     name: 'Profitability (Robust Minus Weak)',
     description: 'Return of high profitability minus low profitability stocks',
-    category: 'quality'
+    category: 'quality',
   },
   CMA: {
     id: 'CMA',
     name: 'Investment (Conservative Minus Aggressive)',
     description: 'Return of low investment minus high investment stocks',
-    category: 'quality'
+    category: 'quality',
   },
   MOM: {
     id: 'MOM',
     name: 'Momentum',
     description: 'Return of past winners minus past losers',
-    category: 'momentum'
+    category: 'momentum',
   },
   QUAL: {
     id: 'QUAL',
     name: 'Quality',
     description: 'Composite quality factor based on profitability and stability',
-    category: 'quality'
+    category: 'quality',
   },
   VOL: {
     id: 'VOL',
     name: 'Low Volatility',
     description: 'Return of low volatility minus high volatility stocks',
-    category: 'volatility'
-  }
+    category: 'volatility',
+  },
 }
 
 /**
@@ -79,32 +79,32 @@ export const FACTOR_MODELS = {
     id: 'CAPM',
     name: 'Capital Asset Pricing Model',
     factors: ['MKT'],
-    description: 'Single-factor model using market excess return'
+    description: 'Single-factor model using market excess return',
   },
   FF3: {
     id: 'FF3',
     name: 'Fama-French 3 Factor',
     factors: ['MKT', 'SMB', 'HML'],
-    description: 'Market, size, and value factors'
+    description: 'Market, size, and value factors',
   },
   FF5: {
     id: 'FF5',
     name: 'Fama-French 5 Factor',
     factors: ['MKT', 'SMB', 'HML', 'RMW', 'CMA'],
-    description: 'Market, size, value, profitability, and investment factors'
+    description: 'Market, size, value, profitability, and investment factors',
   },
   CARHART4: {
     id: 'CARHART4',
     name: 'Carhart 4 Factor',
     factors: ['MKT', 'SMB', 'HML', 'MOM'],
-    description: 'Fama-French 3 plus momentum factor'
+    description: 'Fama-French 3 plus momentum factor',
   },
   FULL: {
     id: 'FULL',
     name: 'Full Factor Model',
     factors: ['MKT', 'SMB', 'HML', 'RMW', 'CMA', 'MOM'],
-    description: 'Comprehensive 6-factor model'
-  }
+    description: 'Comprehensive 6-factor model',
+  },
 }
 
 // ============================================================================
@@ -162,7 +162,7 @@ export function runOLSRegression(y, X) {
   const yMean = y.reduce((a, b) => a + b, 0) / n
   const totalSS = y.reduce((sum, val) => sum + Math.pow(val - yMean, 2), 0)
   const residualSS = residuals.reduce((sum, val) => sum + Math.pow(val, 2), 0)
-  const rSquared = 1 - (residualSS / totalSS)
+  const rSquared = 1 - residualSS / totalSS
 
   // Adjusted R-squared
   const adjRSquared = 1 - ((1 - rSquared) * (n - 1)) / (n - kWithIntercept)
@@ -188,7 +188,7 @@ export function runOLSRegression(y, X) {
     tStats: tStats.map(t => Number(t.toFixed(2))),
     pValues: pValues.map(p => Number(p.toFixed(4))),
     n,
-    k
+    k,
   }
 }
 
@@ -218,7 +218,7 @@ export function runCAPMRegression(strategyReturns, marketReturns) {
     alphaTStat: result.tStats[0],
     betaTStat: result.tStats[1],
     alphaPValue: result.pValues[0],
-    betaPValue: result.pValues[1]
+    betaPValue: result.pValues[1],
   }
 }
 
@@ -262,7 +262,7 @@ export function runMultiFactorRegression(strategyReturns, factorReturns, factorO
       beta: result.betas[i],
       tStat: result.tStats[i + 1], // +1 to skip alpha
       pValue: result.pValues[i + 1],
-      significant: result.pValues[i + 1] < 0.05
+      significant: result.pValues[i + 1] < 0.05,
     }
   })
 
@@ -276,7 +276,7 @@ export function runMultiFactorRegression(strategyReturns, factorReturns, factorO
     adjRSquared: result.adjRSquared,
     factorExposures,
     factors,
-    n: result.n
+    n: result.n,
   }
 }
 
@@ -315,7 +315,7 @@ export function calculateFactorAttribution(regressionResult, factorReturns) {
       beta: exposure.beta,
       avgReturn: Number((avgFactorReturn * 100).toFixed(3)), // As percentage
       contribution: Number((contribution * 100).toFixed(3)), // As percentage
-      contributionAnnualized: Number((contribution * 252 * 100).toFixed(2))
+      contributionAnnualized: Number((contribution * 252 * 100).toFixed(2)),
     }
   }
 
@@ -327,7 +327,7 @@ export function calculateFactorAttribution(regressionResult, factorReturns) {
     alphaContribution: Number((alphaContribution * 100).toFixed(3)),
     alphaContributionAnnualized: Number((alphaContribution * 252 * 100).toFixed(2)),
     totalFactorContribution: Number((totalFactorContribution * 100).toFixed(3)),
-    totalFactorContributionAnnualized: Number((totalFactorContribution * 252 * 100).toFixed(2))
+    totalFactorContributionAnnualized: Number((totalFactorContribution * 252 * 100).toFixed(2)),
   }
 }
 
@@ -367,7 +367,7 @@ export function calculateFactorRiskContribution(regressionResult, factorReturns)
       beta: beta,
       factorVariance: Number((variance * 10000).toFixed(4)), // Annualized basis points
       varianceContribution: Number((contribution * 10000).toFixed(4)),
-      volatilityContribution: Number((Math.sqrt(contribution) * 100 * Math.sqrt(252)).toFixed(2)) // Annualized %
+      volatilityContribution: Number((Math.sqrt(contribution) * 100 * Math.sqrt(252)).toFixed(2)), // Annualized %
     }
   }
 
@@ -376,7 +376,7 @@ export function calculateFactorRiskContribution(regressionResult, factorReturns)
     if (totalSystematicVariance > 0) {
       const beta = factorExposures[factor]?.beta || 0
       const variance = factorVariances[factor] || 0
-      const pctContribution = (Math.pow(beta, 2) * variance / totalSystematicVariance) * 100
+      const pctContribution = ((Math.pow(beta, 2) * variance) / totalSystematicVariance) * 100
       riskContributions[factor].percentageOfSystematicRisk = Number(pctContribution.toFixed(1))
     } else {
       riskContributions[factor].percentageOfSystematicRisk = 0
@@ -386,9 +386,11 @@ export function calculateFactorRiskContribution(regressionResult, factorReturns)
   return {
     factorRisk: riskContributions,
     totalSystematicVariance: Number((totalSystematicVariance * 10000).toFixed(4)),
-    totalSystematicVolatility: Number((Math.sqrt(totalSystematicVariance) * 100 * Math.sqrt(252)).toFixed(2)),
+    totalSystematicVolatility: Number(
+      (Math.sqrt(totalSystematicVariance) * 100 * Math.sqrt(252)).toFixed(2)
+    ),
     rSquared: regressionResult.rSquared,
-    idiosyncraticRiskPercent: Number(((1 - regressionResult.rSquared) * 100).toFixed(1))
+    idiosyncraticRiskPercent: Number(((1 - regressionResult.rSquared) * 100).toFixed(1)),
   }
 }
 
@@ -412,21 +414,17 @@ export function runFactorAnalysis(strategyReturns, factorReturns, modelId = 'FF3
   if (availableFactors.length === 0) {
     return {
       error: 'No factor data available',
-      model: modelId
+      model: modelId,
     }
   }
 
   // Run regression
-  const regression = runMultiFactorRegression(
-    strategyReturns,
-    factorReturns,
-    availableFactors
-  )
+  const regression = runMultiFactorRegression(strategyReturns, factorReturns, availableFactors)
 
   if (!regression) {
     return {
       error: 'Regression failed',
-      model: modelId
+      model: modelId,
     }
   }
 
@@ -463,7 +461,7 @@ export function runFactorAnalysis(strategyReturns, factorReturns, modelId = 'FF3
     n: regression.n,
 
     // Interpretation
-    interpretation: generateFactorInterpretation(regression, attribution)
+    interpretation: generateFactorInterpretation(regression, attribution),
   }
 }
 
@@ -474,7 +472,7 @@ export function runFactorAnalysis(strategyReturns, factorReturns, modelId = 'FF3
  * @param {Object} attribution - Attribution results
  * @returns {Object} Interpretation
  */
-function generateFactorInterpretation(regression, attribution) {
+function generateFactorInterpretation(regression, _attribution) {
   const insights = []
 
   // Alpha interpretation
@@ -482,12 +480,12 @@ function generateFactorInterpretation(regression, attribution) {
     if (regression.alphaAnnualized > 0) {
       insights.push(
         `Strategy generates ${regression.alphaAnnualized.toFixed(1)}% annualized alpha ` +
-        `(statistically significant), indicating skill beyond factor exposures.`
+          `(statistically significant), indicating skill beyond factor exposures.`
       )
     } else {
       insights.push(
         `Strategy has negative alpha of ${regression.alphaAnnualized.toFixed(1)}% annually. ` +
-        `Factor exposure alone would have performed better.`
+          `Factor exposure alone would have performed better.`
       )
     }
   } else {
@@ -498,11 +496,17 @@ function generateFactorInterpretation(regression, attribution) {
 
   // R-squared interpretation
   if (regression.rSquared > 0.8) {
-    insights.push(`High R² (${(regression.rSquared * 100).toFixed(0)}%) - returns are well-explained by factors.`)
+    insights.push(
+      `High R² (${(regression.rSquared * 100).toFixed(0)}%) - returns are well-explained by factors.`
+    )
   } else if (regression.rSquared > 0.5) {
-    insights.push(`Moderate R² (${(regression.rSquared * 100).toFixed(0)}%) - factors explain about half of return variance.`)
+    insights.push(
+      `Moderate R² (${(regression.rSquared * 100).toFixed(0)}%) - factors explain about half of return variance.`
+    )
   } else {
-    insights.push(`Low R² (${(regression.rSquared * 100).toFixed(0)}%) - significant idiosyncratic risk/alpha potential.`)
+    insights.push(
+      `Low R² (${(regression.rSquared * 100).toFixed(0)}%) - significant idiosyncratic risk/alpha potential.`
+    )
   }
 
   // Significant factor exposures
@@ -519,7 +523,7 @@ function generateFactorInterpretation(regression, attribution) {
 
   return {
     insights,
-    summary: insights.join(' ')
+    summary: insights.join(' '),
   }
 }
 
@@ -568,7 +572,9 @@ function matrixInverse(matrix) {
   const n = matrix.length
   const augmented = matrix.map((row, i) => [
     ...row,
-    ...Array(n).fill(0).map((_, j) => (i === j ? 1 : 0))
+    ...Array(n)
+      .fill(0)
+      .map((_, j) => (i === j ? 1 : 0)),
   ])
 
   // Forward elimination
@@ -582,7 +588,7 @@ function matrixInverse(matrix) {
     }
 
     // Swap rows
-    [augmented[i], augmented[maxRow]] = [augmented[maxRow], augmented[i]]
+    ;[augmented[i], augmented[maxRow]] = [augmented[maxRow], augmented[i]]
 
     // Check for singular matrix
     if (Math.abs(augmented[i][i]) < 1e-10) {
@@ -625,7 +631,7 @@ function normalCDF(x) {
   x = Math.abs(x) / Math.sqrt(2)
 
   const t = 1.0 / (1.0 + p * x)
-  const y = 1.0 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x)
+  const y = 1.0 - ((((a5 * t + a4) * t + a3) * t + a2) * t + a1) * t * Math.exp(-x * x)
 
   return 0.5 * (1.0 + sign * y)
 }

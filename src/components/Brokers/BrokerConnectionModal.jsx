@@ -11,12 +11,13 @@ import {
   EyeOff,
   Info,
   Server,
-  ChevronRight
+  ChevronRight,
 } from 'lucide-react'
 import { AlpacaAdapter } from '../../services/brokers/alpaca/AlpacaAdapter'
 import { IBKRAdapter } from '../../services/brokers/ibkr/IBKRAdapter'
 import { CoinbaseAdapter } from '../../services/brokers/coinbase/CoinbaseAdapter'
-import { CONNECTION_STATUS } from '../../services/brokers/base/BrokerAdapter'
+// CONNECTION_STATUS imported for potential future use
+// import { CONNECTION_STATUS } from '../../services/brokers/base/BrokerAdapter'
 
 // Broker configurations
 const BROKERS = {
@@ -28,7 +29,7 @@ const BROKERS = {
     docsUrl: 'https://alpaca.markets/docs/api-documentation/',
     fields: ['apiKey', 'secretKey'],
     authType: 'api_key',
-    category: 'stocks'
+    category: 'stocks',
   },
   ibkr: {
     id: 'ibkr',
@@ -39,7 +40,7 @@ const BROKERS = {
     fields: ['gatewayUrl'],
     authType: 'gateway',
     gatewayNote: 'Requires Client Portal Gateway running locally',
-    category: 'stocks'
+    category: 'stocks',
   },
   coinbase: {
     id: 'coinbase',
@@ -49,8 +50,8 @@ const BROKERS = {
     docsUrl: 'https://docs.cloud.coinbase.com/advanced-trade-api/',
     fields: ['apiKey', 'secretKey'],
     authType: 'api_key',
-    category: 'crypto'
-  }
+    category: 'crypto',
+  },
 }
 
 /**
@@ -62,7 +63,7 @@ export default function BrokerConnectionModal({
   isOpen,
   onClose,
   onConnect,
-  initialBroker = null
+  initialBroker = null,
 }) {
   const [selectedBroker, setSelectedBroker] = useState(initialBroker)
   const [apiKey, setApiKey] = useState('')
@@ -90,7 +91,7 @@ export default function BrokerConnectionModal({
   }, [isOpen, initialBroker])
 
   // Handle broker selection
-  const handleSelectBroker = (brokerId) => {
+  const handleSelectBroker = brokerId => {
     setSelectedBroker(brokerId)
     setError(null)
   }
@@ -116,7 +117,7 @@ export default function BrokerConnectionModal({
 
       await adapter.authenticate({
         apiKey: apiKey.trim(),
-        secretKey: secretKey.trim()
+        secretKey: secretKey.trim(),
       })
 
       const account = await adapter.getAccount()
@@ -128,13 +129,12 @@ export default function BrokerConnectionModal({
           adapter,
           account,
           isPaper,
-          brokerType: 'alpaca'
+          brokerType: 'alpaca',
         })
         onClose()
       }, 1000)
-
     } catch (err) {
-      console.error('Alpaca connection error:', err)
+      // Connection error - show user-friendly message
       setError(err.message || 'Failed to connect. Please check your credentials.')
     } finally {
       setIsConnecting(false)
@@ -149,7 +149,7 @@ export default function BrokerConnectionModal({
     try {
       const adapter = new IBKRAdapter({
         gatewayUrl: gatewayUrl.trim(),
-        paper: isPaper
+        paper: isPaper,
       })
 
       await adapter.authenticate({ gatewayUrl: gatewayUrl.trim() })
@@ -163,13 +163,12 @@ export default function BrokerConnectionModal({
           adapter,
           account,
           isPaper,
-          brokerType: 'ibkr'
+          brokerType: 'ibkr',
         })
         onClose()
       }, 1000)
-
     } catch (err) {
-      console.error('IBKR connection error:', err)
+      // Connection error - show user-friendly message
       setError(err.message || 'Failed to connect. Ensure Client Portal Gateway is running.')
     } finally {
       setIsConnecting(false)
@@ -191,7 +190,7 @@ export default function BrokerConnectionModal({
 
       await adapter.authenticate({
         apiKey: apiKey.trim(),
-        apiSecret: secretKey.trim()
+        apiSecret: secretKey.trim(),
       })
 
       const account = await adapter.getAccount()
@@ -203,13 +202,12 @@ export default function BrokerConnectionModal({
           adapter,
           account,
           isPaper,
-          brokerType: 'coinbase'
+          brokerType: 'coinbase',
         })
         onClose()
       }, 1000)
-
     } catch (err) {
-      console.error('Coinbase connection error:', err)
+      // Connection error - show user-friendly message
       setError(err.message || 'Failed to connect. Please check your credentials.')
     } finally {
       setIsConnecting(false)
@@ -242,8 +240,15 @@ export default function BrokerConnectionModal({
   const broker = selectedBroker ? BROKERS[selectedBroker] : null
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content broker-modal" onClick={e => e.stopPropagation()}>
+    <div className="modal-overlay" onClick={onClose} role="presentation">
+      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- modal inner div stops click propagation */}
+      <div
+        className="modal-content broker-modal"
+        onClick={e => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="broker-modal-title"
+      >
         {/* Header */}
         <div className="modal-header">
           <div className="modal-title-row">
@@ -254,18 +259,19 @@ export default function BrokerConnectionModal({
             )}
             {broker ? (
               <>
+                {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- onError for graceful image fallback */}
                 <img
                   src={broker.logo}
                   alt={broker.name}
                   className="broker-logo"
-                  onError={(e) => {
+                  onError={e => {
                     e.target.style.display = 'none'
                   }}
                 />
                 <h3>Connect to {broker.name}</h3>
               </>
             ) : (
-              <h3>Connect Broker</h3>
+              <h3 id="broker-modal-title">Connect Broker</h3>
             )}
           </div>
           <button className="modal-close" onClick={onClose}>
@@ -281,63 +287,69 @@ export default function BrokerConnectionModal({
               {/* Stock Brokers */}
               <div className="broker-category">
                 <span className="category-label">Stock Brokers</span>
-                {Object.values(BROKERS).filter(b => b.category === 'stocks').map(b => (
-                  <button
-                    key={b.id}
-                    className="broker-option"
-                    onClick={() => handleSelectBroker(b.id)}
-                  >
-                    <div className="broker-option-icon">
-                      <img
-                        src={b.logo}
-                        alt={b.name}
-                        onError={(e) => {
-                          e.target.style.display = 'none'
-                          e.target.nextSibling.style.display = 'flex'
-                        }}
-                      />
-                      <div className="broker-icon-fallback" style={{ display: 'none' }}>
-                        <Server size={24} />
+                {Object.values(BROKERS)
+                  .filter(b => b.category === 'stocks')
+                  .map(b => (
+                    <button
+                      key={b.id}
+                      className="broker-option"
+                      onClick={() => handleSelectBroker(b.id)}
+                    >
+                      <div className="broker-option-icon">
+                        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- onError for graceful image fallback */}
+                        <img
+                          src={b.logo}
+                          alt=""
+                          onError={e => {
+                            e.target.style.display = 'none'
+                            e.target.nextSibling.style.display = 'flex'
+                          }}
+                        />
+                        <div className="broker-icon-fallback" style={{ display: 'none' }}>
+                          <Server size={24} />
+                        </div>
                       </div>
-                    </div>
-                    <div className="broker-option-info">
-                      <span className="broker-option-name">{b.name}</span>
-                      <span className="broker-option-desc">{b.description}</span>
-                    </div>
-                    <ChevronRight size={18} className="broker-option-arrow" />
-                  </button>
-                ))}
+                      <div className="broker-option-info">
+                        <span className="broker-option-name">{b.name}</span>
+                        <span className="broker-option-desc">{b.description}</span>
+                      </div>
+                      <ChevronRight size={18} className="broker-option-arrow" />
+                    </button>
+                  ))}
               </div>
 
               {/* Crypto Exchanges */}
               <div className="broker-category">
                 <span className="category-label">Crypto Exchanges</span>
-                {Object.values(BROKERS).filter(b => b.category === 'crypto').map(b => (
-                  <button
-                    key={b.id}
-                    className="broker-option"
-                    onClick={() => handleSelectBroker(b.id)}
-                  >
-                    <div className="broker-option-icon">
-                      <img
-                        src={b.logo}
-                        alt={b.name}
-                        onError={(e) => {
-                          e.target.style.display = 'none'
-                          e.target.nextSibling.style.display = 'flex'
-                        }}
-                      />
-                      <div className="broker-icon-fallback" style={{ display: 'none' }}>
-                        <Server size={24} />
+                {Object.values(BROKERS)
+                  .filter(b => b.category === 'crypto')
+                  .map(b => (
+                    <button
+                      key={b.id}
+                      className="broker-option"
+                      onClick={() => handleSelectBroker(b.id)}
+                    >
+                      <div className="broker-option-icon">
+                        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- onError for graceful image fallback */}
+                        <img
+                          src={b.logo}
+                          alt=""
+                          onError={e => {
+                            e.target.style.display = 'none'
+                            e.target.nextSibling.style.display = 'flex'
+                          }}
+                        />
+                        <div className="broker-icon-fallback" style={{ display: 'none' }}>
+                          <Server size={24} />
+                        </div>
                       </div>
-                    </div>
-                    <div className="broker-option-info">
-                      <span className="broker-option-name">{b.name}</span>
-                      <span className="broker-option-desc">{b.description}</span>
-                    </div>
-                    <ChevronRight size={18} className="broker-option-arrow" />
-                  </button>
-                ))}
+                      <div className="broker-option-info">
+                        <span className="broker-option-name">{b.name}</span>
+                        <span className="broker-option-desc">{b.description}</span>
+                      </div>
+                      <ChevronRight size={18} className="broker-option-arrow" />
+                    </button>
+                  ))}
               </div>
             </div>
           ) : (
@@ -377,7 +389,8 @@ export default function BrokerConnectionModal({
               )}
 
               {/* Paper vs Live Toggle */}
-              <div className="trading-mode-toggle">
+              <div className="trading-mode-toggle" role="radiogroup" aria-label="Trading mode">
+                {/* eslint-disable-next-line jsx-a11y/label-has-associated-control -- label wraps input */}
                 <label className={`mode-option ${isPaper ? 'active' : ''}`}>
                   <input
                     type="radio"
@@ -390,6 +403,7 @@ export default function BrokerConnectionModal({
                     <span className="mode-desc">Simulated trading with no real money</span>
                   </span>
                 </label>
+                {/* eslint-disable-next-line jsx-a11y/label-has-associated-control -- label wraps input */}
                 <label className={`mode-option ${!isPaper ? 'active' : ''}`}>
                   <input
                     type="radio"
@@ -419,7 +433,7 @@ export default function BrokerConnectionModal({
                       id="apiKey"
                       type="text"
                       value={apiKey}
-                      onChange={(e) => setApiKey(e.target.value)}
+                      onChange={e => setApiKey(e.target.value)}
                       placeholder="PKXXXXXXXXXXXXXXXX"
                       disabled={isConnecting}
                       autoComplete="off"
@@ -436,7 +450,7 @@ export default function BrokerConnectionModal({
                         id="secretKey"
                         type={showSecret ? 'text' : 'password'}
                         value={secretKey}
-                        onChange={(e) => setSecretKey(e.target.value)}
+                        onChange={e => setSecretKey(e.target.value)}
                         placeholder="Enter your secret key"
                         disabled={isConnecting}
                         autoComplete="off"
@@ -465,14 +479,12 @@ export default function BrokerConnectionModal({
                     id="gatewayUrl"
                     type="text"
                     value={gatewayUrl}
-                    onChange={(e) => setGatewayUrl(e.target.value)}
+                    onChange={e => setGatewayUrl(e.target.value)}
                     placeholder="https://localhost:5000"
                     disabled={isConnecting}
                     autoComplete="off"
                   />
-                  <span className="form-hint">
-                    Default: https://localhost:5000
-                  </span>
+                  <span className="form-hint">Default: https://localhost:5000</span>
                 </div>
               )}
 
@@ -488,7 +500,7 @@ export default function BrokerConnectionModal({
                       id="apiKey"
                       type="text"
                       value={apiKey}
-                      onChange={(e) => setApiKey(e.target.value)}
+                      onChange={e => setApiKey(e.target.value)}
                       placeholder="Enter your Coinbase API key"
                       disabled={isConnecting}
                       autoComplete="off"
@@ -505,7 +517,7 @@ export default function BrokerConnectionModal({
                         id="secretKey"
                         type={showSecret ? 'text' : 'password'}
                         value={secretKey}
-                        onChange={(e) => setSecretKey(e.target.value)}
+                        onChange={e => setSecretKey(e.target.value)}
                         placeholder="Enter your API secret (base64)"
                         disabled={isConnecting}
                         autoComplete="off"
@@ -523,7 +535,10 @@ export default function BrokerConnectionModal({
 
                   <div className="testnet-notice info">
                     <Info size={14} />
-                    <span>Coinbase does not offer a testnet. Paper mode uses real API but simulates trades.</span>
+                    <span>
+                      Coinbase does not offer a testnet. Paper mode uses real API but simulates
+                      trades.
+                    </span>
                   </div>
                 </>
               )}
@@ -547,12 +562,10 @@ export default function BrokerConnectionModal({
               {/* Help Link */}
               <div className="help-link">
                 <Info size={14} />
-                <a
-                  href={broker.docsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {selectedBroker === 'ibkr' ? 'IBKR API Documentation' : 'How to get your API keys'}
+                <a href={broker.docsUrl} target="_blank" rel="noopener noreferrer">
+                  {selectedBroker === 'ibkr'
+                    ? 'IBKR API Documentation'
+                    : 'How to get your API keys'}
                   <ExternalLink size={12} />
                 </a>
               </div>

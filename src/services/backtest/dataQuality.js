@@ -62,10 +62,12 @@ export function calculateCoverage(data, expectedRange) {
 export function findMissingDays(data, expectedRange) {
   if (!data || data.length === 0) return []
 
-  const dataDateSet = new Set(data.map(d => {
-    const date = new Date(d.date || d.timestamp)
-    return date.toISOString().split('T')[0]
-  }))
+  const dataDateSet = new Set(
+    data.map(d => {
+      const date = new Date(d.date || d.timestamp)
+      return date.toISOString().split('T')[0]
+    })
+  )
 
   const missingDays = []
   const start = new Date(expectedRange?.startDate || data[0].date)
@@ -107,7 +109,7 @@ export function detectGaps(data) {
       gaps.push({
         startDate: prevDate.toISOString().split('T')[0],
         endDate: currDate.toISOString().split('T')[0],
-        days: Math.round(diffDays)
+        days: Math.round(diffDays),
       })
     }
   }
@@ -140,7 +142,7 @@ export function detectPriceAnomalies(data) {
         date: curr.date || curr.timestamp,
         type: 'invalid_price',
         severity: 'critical',
-        message: 'Zero or negative price detected'
+        message: 'Zero or negative price detected',
       })
       continue
     }
@@ -153,7 +155,7 @@ export function detectPriceAnomalies(data) {
         type: 'extreme_move',
         severity: 'warning',
         message: `Extreme daily move: ${(dailyReturn * 100).toFixed(1)}%`,
-        value: dailyReturn
+        value: dailyReturn,
       })
     }
 
@@ -163,7 +165,7 @@ export function detectPriceAnomalies(data) {
         date: curr.date || curr.timestamp,
         type: 'ohlc_error',
         severity: 'critical',
-        message: 'High price is lower than low price'
+        message: 'High price is lower than low price',
       })
     }
 
@@ -172,7 +174,7 @@ export function detectPriceAnomalies(data) {
         date: curr.date || curr.timestamp,
         type: 'ohlc_error',
         severity: 'warning',
-        message: 'Close price outside high-low range'
+        message: 'Close price outside high-low range',
       })
     }
   }
@@ -208,7 +210,7 @@ export function detectVolumeAnomalies(data) {
         date: bar.date || bar.timestamp,
         type: 'zero_volume',
         severity: 'info',
-        message: 'Zero trading volume'
+        message: 'Zero trading volume',
       })
     }
     // Check for extreme volume (> 5 standard deviations)
@@ -218,7 +220,7 @@ export function detectVolumeAnomalies(data) {
         type: 'extreme_volume',
         severity: 'info',
         message: `Extreme volume: ${(volume / avgVolume).toFixed(1)}x average`,
-        value: volume / avgVolume
+        value: volume / avgVolume,
       })
     }
   }
@@ -254,7 +256,7 @@ export function checkSplitAdjustment(data) {
  * @param {Array} data - Price data
  * @returns {boolean}
  */
-export function checkDividendAdjustment(data) {
+export function checkDividendAdjustment(_data) {
   // Hard to detect without dividend data
   // Return true as default assumption
   return true
@@ -312,7 +314,7 @@ export function analyzeDataQuality(data, symbol, expectedRange) {
     survivorshipBiasRisk: survivorshipRisk,
     dataPoints: data?.length || 0,
     firstDate: data?.[0]?.date || data?.[0]?.timestamp || null,
-    lastDate: data?.[data?.length - 1]?.date || data?.[data?.length - 1]?.timestamp || null
+    lastDate: data?.[data?.length - 1]?.date || data?.[data?.length - 1]?.timestamp || null,
   }
 }
 
@@ -329,13 +331,13 @@ export function generateDataQualityWarnings(qualityReport) {
     warnings.push({
       level: 'high',
       type: 'coverage',
-      message: `Only ${(qualityReport.dateRangeCoverage * 100).toFixed(0)}% of expected trading days have data`
+      message: `Only ${(qualityReport.dateRangeCoverage * 100).toFixed(0)}% of expected trading days have data`,
     })
   } else if (qualityReport.dateRangeCoverage < 0.95) {
     warnings.push({
       level: 'medium',
       type: 'coverage',
-      message: `${(qualityReport.dateRangeCoverage * 100).toFixed(0)}% date coverage (some days missing)`
+      message: `${(qualityReport.dateRangeCoverage * 100).toFixed(0)}% date coverage (some days missing)`,
     })
   }
 
@@ -345,7 +347,7 @@ export function generateDataQualityWarnings(qualityReport) {
     warnings.push({
       level: largestGap > 10 ? 'high' : 'medium',
       type: 'gaps',
-      message: `${qualityReport.gapsDetected.length} data gap(s) detected (largest: ${largestGap} days)`
+      message: `${qualityReport.gapsDetected.length} data gap(s) detected (largest: ${largestGap} days)`,
     })
   }
 
@@ -355,13 +357,13 @@ export function generateDataQualityWarnings(qualityReport) {
     warnings.push({
       level: 'high',
       type: 'price_anomaly',
-      message: `${criticalAnomalies.length} critical price anomaly detected (invalid data)`
+      message: `${criticalAnomalies.length} critical price anomaly detected (invalid data)`,
     })
   } else if (qualityReport.priceAnomaliesCount > 5) {
     warnings.push({
       level: 'medium',
       type: 'price_anomaly',
-      message: `${qualityReport.priceAnomaliesCount} price anomalies detected (extreme moves)`
+      message: `${qualityReport.priceAnomaliesCount} price anomalies detected (extreme moves)`,
     })
   }
 
@@ -370,7 +372,7 @@ export function generateDataQualityWarnings(qualityReport) {
     warnings.push({
       level: 'high',
       type: 'adjustment',
-      message: 'Data may not be adjusted for stock splits'
+      message: 'Data may not be adjusted for stock splits',
     })
   }
 
@@ -379,7 +381,7 @@ export function generateDataQualityWarnings(qualityReport) {
     warnings.push({
       level: 'medium',
       type: 'survivorship',
-      message: 'Short data history - potential survivorship bias'
+      message: 'Short data history - potential survivorship bias',
     })
   }
 
@@ -388,7 +390,7 @@ export function generateDataQualityWarnings(qualityReport) {
     warnings.push({
       level: 'low',
       type: 'resolution',
-      message: 'Could not determine data resolution'
+      message: 'Could not determine data resolution',
     })
   }
 
@@ -397,7 +399,7 @@ export function generateDataQualityWarnings(qualityReport) {
     warnings.push({
       level: 'medium',
       type: 'sample_size',
-      message: `Limited data: only ${qualityReport.dataPoints} data points`
+      message: `Limited data: only ${qualityReport.dataPoints} data points`,
     })
   }
 

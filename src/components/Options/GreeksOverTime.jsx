@@ -13,7 +13,7 @@ import {
   Tooltip,
   Legend,
   ResponsiveContainer,
-  ReferenceLine
+  ReferenceLine,
 } from 'recharts'
 import { TrendingUp, Clock, Info } from 'lucide-react'
 import { calculateGreeks } from '../../services/options/optionsPricing'
@@ -23,35 +23,35 @@ const GREEK_COLORS = {
   gamma: '#10b981',
   theta: '#ef4444',
   vega: '#8b5cf6',
-  rho: '#f59e0b'
+  rho: '#f59e0b',
 }
 
 const GREEK_INFO = {
   delta: {
     name: 'Delta',
     description: 'Measures price sensitivity to underlying movement',
-    range: [-1, 1]
+    range: [-1, 1],
   },
   gamma: {
     name: 'Gamma',
     description: 'Rate of change of delta',
-    range: [0, 0.1]
+    range: [0, 0.1],
   },
   theta: {
     name: 'Theta',
     description: 'Daily time decay (negative for long options)',
-    range: [-0.5, 0]
+    range: [-0.5, 0],
   },
   vega: {
     name: 'Vega',
     description: 'Sensitivity to volatility changes',
-    range: [0, 1]
+    range: [0, 1],
   },
   rho: {
     name: 'Rho',
     description: 'Sensitivity to interest rate changes',
-    range: [-0.5, 0.5]
-  }
+    range: [-0.5, 0.5],
+  },
 }
 
 /**
@@ -61,13 +61,7 @@ const GREEK_INFO = {
  * @returns {Array} Array of Greeks at each time point
  */
 function calculateGreeksOverTime(option, days = 30) {
-  const {
-    stockPrice,
-    strike,
-    volatility,
-    riskFreeRate = 0.05,
-    optionType = 'call'
-  } = option
+  const { stockPrice, strike, volatility, riskFreeRate = 0.05, optionType = 'call' } = option
 
   const timePoints = []
 
@@ -77,19 +71,18 @@ function calculateGreeksOverTime(option, days = 30) {
 
     // Handle edge case at expiration
     if (daysToExpiration === 0) {
-      const intrinsicValue = optionType === 'call'
-        ? Math.max(stockPrice - strike, 0)
-        : Math.max(strike - stockPrice, 0)
+      const intrinsicValue =
+        optionType === 'call' ? Math.max(stockPrice - strike, 0) : Math.max(strike - stockPrice, 0)
 
       const isITM = intrinsicValue > 0
 
       timePoints.push({
         daysToExpiration: 0,
-        delta: optionType === 'call' ? (isITM ? 1 : 0) : (isITM ? -1 : 0),
+        delta: optionType === 'call' ? (isITM ? 1 : 0) : isITM ? -1 : 0,
         gamma: 0,
         theta: 0,
         vega: 0,
-        rho: 0
+        rho: 0,
       })
       continue
     }
@@ -100,7 +93,7 @@ function calculateGreeksOverTime(option, days = 30) {
       timeToExpiry,
       volatility,
       riskFreeRate,
-      optionType
+      optionType,
     })
 
     timePoints.push({
@@ -109,7 +102,7 @@ function calculateGreeksOverTime(option, days = 30) {
       gamma: greeks.gamma,
       theta: greeks.theta,
       vega: greeks.vega,
-      rho: greeks.rho
+      rho: greeks.rho,
     })
   }
 
@@ -150,28 +143,29 @@ export default function GreeksOverTime({
   volatility,
   riskFreeRate = 0.05,
   optionType = 'call',
-  height = 300
+  height = 300,
 }) {
   const [selectedGreeks, setSelectedGreeks] = useState(['delta', 'gamma', 'theta'])
   const [showInfo, setShowInfo] = useState(false)
 
   // Calculate Greeks for all time points
   const data = useMemo(() => {
-    return calculateGreeksOverTime({
-      stockPrice,
-      strike,
-      volatility,
-      riskFreeRate,
-      optionType
-    }, daysToExpiration)
+    return calculateGreeksOverTime(
+      {
+        stockPrice,
+        strike,
+        volatility,
+        riskFreeRate,
+        optionType,
+      },
+      daysToExpiration
+    )
   }, [stockPrice, strike, volatility, riskFreeRate, optionType, daysToExpiration])
 
   // Toggle Greek selection
-  const toggleGreek = (greek) => {
+  const toggleGreek = greek => {
     setSelectedGreeks(prev =>
-      prev.includes(greek)
-        ? prev.filter(g => g !== greek)
-        : [...prev, greek]
+      prev.includes(greek) ? prev.filter(g => g !== greek) : [...prev, greek]
     )
   }
 
@@ -179,9 +173,7 @@ export default function GreeksOverTime({
   const getYDomain = () => {
     if (selectedGreeks.length === 0) return [-1, 1]
 
-    const values = data.flatMap(d =>
-      selectedGreeks.map(g => d[g])
-    ).filter(v => v !== undefined)
+    const values = data.flatMap(d => selectedGreeks.map(g => d[g])).filter(v => v !== undefined)
 
     const min = Math.min(...values)
     const max = Math.max(...values)
@@ -235,14 +227,13 @@ export default function GreeksOverTime({
             className={`greek-toggle ${selectedGreeks.includes(greek) ? 'active' : ''}`}
             style={{
               borderColor: selectedGreeks.includes(greek) ? GREEK_COLORS[greek] : undefined,
-              backgroundColor: selectedGreeks.includes(greek) ? `${GREEK_COLORS[greek]}20` : undefined
+              backgroundColor: selectedGreeks.includes(greek)
+                ? `${GREEK_COLORS[greek]}20`
+                : undefined,
             }}
             onClick={() => toggleGreek(greek)}
           >
-            <span
-              className="greek-dot"
-              style={{ backgroundColor: GREEK_COLORS[greek] }}
-            />
+            <span className="greek-dot" style={{ backgroundColor: GREEK_COLORS[greek] }} />
             {GREEK_INFO[greek].name}
           </button>
         ))}
@@ -251,10 +242,7 @@ export default function GreeksOverTime({
       {/* Chart */}
       <div className="greeks-chart">
         <ResponsiveContainer width="100%" height={height}>
-          <LineChart
-            data={data}
-            margin={{ top: 5, right: 20, left: 10, bottom: 5 }}
-          >
+          <LineChart data={data} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" />
             <XAxis
               dataKey="daysToExpiration"
@@ -267,7 +255,7 @@ export default function GreeksOverTime({
                 position: 'insideBottom',
                 offset: -5,
                 fill: 'var(--text-muted)',
-                fontSize: 11
+                fontSize: 11,
               }}
             />
             <YAxis
@@ -275,13 +263,13 @@ export default function GreeksOverTime({
               tickLine={false}
               axisLine={false}
               tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
-              tickFormatter={(val) => val.toFixed(2)}
+              tickFormatter={val => val.toFixed(2)}
             />
             <Tooltip content={<CustomTooltip />} />
             <Legend
               verticalAlign="top"
               height={36}
-              formatter={(value) => GREEK_INFO[value]?.name || value}
+              formatter={value => GREEK_INFO[value]?.name || value}
             />
 
             {/* Reference line at zero */}
@@ -354,8 +342,8 @@ export default function GreeksOverTime({
           )}
           {selectedGreeks.includes('gamma') && (
             <li>
-              <span style={{ color: GREEK_COLORS.gamma }}>Gamma</span> spikes near expiration
-              for at-the-money options
+              <span style={{ color: GREEK_COLORS.gamma }}>Gamma</span> spikes near expiration for
+              at-the-money options
             </li>
           )}
           {selectedGreeks.includes('theta') && (
@@ -366,8 +354,8 @@ export default function GreeksOverTime({
           )}
           {selectedGreeks.includes('vega') && (
             <li>
-              <span style={{ color: GREEK_COLORS.vega }}>Vega</span> decreases as
-              expiration approaches (less time for volatility to impact)
+              <span style={{ color: GREEK_COLORS.vega }}>Vega</span> decreases as expiration
+              approaches (less time for volatility to impact)
             </li>
           )}
         </ul>
@@ -379,7 +367,7 @@ export default function GreeksOverTime({
 /**
  * GreeksComparison - Compare Greeks for multiple scenarios
  */
-export function GreeksComparison({ scenarios, height = 400 }) {
+export function GreeksComparison({ scenarios: _scenarios, height: _height = 400 }) {
   // Implementation for comparing multiple option scenarios
   // (different strikes, different volatilities, etc.)
   return (

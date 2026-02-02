@@ -7,11 +7,11 @@
  * Margin account types
  */
 export const MARGIN_ACCOUNT_TYPES = {
-  CASH: 'cash',           // No margin, 1:1 only
-  REG_T: 'reg_t',         // Regulation T margin (2:1 overnight)
+  CASH: 'cash', // No margin, 1:1 only
+  REG_T: 'reg_t', // Regulation T margin (2:1 overnight)
   PORTFOLIO: 'portfolio', // Portfolio margin (up to 6.67:1)
-  FUTURES: 'futures',     // Futures-style leverage (up to 20:1)
-  CRYPTO: 'crypto'        // Crypto exchange leverage (up to 100:1)
+  FUTURES: 'futures', // Futures-style leverage (up to 20:1)
+  CRYPTO: 'crypto', // Crypto exchange leverage (up to 100:1)
 }
 
 /**
@@ -22,60 +22,60 @@ export const MARGIN_CONFIG = {
     name: 'Cash Account',
     description: 'No margin, no leverage. Only trade with available cash.',
     maxLeverage: 1,
-    initialMarginRequirement: 1.0,    // 100% of position value required
+    initialMarginRequirement: 1.0, // 100% of position value required
     maintenanceMarginRequirement: 1.0,
     overnightRequirement: 1.0,
-    interestRate: 0,                  // No borrowing
-    allowShorts: false
+    interestRate: 0, // No borrowing
+    allowShorts: false,
   },
   [MARGIN_ACCOUNT_TYPES.REG_T]: {
     name: 'Regulation T Margin',
     description: 'Standard US brokerage margin. 2:1 leverage overnight, up to 4:1 intraday.',
     maxLeverage: 2,
-    intradayLeverage: 4,              // For pattern day traders
-    initialMarginRequirement: 0.5,    // 50% initial margin
+    intradayLeverage: 4, // For pattern day traders
+    initialMarginRequirement: 0.5, // 50% initial margin
     maintenanceMarginRequirement: 0.25, // 25% maintenance margin
-    overnightRequirement: 0.5,        // 50% overnight requirement
-    interestRate: 0.08,               // 8% annual margin interest
+    overnightRequirement: 0.5, // 50% overnight requirement
+    interestRate: 0.08, // 8% annual margin interest
     allowShorts: true,
-    shortRebate: 0.02                 // 2% rebate on short proceeds (simplified)
+    shortRebate: 0.02, // 2% rebate on short proceeds (simplified)
   },
   [MARGIN_ACCOUNT_TYPES.PORTFOLIO]: {
     name: 'Portfolio Margin',
     description: 'Risk-based margin for sophisticated traders. Up to 6.67:1 leverage.',
     maxLeverage: 6.67,
-    initialMarginRequirement: 0.15,   // 15% initial margin
+    initialMarginRequirement: 0.15, // 15% initial margin
     maintenanceMarginRequirement: 0.12, // 12% maintenance margin
     overnightRequirement: 0.15,
-    interestRate: 0.065,              // 6.5% annual (typically lower for PM accounts)
+    interestRate: 0.065, // 6.5% annual (typically lower for PM accounts)
     allowShorts: true,
     shortRebate: 0.025,
-    concentrationLimits: true,        // Position size limits
-    stressTestRequired: true
+    concentrationLimits: true, // Position size limits
+    stressTestRequired: true,
   },
   [MARGIN_ACCOUNT_TYPES.FUTURES]: {
     name: 'Futures Margin',
     description: 'Futures-style leverage with daily settlement. Up to 20:1 leverage.',
     maxLeverage: 20,
-    initialMarginRequirement: 0.05,   // 5% initial margin
+    initialMarginRequirement: 0.05, // 5% initial margin
     maintenanceMarginRequirement: 0.03, // 3% maintenance margin
     overnightRequirement: 0.05,
-    interestRate: 0,                  // No interest (futures are contracts)
+    interestRate: 0, // No interest (futures are contracts)
     allowShorts: true,
-    markToMarket: true                // Daily settlement
+    markToMarket: true, // Daily settlement
   },
   [MARGIN_ACCOUNT_TYPES.CRYPTO]: {
     name: 'Crypto Exchange Margin',
     description: 'Crypto-style leverage. High risk, up to 100:1 leverage.',
     maxLeverage: 100,
-    initialMarginRequirement: 0.01,   // 1% initial margin for 100x
+    initialMarginRequirement: 0.01, // 1% initial margin for 100x
     maintenanceMarginRequirement: 0.005, // 0.5% maintenance (liquidation threshold)
     overnightRequirement: 0.01,
-    interestRate: 0.0003,             // ~0.03% daily funding rate
-    fundingInterval: 8,               // Hours between funding
+    interestRate: 0.0003, // ~0.03% daily funding rate
+    fundingInterval: 8, // Hours between funding
     allowShorts: true,
-    liquidationPenalty: 0.005         // 0.5% liquidation fee
-  }
+    liquidationPenalty: 0.005, // 0.5% liquidation fee
+  },
 }
 
 /**
@@ -100,7 +100,7 @@ export function createMarginAccount(accountType, equity, customConfig = {}) {
     unrealizedPnL: 0,
     marginCallLevel: null,
     liquidationLevel: null,
-    lastSettlementDate: null
+    lastSettlementDate: null,
   }
 }
 
@@ -110,7 +110,7 @@ export function createMarginAccount(accountType, equity, customConfig = {}) {
  * @returns {number} Available buying power
  */
 export function calculateBuyingPower(marginAccount) {
-  const { config, equity, marginUsed, cash, unrealizedPnL } = marginAccount
+  const { config, equity, marginUsed, cash: _cash, unrealizedPnL } = marginAccount
 
   // Current portfolio value
   const portfolioValue = equity + unrealizedPnL
@@ -177,7 +177,7 @@ export function validateTradeMargin(marginAccount, trade, currentPrice) {
       return {
         allowed: false,
         reason: `Leverage limit exceeded. Current: ${newLeverage.toFixed(2)}x, Max: ${config.maxLeverage}x`,
-        newMarginUsed
+        newMarginUsed,
       }
     }
 
@@ -187,7 +187,7 @@ export function validateTradeMargin(marginAccount, trade, currentPrice) {
       return {
         allowed: false,
         reason: `Insufficient margin. Required: $${tradeMarginRequired.toFixed(2)}, Available: $${availableMargin.toFixed(2)}`,
-        newMarginUsed
+        newMarginUsed,
       }
     }
 
@@ -196,7 +196,7 @@ export function validateTradeMargin(marginAccount, trade, currentPrice) {
       return {
         allowed: false,
         reason: 'Short selling not allowed in this account type',
-        newMarginUsed: marginUsed
+        newMarginUsed: marginUsed,
       }
     }
 
@@ -204,7 +204,7 @@ export function validateTradeMargin(marginAccount, trade, currentPrice) {
       allowed: true,
       reason: null,
       newMarginUsed,
-      marginRequired: tradeMarginRequired
+      marginRequired: tradeMarginRequired,
     }
   }
 
@@ -217,7 +217,7 @@ export function validateTradeMargin(marginAccount, trade, currentPrice) {
       allowed: true,
       reason: null,
       newMarginUsed,
-      marginReleased
+      marginReleased,
     }
   }
 
@@ -232,7 +232,7 @@ export function validateTradeMargin(marginAccount, trade, currentPrice) {
  * @returns {Object} { marginCall: boolean, liquidation: boolean, deficit: number }
  */
 export function checkMarginCall(marginAccount, positions, prices) {
-  const { config, equity, borrowedAmount } = marginAccount
+  const { config, equity, borrowedAmount: _borrowedAmount } = marginAccount
 
   // Calculate total position value and unrealized P&L
   let totalPositionValue = 0
@@ -276,7 +276,7 @@ export function checkMarginCall(marginAccount, positions, prices) {
     deficit,
     currentEquity,
     maintenanceMargin,
-    marginExcess: currentEquity - maintenanceMargin
+    marginExcess: currentEquity - maintenanceMargin,
   }
 }
 
@@ -349,7 +349,6 @@ export function updateMarginAccountAfterTrade(marginAccount, trade, action) {
     account.marginUsed += marginRequired
     account.borrowedAmount += borrowedForTrade
     account.cash -= marginRequired + (trade.commission || 0)
-
   } else if (action === 'sell') {
     // Long position closed
     const tradeValue = trade.shares * trade.executionPrice
@@ -359,8 +358,7 @@ export function updateMarginAccountAfterTrade(marginAccount, trade, action) {
     account.marginUsed = Math.max(0, account.marginUsed - marginReleased)
     account.borrowedAmount = Math.max(0, account.borrowedAmount - borrowedReleased)
     account.cash += tradeValue - (trade.commission || 0)
-    account.equity += (trade.pnl || 0)
-
+    account.equity += trade.pnl || 0
   } else if (action === 'short') {
     // Short position opened
     const tradeValue = trade.shares * trade.executionPrice
@@ -369,7 +367,6 @@ export function updateMarginAccountAfterTrade(marginAccount, trade, action) {
     account.marginUsed += marginRequired
     account.shortProceeds += tradeValue
     account.cash -= marginRequired + (trade.commission || 0)
-
   } else if (action === 'cover') {
     // Short position closed
     const tradeValue = trade.shares * trade.executionPrice
@@ -379,7 +376,7 @@ export function updateMarginAccountAfterTrade(marginAccount, trade, action) {
     account.marginUsed = Math.max(0, account.marginUsed - marginReleased)
     account.shortProceeds = Math.max(0, account.shortProceeds - originalProceeds)
     account.cash += marginReleased - (trade.commission || 0)
-    account.equity += (trade.pnl || 0)
+    account.equity += trade.pnl || 0
   }
 
   return account
@@ -430,7 +427,7 @@ export function performDailySettlement(marginAccount, positions, settlementPrice
 
   return {
     account,
-    settlementPnL: totalSettlementPnL
+    settlementPnL: totalSettlementPnL,
   }
 }
 
@@ -454,9 +451,10 @@ export function generateLiquidationOrders(marginAccount, positions, prices, defi
   const sortedPositions = [...positions.entries()]
     .map(([symbol, position]) => {
       const currentPrice = prices.get(symbol) || position.avgCost
-      const unrealizedPnL = position.shares > 0
-        ? (currentPrice - position.avgCost) * position.shares
-        : (position.avgCost - currentPrice) * Math.abs(position.shares)
+      const unrealizedPnL =
+        position.shares > 0
+          ? (currentPrice - position.avgCost) * position.shares
+          : (position.avgCost - currentPrice) * Math.abs(position.shares)
       return { symbol, position, currentPrice, unrealizedPnL }
     })
     .sort((a, b) => a.unrealizedPnL - b.unrealizedPnL) // Worst first
@@ -466,10 +464,12 @@ export function generateLiquidationOrders(marginAccount, positions, prices, defi
     if (position.shares === 0) continue
 
     const positionValue = Math.abs(position.shares) * currentPrice
-    const marginReleased = calculateMarginRequirement(positionValue, config, true)
+    const _marginReleased = calculateMarginRequirement(positionValue, config, true)
 
     // Determine how many shares to liquidate
-    const sharesNeeded = Math.ceil(remainingDeficit / currentPrice * config.initialMarginRequirement)
+    const sharesNeeded = Math.ceil(
+      (remainingDeficit / currentPrice) * config.initialMarginRequirement
+    )
     const sharesToLiquidate = Math.min(sharesNeeded, Math.abs(position.shares))
 
     const liquidationValue = sharesToLiquidate * currentPrice
@@ -480,7 +480,7 @@ export function generateLiquidationOrders(marginAccount, positions, prices, defi
       action: position.shares > 0 ? 'sell' : 'cover',
       quantity: sharesToLiquidate,
       reason: 'margin_liquidation',
-      signalPrice: currentPrice
+      signalPrice: currentPrice,
     })
 
     remainingDeficit -= marginFromLiquidation
@@ -502,7 +502,8 @@ export function generateLiquidationOrders(marginAccount, positions, prices, defi
  * @returns {Object} Margin summary
  */
 export function getMarginSummary(marginAccount, positions, prices) {
-  const { config, equity, cash, marginUsed, borrowedAmount, shortProceeds, accruedInterest } = marginAccount
+  const { config, equity, cash, marginUsed, borrowedAmount, shortProceeds, accruedInterest } =
+    marginAccount
 
   // Calculate total position values
   let longValue = 0
@@ -550,7 +551,12 @@ export function getMarginSummary(marginAccount, positions, prices) {
     buyingPower: buyingPower,
     maintenanceMargin: maintenanceMargin,
     marginExcess: marginExcess,
-    marginCallRisk: marginExcess < maintenanceMargin * 0.5 ? 'high' : marginExcess < maintenanceMargin ? 'medium' : 'low'
+    marginCallRisk:
+      marginExcess < maintenanceMargin * 0.5
+        ? 'high'
+        : marginExcess < maintenanceMargin
+          ? 'medium'
+          : 'low',
   }
 }
 
@@ -568,5 +574,5 @@ export default {
   updateMarginAccountAfterTrade,
   performDailySettlement,
   generateLiquidationOrders,
-  getMarginSummary
+  getMarginSummary,
 }

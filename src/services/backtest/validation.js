@@ -9,7 +9,7 @@
  */
 
 import { runBacktest } from './engine'
-import { sharpeRatio, totalReturn, maxDrawdown } from './metrics'
+// Metrics are calculated via runBacktest results
 
 /**
  * Split date range into in-sample and out-of-sample periods
@@ -34,12 +34,12 @@ export function splitDateRange(startDate, endDate, inSampleRatio = 0.7) {
   return {
     inSample: {
       start: startDate,
-      end: inSampleEnd.toISOString().split('T')[0]
+      end: inSampleEnd.toISOString().split('T')[0],
     },
     outOfSample: {
       start: outOfSampleStart.toISOString().split('T')[0],
-      end: endDate
-    }
+      end: endDate,
+    },
   }
 }
 
@@ -52,10 +52,7 @@ export function splitDateRange(startDate, endDate, inSampleRatio = 0.7) {
  * @returns {Promise<Object>} Validation results
  */
 export async function runWalkForwardValidation(config, options = {}) {
-  const {
-    inSampleRatio = 0.7,
-    onProgress
-  } = options
+  const { inSampleRatio = 0.7, onProgress } = options
 
   const { startDate, endDate } = config
   const periods = splitDateRange(startDate, endDate, inSampleRatio)
@@ -63,7 +60,7 @@ export async function runWalkForwardValidation(config, options = {}) {
   onProgress?.({
     step: 'in_sample',
     message: 'Running in-sample backtest...',
-    progress: 10
+    progress: 10,
   })
 
   // Run in-sample backtest
@@ -71,16 +68,17 @@ export async function runWalkForwardValidation(config, options = {}) {
     ...config,
     startDate: periods.inSample.start,
     endDate: periods.inSample.end,
-    onProgress: (p) => onProgress?.({
-      ...p,
-      progress: 10 + (p.progress * 0.35)
-    })
+    onProgress: p =>
+      onProgress?.({
+        ...p,
+        progress: 10 + p.progress * 0.35,
+      }),
   })
 
   onProgress?.({
     step: 'out_of_sample',
     message: 'Running out-of-sample validation...',
-    progress: 50
+    progress: 50,
   })
 
   // Run out-of-sample backtest
@@ -88,16 +86,17 @@ export async function runWalkForwardValidation(config, options = {}) {
     ...config,
     startDate: periods.outOfSample.start,
     endDate: periods.outOfSample.end,
-    onProgress: (p) => onProgress?.({
-      ...p,
-      progress: 50 + (p.progress * 0.35)
-    })
+    onProgress: p =>
+      onProgress?.({
+        ...p,
+        progress: 50 + p.progress * 0.35,
+      }),
   })
 
   onProgress?.({
     step: 'analysis',
     message: 'Analyzing robustness...',
-    progress: 90
+    progress: 90,
   })
 
   // Calculate robustness metrics
@@ -106,20 +105,20 @@ export async function runWalkForwardValidation(config, options = {}) {
   onProgress?.({
     step: 'complete',
     message: 'Validation complete',
-    progress: 100
+    progress: 100,
   })
 
   return {
     inSample: {
       period: periods.inSample,
-      results: inSampleResults
+      results: inSampleResults,
     },
     outOfSample: {
       period: periods.outOfSample,
-      results: outOfSampleResults
+      results: outOfSampleResults,
     },
     robustness,
-    warnings: generateWarnings(robustness, inSampleResults, outOfSampleResults)
+    warnings: generateWarnings(robustness, inSampleResults, outOfSampleResults),
   }
 }
 
@@ -131,19 +130,22 @@ function calculateRobustness(inSample, outOfSample) {
   const oosMetrics = outOfSample.metrics
 
   // Return degradation - guard against undefined and zero
-  const returnDegradation = (isMetrics.totalReturn > 0 && oosMetrics?.totalReturn !== undefined)
-    ? ((isMetrics.totalReturn - oosMetrics.totalReturn) / isMetrics.totalReturn) * 100
-    : 0
+  const returnDegradation =
+    isMetrics.totalReturn > 0 && oosMetrics?.totalReturn !== undefined
+      ? ((isMetrics.totalReturn - oosMetrics.totalReturn) / isMetrics.totalReturn) * 100
+      : 0
 
   // Sharpe degradation - guard against undefined and zero
-  const sharpeDegradation = (isMetrics.sharpeRatio > 0 && oosMetrics?.sharpeRatio !== undefined)
-    ? ((isMetrics.sharpeRatio - oosMetrics.sharpeRatio) / isMetrics.sharpeRatio) * 100
-    : 0
+  const sharpeDegradation =
+    isMetrics.sharpeRatio > 0 && oosMetrics?.sharpeRatio !== undefined
+      ? ((isMetrics.sharpeRatio - oosMetrics.sharpeRatio) / isMetrics.sharpeRatio) * 100
+      : 0
 
   // Win rate degradation - guard against undefined and zero
-  const winRateDegradation = (isMetrics.winRate > 0 && oosMetrics?.winRate !== undefined)
-    ? ((isMetrics.winRate - oosMetrics.winRate) / isMetrics.winRate) * 100
-    : 0
+  const winRateDegradation =
+    isMetrics.winRate > 0 && oosMetrics?.winRate !== undefined
+      ? ((isMetrics.winRate - oosMetrics.winRate) / isMetrics.winRate) * 100
+      : 0
 
   // Drawdown comparison (worse is higher)
   const drawdownIncrease = Math.abs(oosMetrics.maxDrawdown) - Math.abs(isMetrics.maxDrawdown)
@@ -198,8 +200,8 @@ function calculateRobustness(inSample, outOfSample) {
       inSampleWinRate: isMetrics.winRate,
       outOfSampleWinRate: oosMetrics.winRate,
       inSampleDrawdown: isMetrics.maxDrawdown,
-      outOfSampleDrawdown: oosMetrics.maxDrawdown
-    }
+      outOfSampleDrawdown: oosMetrics.maxDrawdown,
+    },
   }
 }
 
@@ -226,7 +228,7 @@ function generateWarnings(robustness, inSample, outOfSample) {
       level: 'critical',
       code: 'OOS_NEGATIVE_RETURN',
       message: 'Strategy fails on unseen data',
-      detail: `Out-of-sample return: ${outOfSample.metrics.totalReturn.toFixed(1)}%. This strategy may be overfit to historical data and should not be used for live trading.`
+      detail: `Out-of-sample return: ${outOfSample.metrics.totalReturn.toFixed(1)}%. This strategy may be overfit to historical data and should not be used for live trading.`,
     })
   }
 
@@ -236,7 +238,7 @@ function generateWarnings(robustness, inSample, outOfSample) {
       level: 'high',
       code: 'SHARPE_DEGRADATION',
       message: 'Possible overfitting detected',
-      detail: `Sharpe ratio dropped ${robustness.sharpeDegradation.toFixed(0)}% from in-sample to out-of-sample. The strategy's risk-adjusted returns may not persist.`
+      detail: `Sharpe ratio dropped ${robustness.sharpeDegradation.toFixed(0)}% from in-sample to out-of-sample. The strategy's risk-adjusted returns may not persist.`,
     })
   }
 
@@ -246,7 +248,7 @@ function generateWarnings(robustness, inSample, outOfSample) {
       level: 'medium',
       code: 'WIN_RATE_DROP',
       message: 'Performance may not persist',
-      detail: `Win rate dropped from ${inSample.metrics.winRate}% to ${outOfSample.metrics.winRate}%.`
+      detail: `Win rate dropped from ${inSample.metrics.winRate}% to ${outOfSample.metrics.winRate}%.`,
     })
   }
 
@@ -256,7 +258,7 @@ function generateWarnings(robustness, inSample, outOfSample) {
       level: 'medium',
       code: 'DRAWDOWN_INCREASE',
       message: 'Higher risk on unseen data',
-      detail: `Maximum drawdown increased by ${robustness.drawdownIncrease.toFixed(1)}% on out-of-sample data.`
+      detail: `Maximum drawdown increased by ${robustness.drawdownIncrease.toFixed(1)}% on out-of-sample data.`,
     })
   }
 
@@ -266,7 +268,7 @@ function generateWarnings(robustness, inSample, outOfSample) {
       level: 'info',
       code: 'LIMITED_TRADES',
       message: 'Limited sample size',
-      detail: `Only ${inSample.metrics.totalTrades} trades in backtest. Results may not be statistically significant. Consider using a longer date range.`
+      detail: `Only ${inSample.metrics.totalTrades} trades in backtest. Results may not be statistically significant. Consider using a longer date range.`,
     })
   }
 
@@ -276,7 +278,7 @@ function generateWarnings(robustness, inSample, outOfSample) {
       level: 'info',
       code: 'HIGH_SHARPE',
       message: 'Unusually high Sharpe ratio',
-      detail: `In-sample Sharpe of ${inSample.metrics.sharpeRatio} is suspiciously high. This often indicates overfitting or data issues.`
+      detail: `In-sample Sharpe of ${inSample.metrics.sharpeRatio} is suspiciously high. This often indicates overfitting or data issues.`,
     })
   }
 
@@ -292,11 +294,7 @@ function generateWarnings(robustness, inSample, outOfSample) {
  * @returns {Promise<Object>} Rolling validation results
  */
 export async function runRollingValidation(config, options = {}) {
-  const {
-    windowCount = 4,
-    trainRatio = 0.7,
-    onProgress
-  } = options
+  const { windowCount = 4, trainRatio = 0.7, onProgress } = options
 
   const { startDate, endDate } = config
   const start = new Date(startDate)
@@ -312,7 +310,7 @@ export async function runRollingValidation(config, options = {}) {
 
   for (let i = 0; i < windowCount - 1; i++) {
     const windowStart = new Date(start)
-    windowStart.setDate(windowStart.getDate() + (i * testDays))
+    windowStart.setDate(windowStart.getDate() + i * testDays)
 
     const trainEnd = new Date(windowStart)
     trainEnd.setDate(trainEnd.getDate() + trainDays)
@@ -331,7 +329,7 @@ export async function runRollingValidation(config, options = {}) {
     onProgress?.({
       step: `window_${i + 1}`,
       message: `Testing window ${i + 1} of ${windowCount - 1}...`,
-      progress: (i / (windowCount - 1)) * 80 + 10
+      progress: (i / (windowCount - 1)) * 80 + 10,
     })
 
     try {
@@ -339,24 +337,24 @@ export async function runRollingValidation(config, options = {}) {
       const testResults = await runBacktest({
         ...config,
         startDate: testStart.toISOString().split('T')[0],
-        endDate: testEnd.toISOString().split('T')[0]
+        endDate: testEnd.toISOString().split('T')[0],
       })
 
       windowResults.push({
         window: i + 1,
         period: {
           start: testStart.toISOString().split('T')[0],
-          end: testEnd.toISOString().split('T')[0]
+          end: testEnd.toISOString().split('T')[0],
         },
         return: testResults.metrics.totalReturn,
         sharpe: testResults.metrics.sharpeRatio,
         winRate: testResults.metrics.winRate,
-        trades: testResults.metrics.totalTrades
+        trades: testResults.metrics.totalTrades,
       })
     } catch (error) {
       windowResults.push({
         window: i + 1,
-        error: error.message
+        error: error.message,
       })
     }
   }
@@ -371,7 +369,7 @@ export async function runRollingValidation(config, options = {}) {
   onProgress?.({
     step: 'complete',
     message: 'Rolling validation complete',
-    progress: 100
+    progress: 100,
   })
 
   return {
@@ -382,14 +380,19 @@ export async function runRollingValidation(config, options = {}) {
       avgSharpe: Number(avgSharpe.toFixed(2)),
       avgWinRate: Number(avgWinRate.toFixed(1)),
       profitableWindows,
-      profitableRatio: Number(((profitableWindows / validWindows.length) * 100).toFixed(0))
+      profitableRatio: Number(((profitableWindows / validWindows.length) * 100).toFixed(0)),
     },
     consistency: profitableWindows / validWindows.length >= 0.7 ? 'good' : 'poor',
-    warnings: validWindows.length < 3 ? [{
-      level: 'info',
-      code: 'FEW_WINDOWS',
-      message: 'Limited validation windows',
-      detail: 'Consider using a longer date range for more robust validation.'
-    }] : []
+    warnings:
+      validWindows.length < 3
+        ? [
+            {
+              level: 'info',
+              code: 'FEW_WINDOWS',
+              message: 'Limited validation windows',
+              detail: 'Consider using a longer date range for more robust validation.',
+            },
+          ]
+        : [],
   }
 }

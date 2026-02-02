@@ -3,7 +3,6 @@ import DOMPurify from 'dompurify'
 import {
   Plus,
   Play,
-  Save,
   Download,
   Upload,
   Trash2,
@@ -15,11 +14,8 @@ import {
   Loader2,
   Check,
   X,
-  Copy,
   BarChart3,
   Table,
-  Image as ImageIcon,
-  RefreshCw,
   Sparkles,
   BookOpen,
   Clock,
@@ -202,7 +198,7 @@ function renderMarkdown(content) {
     // Inline code
     .replace(/`(.*?)`/g, '<code>$1</code>')
     // Lists
-    .replace(/^\- (.*$)/gm, '<li>$1</li>')
+    .replace(/^- (.*$)/gm, '<li>$1</li>')
     // Paragraphs
     .replace(/\n\n/g, '</p><p>')
 
@@ -342,6 +338,14 @@ function NotebookCell({
     <div
       className={`notebook-cell ${cell.type} ${isActive ? 'active' : ''} ${isRunning ? 'running' : ''}`}
       onClick={() => onSelect(cell.id)}
+      onKeyDown={e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onSelect(cell.id)
+        }
+      }}
+      role="button"
+      tabIndex={0}
     >
       {/* Cell toolbar */}
       <div className="cell-toolbar">
@@ -410,7 +414,17 @@ function NotebookCell({
       </div>
 
       {/* Cell content */}
-      <div className="cell-content" onDoubleClick={handleDoubleClick}>
+      <div
+        className="cell-content"
+        onDoubleClick={handleDoubleClick}
+        onKeyDown={e => {
+          if (e.key === 'Enter') {
+            handleDoubleClick()
+          }
+        }}
+        role="textbox"
+        tabIndex={0}
+      >
         {isEditing || (isActive && cell.type === 'code') ? (
           <textarea
             ref={textareaRef}
@@ -618,7 +632,7 @@ export default function Research() {
   const [runningCells, setRunningCells] = useState(new Set())
   const [pyodideStatus, setPyodideStatus] = useState('idle') // idle, loading, ready, error
   const [showTemplates, setShowTemplates] = useState(false)
-  const [showSidebar, setShowSidebar] = useState(true)
+  const [showSidebar] = useState(true)
 
   // Load saved notebooks on mount
   useEffect(() => {
@@ -632,8 +646,8 @@ export default function Research() {
         } else {
           setNotebook({ ...DEFAULT_NOTEBOOK, id: generateId() })
         }
-      } catch (e) {
-        console.error('Failed to load notebooks:', e)
+      } catch {
+        // Failed to load notebooks - using default
         setNotebook({ ...DEFAULT_NOTEBOOK, id: generateId() })
       }
     } else {
@@ -648,8 +662,8 @@ export default function Research() {
       try {
         await loadPyodideInstance()
         setPyodideStatus('ready')
-      } catch (err) {
-        console.error('Failed to load Pyodide:', err)
+      } catch {
+        // Failed to load Pyodide
         setPyodideStatus('error')
       }
     }
@@ -925,8 +939,8 @@ export default function Research() {
           setNotebook(imported)
           setNotebooks(prev => [...prev, imported])
           localStorage.setItem('northstar_notebooks', JSON.stringify([...notebooks, imported]))
-        } catch (err) {
-          console.error('Failed to import notebook:', err)
+        } catch {
+          // Failed to import notebook - silently ignore
         }
       }
       reader.readAsText(file)
@@ -1057,6 +1071,14 @@ export default function Research() {
                   key={nb.id}
                   className={`notebook-item ${nb.id === notebook.id ? 'active' : ''}`}
                   onClick={() => setNotebook(nb)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      setNotebook(nb)
+                    }
+                  }}
+                  role="button"
+                  tabIndex={0}
                 >
                   <FileCode2 size={14} />
                   <span className="notebook-item-name">{nb.name}</span>
@@ -1128,10 +1150,24 @@ export default function Research() {
 
       {/* Templates Modal */}
       {showTemplates && (
-        <div className="modal-backdrop" onClick={() => setShowTemplates(false)}>
-          <div className="modal-container templates-modal" onClick={e => e.stopPropagation()}>
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
+        <div
+          className="modal-backdrop"
+          onClick={() => setShowTemplates(false)}
+          onKeyDown={e => e.key === 'Escape' && setShowTemplates(false)}
+          role="dialog"
+          tabIndex={-1}
+          aria-modal="true"
+        >
+          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events */}
+          <div
+            className="modal-container templates-modal"
+            onClick={e => e.stopPropagation()}
+            role="document"
+            aria-labelledby="templates-modal-title"
+          >
             <div className="modal-header">
-              <h2>
+              <h2 id="templates-modal-title">
                 <Sparkles size={20} />
                 Notebook Templates
               </h2>

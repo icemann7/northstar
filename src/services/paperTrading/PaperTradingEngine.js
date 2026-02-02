@@ -11,7 +11,7 @@ export const SESSION_STATUS = {
   RUNNING: 'running',
   PAUSED: 'paused',
   STOPPED: 'stopped',
-  ERROR: 'error'
+  ERROR: 'error',
 }
 
 // Default configuration
@@ -20,7 +20,7 @@ const DEFAULT_CONFIG = {
   marketHoursOnly: true,
   maxPositions: 10,
   commission: 0.001, // 0.1%
-  slippage: 0.001 // 0.1%
+  slippage: 0.001, // 0.1%
 }
 
 /**
@@ -53,7 +53,7 @@ export class PaperTradingEngine {
       initialCapital = 10000,
       name = 'Paper Trading Session',
       broker = null,
-      autoResume = false
+      autoResume = false,
     } = options
 
     const sessionId = `pt_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
@@ -83,7 +83,7 @@ export class PaperTradingEngine {
       portfolio: {
         cash: effectiveCapital,
         positions: new Map(),
-        equity: effectiveCapital
+        equity: effectiveCapital,
       },
 
       // Historical data
@@ -94,7 +94,7 @@ export class PaperTradingEngine {
       // Strategy state
       strategyContext: {
         state: {},
-        indicators: new Map()
+        indicators: new Map(),
       },
 
       // Performance metrics
@@ -105,12 +105,12 @@ export class PaperTradingEngine {
         lossCount: 0,
         winRate: 0,
         maxDrawdown: 0,
-        sharpeRatio: 0
+        sharpeRatio: 0,
       },
 
       // Errors and warnings
       errors: [],
-      warnings: []
+      warnings: [],
     }
 
     this.sessions.set(sessionId, session)
@@ -142,10 +142,7 @@ export class PaperTradingEngine {
     await this._updatePrices(session)
 
     // Start polling
-    const timer = setInterval(
-      () => this._pollCycle(sessionId),
-      this.config.pollIntervalMs
-    )
+    const timer = setInterval(() => this._pollCycle(sessionId), this.config.pollIntervalMs)
     this.pollTimers.set(sessionId, timer)
 
     this._saveSession(session)
@@ -316,7 +313,7 @@ export class PaperTradingEngine {
           currentPrice: pos.currentPrice,
           marketValue: pos.marketValue,
           unrealizedPl: pos.unrealizedPl,
-          unrealizedPlPercent: pos.unrealizedPlPercent
+          unrealizedPlPercent: pos.unrealizedPlPercent,
         })
       }
 
@@ -324,7 +321,7 @@ export class PaperTradingEngine {
       const changes = {
         added: [],
         updated: [],
-        removed: []
+        removed: [],
       }
 
       // Update local positions to match broker
@@ -340,7 +337,7 @@ export class PaperTradingEngine {
             currentPrice: brokerPos.currentPrice,
             marketValue: brokerPos.marketValue,
             unrealizedPl: brokerPos.unrealizedPl,
-            syncedFromBroker: true
+            syncedFromBroker: true,
           })
           changes.added.push(symbol)
         } else if (localPos.qty !== brokerPos.qty) {
@@ -379,8 +376,8 @@ export class PaperTradingEngine {
         portfolio: {
           cash: session.portfolio.cash,
           equity: session.portfolio.equity,
-          positionCount: session.portfolio.positions.size
-        }
+          positionCount: session.portfolio.positions.size,
+        },
       })
 
       return changes
@@ -388,7 +385,7 @@ export class PaperTradingEngine {
       session.errors.push({
         timestamp: new Date().toISOString(),
         type: 'POSITION_SYNC_ERROR',
-        message: error.message
+        message: error.message,
       })
       this._saveSession(session)
       throw error
@@ -444,13 +441,13 @@ export class PaperTradingEngine {
         ...session,
         portfolio: {
           ...session.portfolio,
-          positions: Array.from(session.portfolio.positions.entries())
+          positions: Array.from(session.portfolio.positions.entries()),
         },
         priceHistory: Array.from(session.priceHistory.entries()),
         strategyContext: {
           ...session.strategyContext,
-          indicators: Array.from(session.strategyContext.indicators.entries())
-        }
+          indicators: Array.from(session.strategyContext.indicators.entries()),
+        },
       }
       localStorage.setItem(`northstar_pt_${session.id}`, JSON.stringify(serializable))
     } catch (error) {
@@ -492,11 +489,10 @@ export class PaperTradingEngine {
       session.lastUpdatedAt = new Date().toISOString()
       this._saveSession(session)
       this._emit('sessionUpdated', { sessionId, session })
-
     } catch (error) {
       session.errors.push({
         timestamp: new Date().toISOString(),
-        message: error.message
+        message: error.message,
       })
       session.status = SESSION_STATUS.ERROR
       this._saveSession(session)
@@ -523,7 +519,7 @@ export class PaperTradingEngine {
             high: quote.high,
             low: quote.low,
             close: quote.price,
-            volume: quote.volume
+            volume: quote.volume,
           })
 
           // Keep only last 100 price points per symbol
@@ -560,7 +556,7 @@ export class PaperTradingEngine {
       cash: portfolio.cash,
       equity: portfolio.equity,
       initialCapital: session.initialCapital,
-      positions: portfolio.positions
+      positions: portfolio.positions,
     }
 
     // Execute strategy
@@ -574,7 +570,7 @@ export class PaperTradingEngine {
     } catch (error) {
       session.warnings.push({
         timestamp: new Date().toISOString(),
-        message: `Strategy error for ${symbol}: ${error.message}`
+        message: `Strategy error for ${symbol}: ${error.message}`,
       })
       return
     }
@@ -598,7 +594,7 @@ export class PaperTradingEngine {
         console.error(`[PaperTrading] Broker trade failed for ${symbol}:`, error)
         session.warnings.push({
           timestamp: new Date().toISOString(),
-          message: `Broker trade failed: ${error.message}. Falling back to simulation.`
+          message: `Broker trade failed: ${error.message}. Falling back to simulation.`,
         })
         // Fall back to simulation
       }
@@ -640,7 +636,7 @@ export class PaperTradingEngine {
       qty: quantity,
       side: signal.action,
       type: 'market',
-      time_in_force: 'day'
+      time_in_force: 'day',
     })
 
     // Record the trade after order is placed
@@ -654,25 +650,25 @@ export class PaperTradingEngine {
       value: quantity * price,
       timestamp: new Date().toISOString(),
       brokerOrderId: order.id,
-      source: 'broker'
+      source: 'broker',
     }
 
     session.trades.push(tradeRecord)
 
     // Update local portfolio to match (will be synced with broker)
     if (signal.action === 'buy') {
-      portfolio.cash -= (quantity * price)
+      portfolio.cash -= quantity * price
       portfolio.positions.set(symbol, {
         symbol,
         quantity,
         avgCost: price,
         entryDate: new Date().toISOString(),
         stopLoss: signal.stopLoss,
-        takeProfit: signal.takeProfit
+        takeProfit: signal.takeProfit,
       })
     } else if (signal.action === 'sell' && position) {
       const pnl = (price - position.avgCost) * quantity
-      portfolio.cash += (quantity * price)
+      portfolio.cash += quantity * price
       portfolio.positions.delete(symbol)
       tradeRecord.pnl = pnl
     }
@@ -680,7 +676,7 @@ export class PaperTradingEngine {
     this._emit('tradeExecuted', {
       sessionId: session.id,
       trade: tradeRecord,
-      source: 'broker'
+      source: 'broker',
     })
 
     // Dispatch global event for PortfolioContext
@@ -695,9 +691,8 @@ export class PaperTradingEngine {
     const price = bar.price || bar.close
 
     // Apply slippage
-    const slippageMultiplier = signal.action === 'buy'
-      ? (1 + this.config.slippage)
-      : (1 - this.config.slippage)
+    const slippageMultiplier =
+      signal.action === 'buy' ? 1 + this.config.slippage : 1 - this.config.slippage
     const executionPrice = price * slippageMultiplier
 
     const position = portfolio.positions.get(symbol)
@@ -727,14 +722,14 @@ export class PaperTradingEngine {
       }
 
       // Execute buy
-      portfolio.cash -= (cost + commission)
+      portfolio.cash -= cost + commission
       portfolio.positions.set(symbol, {
         symbol,
         quantity,
         avgCost: executionPrice,
         entryDate: new Date().toISOString(),
         stopLoss: signal.stopLoss,
-        takeProfit: signal.takeProfit
+        takeProfit: signal.takeProfit,
       })
 
       session.trades.push({
@@ -746,25 +741,25 @@ export class PaperTradingEngine {
         commission,
         value: cost,
         timestamp: new Date().toISOString(),
-        source: 'simulation'
+        source: 'simulation',
       })
 
       this._emit('tradeExecuted', {
         sessionId: session.id,
-        trade: session.trades[session.trades.length - 1]
+        trade: session.trades[session.trades.length - 1],
       })
-
     } else if (signal.action === 'sell' && position) {
-      const quantity = signal.size === 'all'
-        ? position.quantity
-        : Math.min(signal.size || position.quantity, position.quantity)
+      const quantity =
+        signal.size === 'all'
+          ? position.quantity
+          : Math.min(signal.size || position.quantity, position.quantity)
 
       const proceeds = quantity * executionPrice
       const commission = proceeds * this.config.commission
       const pnl = (executionPrice - position.avgCost) * quantity - commission
 
       // Execute sell
-      portfolio.cash += (proceeds - commission)
+      portfolio.cash += proceeds - commission
 
       if (quantity >= position.quantity) {
         portfolio.positions.delete(symbol)
@@ -782,7 +777,7 @@ export class PaperTradingEngine {
         value: proceeds,
         pnl,
         pnlPercent: ((executionPrice - position.avgCost) / position.avgCost) * 100,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       }
 
       session.trades.push(trade)
@@ -802,11 +797,16 @@ export class PaperTradingEngine {
    * Close all positions
    */
   _closeAllPositions(session) {
-    for (const [symbol, position] of session.portfolio.positions) {
+    for (const [symbol, _position] of session.portfolio.positions) {
       const history = session.priceHistory.get(symbol)
       if (history && history.length > 0) {
         const currentPrice = history[history.length - 1].price
-        this._executeTrade(session, symbol, { action: 'sell', size: 'all' }, { price: currentPrice })
+        this._executeTrade(
+          session,
+          symbol,
+          { action: 'sell', size: 'all' },
+          { price: currentPrice }
+        )
       }
     }
   }
@@ -821,7 +821,7 @@ export class PaperTradingEngine {
       sma20: this._sma(closes, 20),
       sma50: this._sma(closes, 50),
       rsi14: this._rsi(closes, 14),
-      close: closes[closes.length - 1]
+      close: closes[closes.length - 1],
     }
   }
 
@@ -848,7 +848,7 @@ export class PaperTradingEngine {
 
     if (avgLoss === 0) return 100
     const rs = avgGain / avgLoss
-    return 100 - (100 / (1 + rs))
+    return 100 - 100 / (1 + rs)
   }
 
   /**
@@ -879,9 +879,7 @@ export class PaperTradingEngine {
     session.metrics.totalReturnPercent = ((equity - initialCapital) / initialCapital) * 100
 
     const totalTrades = session.metrics.winCount + session.metrics.lossCount
-    session.metrics.winRate = totalTrades > 0
-      ? (session.metrics.winCount / totalTrades) * 100
-      : 0
+    session.metrics.winRate = totalTrades > 0 ? (session.metrics.winCount / totalTrades) * 100 : 0
 
     // Calculate max drawdown
     let peak = initialCapital
@@ -912,7 +910,7 @@ export class PaperTradingEngine {
       timeZone: 'America/New_York',
       hour: 'numeric',
       minute: 'numeric',
-      hour12: false
+      hour12: false,
     })
 
     // Parse hour and minute
@@ -921,11 +919,11 @@ export class PaperTradingEngine {
     const etMinute = parseInt(minuteStr, 10)
 
     // Convert to decimal hours for comparison
-    const etDecimalHour = etHour + (etMinute / 60)
+    const etDecimalHour = etHour + etMinute / 60
 
     // Market hours: 9:30 AM - 4:00 PM ET
-    const marketOpenHour = 9.5   // 9:30 AM
-    const marketCloseHour = 16   // 4:00 PM
+    const marketOpenHour = 9.5 // 9:30 AM
+    const marketCloseHour = 16 // 4:00 PM
 
     return etDecimalHour >= marketOpenHour && etDecimalHour < marketCloseHour
   }

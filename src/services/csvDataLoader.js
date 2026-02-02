@@ -6,12 +6,12 @@
 
 // Mapping from CoinGecko IDs to trading pair symbols (used in CSV filenames)
 const CRYPTO_SYMBOL_MAP = {
-  'bitcoin': 'BTCUSDT',
-  'ethereum': 'ETHUSDT',
-  'solana': 'SOLUSDT',
-  'ripple': 'XRPUSDT',
-  'cardano': 'ADAUSDT',
-  'dogecoin': 'DOGEUSDT',
+  bitcoin: 'BTCUSDT',
+  ethereum: 'ETHUSDT',
+  solana: 'SOLUSDT',
+  ripple: 'XRPUSDT',
+  cardano: 'ADAUSDT',
+  dogecoin: 'DOGEUSDT',
 }
 
 // Reverse mapping for display
@@ -31,7 +31,10 @@ function parseCSV(csvText) {
   }
 
   // Parse header
-  const header = lines[0].toLowerCase().split(',').map(h => h.trim())
+  const header = lines[0]
+    .toLowerCase()
+    .split(',')
+    .map(h => h.trim())
 
   // Find column indices
   const dateIdx = header.findIndex(h => h === 'date')
@@ -74,9 +77,9 @@ function parseCSV(csvText) {
         low: low || close,
         close,
         adjustedClose: close,
-        volume
+        volume,
       })
-    } catch (e) {
+    } catch (_e) {
       // Skip malformed rows
       continue
     }
@@ -145,7 +148,7 @@ export async function loadFromCSV(symbol, assetType) {
       assetType,
       dataSource: 'local_csv',
       granularity: '1d',
-      data
+      data,
     }
   } catch (error) {
     console.warn(`Failed to load CSV for ${symbol}:`, error.message)
@@ -179,7 +182,7 @@ export async function loadFromCSVWithRange(symbol, startDate, endDate, assetType
     ...fullData,
     startDate,
     endDate,
-    data: filteredData
+    data: filteredData,
   }
 }
 
@@ -230,5 +233,7 @@ export function toTradingPairSymbol(coinGeckoId) {
  * Convert trading pair symbol to CoinGecko ID
  */
 export function toCoinGeckoId(tradingPairSymbol) {
-  return TRADING_PAIR_TO_COINGECKO[tradingPairSymbol.toUpperCase()] || tradingPairSymbol.toLowerCase()
+  return (
+    TRADING_PAIR_TO_COINGECKO[tradingPairSymbol.toUpperCase()] || tradingPairSymbol.toLowerCase()
+  )
 }

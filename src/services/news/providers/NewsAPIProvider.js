@@ -15,7 +15,7 @@ export class NewsAPIProvider extends BaseNewsProvider {
   constructor() {
     super('newsapi', {
       minRequestInterval: NEWSAPI_CONFIG.minRequestInterval,
-      dailyLimit: NEWSAPI_CONFIG.dailyLimit
+      dailyLimit: NEWSAPI_CONFIG.dailyLimit,
     })
     this.apiKey = NEWSAPI_CONFIG.apiKey
     this.baseUrl = NEWSAPI_CONFIG.baseUrl
@@ -33,7 +33,7 @@ export class NewsAPIProvider extends BaseNewsProvider {
       stocks: 'stocks OR "stock market" OR NYSE OR NASDAQ OR earnings',
       crypto: 'bitcoin OR ethereum OR cryptocurrency OR crypto OR blockchain',
       economy: 'economy OR "federal reserve" OR inflation OR GDP OR employment',
-      all: 'stocks OR cryptocurrency OR economy OR "financial markets"'
+      all: 'stocks OR cryptocurrency OR economy OR "financial markets"',
     }
     return queries[category] || queries.all
   }
@@ -50,16 +50,13 @@ export class NewsAPIProvider extends BaseNewsProvider {
       language: 'en',
       sortBy: 'publishedAt',
       pageSize: Math.min(limit, 100),
-      apiKey: this.apiKey
+      apiKey: this.apiKey,
     })
 
     const url = `${this.baseUrl}/v2/everything?${params}`
 
     try {
-      console.log('[NewsAPI] Fetching from:', url.replace(this.apiKey, 'API_KEY_HIDDEN'))
       const response = await this.fetchWithRateLimit(url)
-
-      console.log('[NewsAPI] Response status:', response.status, response.statusText)
 
       if (!response.ok) {
         const errorText = await response.text()
@@ -69,8 +66,6 @@ export class NewsAPIProvider extends BaseNewsProvider {
 
       const json = await response.json()
 
-      console.log('[NewsAPI] Response:', { status: json.status, totalResults: json.totalResults, articlesCount: json.articles?.length, code: json.code, message: json.message })
-
       if (json.status !== 'ok') {
         throw new Error(`[NewsAPI] ${json.message || 'Unknown error'}`)
       }
@@ -79,7 +74,6 @@ export class NewsAPIProvider extends BaseNewsProvider {
         normalizeNewsAPIArticle(article, category)
       )
 
-      console.log('[NewsAPI] Transformed articles:', articles.length)
       return articles
     } catch (error) {
       console.error('[NewsAPI] Fetch error:', error.message)
@@ -107,7 +101,7 @@ export class NewsAPIProvider extends BaseNewsProvider {
       language: 'en',
       sortBy: 'publishedAt',
       pageSize: Math.min(limit, 100),
-      apiKey: this.apiKey
+      apiKey: this.apiKey,
     })
 
     const url = `${this.baseUrl}/v2/everything?${params}`
@@ -144,7 +138,7 @@ export class NewsAPIProvider extends BaseNewsProvider {
       ADA: 'cardano',
       DOGE: 'dogecoin',
       DOT: 'polkadot',
-      AVAX: 'avalanche'
+      AVAX: 'avalanche',
     }
     return names[symbol] || symbol.toLowerCase()
   }

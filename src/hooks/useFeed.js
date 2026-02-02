@@ -21,36 +21,39 @@ export function useFeed(options = {}) {
   const { watchlist } = useWatchlist()
 
   // Load initial feed
-  const loadFeed = useCallback(async (isRefresh = false) => {
-    try {
-      if (isRefresh) {
-        setRefreshing(true)
-      } else {
-        setLoading(true)
+  const loadFeed = useCallback(
+    async (isRefresh = false) => {
+      try {
+        if (isRefresh) {
+          setRefreshing(true)
+        } else {
+          setLoading(true)
+        }
+        setError(null)
+
+        // Reset pagination on refresh
+        offsetRef.current = 0
+
+        const result = await generatePersonalizedFeed({
+          limit,
+          offset: 0,
+          watchlistStocks: watchlist.stocks || [],
+          watchlistCrypto: watchlist.crypto || [],
+        })
+
+        setFeed(result.items)
+        setHasMore(result.hasMore)
+        offsetRef.current = result.nextOffset
+      } catch (err) {
+        console.error('[useFeed] Error loading feed:', err)
+        setError(err.message)
+      } finally {
+        setLoading(false)
+        setRefreshing(false)
       }
-      setError(null)
-
-      // Reset pagination on refresh
-      offsetRef.current = 0
-
-      const result = await generatePersonalizedFeed({
-        limit,
-        offset: 0,
-        watchlistStocks: watchlist.stocks || [],
-        watchlistCrypto: watchlist.crypto || []
-      })
-
-      setFeed(result.items)
-      setHasMore(result.hasMore)
-      offsetRef.current = result.nextOffset
-    } catch (err) {
-      console.error('[useFeed] Error loading feed:', err)
-      setError(err.message)
-    } finally {
-      setLoading(false)
-      setRefreshing(false)
-    }
-  }, [limit, watchlist])
+    },
+    [limit, watchlist]
+  )
 
   // Load more items (infinite scroll)
   const loadMore = useCallback(async () => {
@@ -63,7 +66,7 @@ export function useFeed(options = {}) {
         limit,
         offset: offsetRef.current,
         watchlistStocks: watchlist.stocks || [],
-        watchlistCrypto: watchlist.crypto || []
+        watchlistCrypto: watchlist.crypto || [],
       })
 
       // Append new items to existing feed
@@ -82,6 +85,7 @@ export function useFeed(options = {}) {
   // Initial load
   useEffect(() => {
     loadFeed()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []) // Only load once on mount
 
   // Refresh function (resets pagination)
@@ -90,22 +94,24 @@ export function useFeed(options = {}) {
   }, [loadFeed])
 
   // Like a post
-  const likePost = useCallback(async (postId) => {
+  const likePost = useCallback(async postId => {
     // Optimistically update
-    setFeed(prev => prev.map(item => {
-      if (item.type === 'post' && item.data.id === postId) {
-        const isLiked = item.data.isLiked
-        return {
-          ...item,
-          data: {
-            ...item.data,
-            isLiked: !isLiked,
-            likesCount: item.data.likesCount + (isLiked ? -1 : 1)
+    setFeed(prev =>
+      prev.map(item => {
+        if (item.type === 'post' && item.data.id === postId) {
+          const isLiked = item.data.isLiked
+          return {
+            ...item,
+            data: {
+              ...item.data,
+              isLiked: !isLiked,
+              likesCount: item.data.likesCount + (isLiked ? -1 : 1),
+            },
           }
         }
-      }
-      return item
-    }))
+        return item
+      })
+    )
 
     // Call API
     await togglePostLike(postId, 'current-user')
@@ -114,29 +120,31 @@ export function useFeed(options = {}) {
   // Vote on a poll
   const vote = useCallback(async (pollId, optionIndex) => {
     // Optimistically update
-    setFeed(prev => prev.map(item => {
-      if (item.type === 'poll' && item.data.id === pollId) {
-        const newVotes = [...item.data.votes]
-        newVotes[optionIndex] = newVotes[optionIndex] + 1
-        return {
-          ...item,
-          data: {
-            ...item.data,
-            userVote: optionIndex,
-            votes: newVotes,
-            totalVotes: item.data.totalVotes + 1
+    setFeed(prev =>
+      prev.map(item => {
+        if (item.type === 'poll' && item.data.id === pollId) {
+          const newVotes = [...item.data.votes]
+          newVotes[optionIndex] = newVotes[optionIndex] + 1
+          return {
+            ...item,
+            data: {
+              ...item.data,
+              userVote: optionIndex,
+              votes: newVotes,
+              totalVotes: item.data.totalVotes + 1,
+            },
           }
         }
-      }
-      return item
-    }))
+        return item
+      })
+    )
 
     // Call API
     await votePoll(pollId, optionIndex, 'current-user')
   }, [])
 
   // Add item to feed (for newly created posts/polls)
-  const addToFeed = useCallback((item) => {
+  const addToFeed = useCallback(item => {
     setFeed(prev => [item, ...prev])
   }, [])
 
@@ -151,7 +159,7 @@ export function useFeed(options = {}) {
     loadMore,
     likePost,
     vote,
-    addToFeed
+    addToFeed,
   }
 }
 

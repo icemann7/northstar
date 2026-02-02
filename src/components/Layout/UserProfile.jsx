@@ -8,11 +8,9 @@ import {
   Settings,
   Sliders,
   User,
-  Wifi,
-  WifiOff,
   Cloud,
   CloudOff,
-  Eye
+  Eye,
 } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { useUser } from '../../hooks/useUser'
@@ -35,31 +33,31 @@ const menuItems = [
     id: 'profile',
     label: 'View Profile',
     hint: 'Performance & history',
-    icon: User
+    icon: User,
   },
   {
     id: 'settings',
     label: 'Account Settings',
     hint: 'Security & access',
-    icon: Settings
+    icon: Settings,
   },
   {
     id: 'preferences',
     label: 'Preferences',
     hint: 'Layout & defaults',
-    icon: Sliders
+    icon: Sliders,
   },
   {
     id: 'notifications',
     label: 'Notifications',
     hint: 'Alerts & digests',
-    icon: Bell
+    icon: Bell,
   },
   {
     id: 'billing',
     label: 'Billing & Plan',
     hint: 'Usage & invoices',
-    icon: CreditCard
+    icon: CreditCard,
   },
 ]
 
@@ -86,13 +84,13 @@ function UserProfile() {
   useEffect(() => {
     if (!open) return
 
-    const handleClickOutside = (event) => {
+    const handleClickOutside = event => {
       if (containerRef.current && !containerRef.current.contains(event.target)) {
         setOpen(false)
       }
     }
 
-    const handleKeydown = (event) => {
+    const handleKeydown = event => {
       if (event.key === 'Escape') {
         setOpen(false)
       }
@@ -128,11 +126,7 @@ function UserProfile() {
     return (
       <>
         <div className="user-profile" ref={containerRef}>
-          <button
-            type="button"
-            className="user-profile-trigger signin"
-            onClick={handleSignIn}
-          >
+          <button type="button" className="user-profile-trigger signin" onClick={handleSignIn}>
             <span className="user-avatar guest">
               <User size={16} />
             </span>
@@ -165,7 +159,7 @@ function UserProfile() {
         <button
           type="button"
           className={`user-profile-trigger ${open ? 'active' : ''}`}
-          onClick={() => setOpen((prev) => !prev)}
+          onClick={() => setOpen(prev => !prev)}
           aria-haspopup="menu"
           aria-expanded={open}
           aria-controls="user-profile-menu"
@@ -212,7 +206,7 @@ function UserProfile() {
             <div className="user-menu-divider" />
 
             <div className="user-menu-items">
-              {menuItems.map((item) => {
+              {menuItems.map(item => {
                 const Icon = item.icon
                 return (
                   <button

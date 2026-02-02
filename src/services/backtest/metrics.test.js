@@ -4,7 +4,7 @@
  * Target: >95% coverage
  */
 
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach as _beforeEach } from 'vitest'
 import {
   totalReturn,
   cagr,
@@ -39,7 +39,7 @@ import {
   calculateExtendedMetrics,
   calculateRollingMetrics,
   calculateRollingWindows,
-  getRollingMetricsSummary
+  getRollingMetricsSummary,
 } from './metrics'
 
 // ============================================================================
@@ -65,7 +65,7 @@ const singleValueEquityCurve = [100]
 const emptyEquityCurve = []
 
 // Realistic 252-day equity curve with volatility
-function generateRealisticEquityCurve(days = 252, annualReturn = 0.10, annualVol = 0.20) {
+function generateRealisticEquityCurve(days = 252, annualReturn = 0.1, annualVol = 0.2) {
   const dailyReturn = annualReturn / 252
   const dailyVol = annualVol / Math.sqrt(252)
   const curve = [10000]
@@ -85,21 +85,21 @@ const sampleTrades = [
   { type: 'BUY', executionDate: '2024-01-20', price: 108, quantity: 10 },
   { type: 'SELL', executionDate: '2024-02-01', price: 95, quantity: 10, pnl: -130 },
   { type: 'BUY', executionDate: '2024-02-15', price: 100, quantity: 10 },
-  { type: 'SELL', executionDate: '2024-03-01', price: 120, quantity: 10, pnl: 200 }
+  { type: 'SELL', executionDate: '2024-03-01', price: 120, quantity: 10, pnl: 200 },
 ]
 
 // All winning trades
 const allWinningTrades = [
   { type: 'SELL', pnl: 100 },
   { type: 'SELL', pnl: 150 },
-  { type: 'SELL', pnl: 75 }
+  { type: 'SELL', pnl: 75 },
 ]
 
 // All losing trades
 const allLosingTrades = [
   { type: 'SELL', pnl: -100 },
   { type: 'SELL', pnl: -50 },
-  { type: 'SELL', pnl: -75 }
+  { type: 'SELL', pnl: -75 },
 ]
 
 // ============================================================================
@@ -186,8 +186,8 @@ describe('dailyReturns', () => {
   it('calculates daily returns correctly', () => {
     const returns = dailyReturns([100, 110, 121])
     expect(returns).toHaveLength(2)
-    expect(returns[0]).toBeCloseTo(0.10, 5)
-    expect(returns[1]).toBeCloseTo(0.10, 5)
+    expect(returns[0]).toBeCloseTo(0.1, 5)
+    expect(returns[1]).toBeCloseTo(0.1, 5)
   })
 
   it('returns empty array for single value', () => {
@@ -208,8 +208,8 @@ describe('dailyReturns', () => {
 
   it('handles negative returns', () => {
     const returns = dailyReturns([100, 90, 81])
-    expect(returns[0]).toBeCloseTo(-0.10, 5)
-    expect(returns[1]).toBeCloseTo(-0.10, 5)
+    expect(returns[0]).toBeCloseTo(-0.1, 5)
+    expect(returns[1]).toBeCloseTo(-0.1, 5)
   })
 
   it('handles zero values in curve', () => {
@@ -291,7 +291,7 @@ describe('sharpeRatio', () => {
 
   it('higher risk-free rate reduces Sharpe', () => {
     const sharpeLowRf = sharpeRatio(simpleEquityCurve, 0.01)
-    const sharpeHighRf = sharpeRatio(simpleEquityCurve, 0.10)
+    const sharpeHighRf = sharpeRatio(simpleEquityCurve, 0.1)
     expect(sharpeLowRf).toBeGreaterThan(sharpeHighRf)
   })
 })
@@ -475,7 +475,7 @@ describe('tradeStatistics', () => {
   it('ignores BUY trades without pnl', () => {
     const buyOnlyTrades = [
       { type: 'BUY', price: 100 },
-      { type: 'BUY', price: 110 }
+      { type: 'BUY', price: 110 },
     ]
     const stats = tradeStatistics(buyOnlyTrades)
     expect(stats.totalTrades).toBe(0)
@@ -484,7 +484,7 @@ describe('tradeStatistics', () => {
   it('ignores SELL trades without pnl', () => {
     const sellWithoutPnl = [
       { type: 'SELL', price: 100 },
-      { type: 'SELL', pnl: 50 }
+      { type: 'SELL', pnl: 50 },
     ]
     const stats = tradeStatistics(sellWithoutPnl)
     expect(stats.totalTrades).toBe(1)
@@ -493,7 +493,7 @@ describe('tradeStatistics', () => {
   it('handles zero pnl trades as neither win nor loss', () => {
     const zeroPnlTrades = [
       { type: 'SELL', pnl: 0 },
-      { type: 'SELL', pnl: 100 }
+      { type: 'SELL', pnl: 100 },
     ]
     const stats = tradeStatistics(zeroPnlTrades)
     expect(stats.totalTrades).toBe(2)
@@ -513,7 +513,7 @@ describe('monthlyReturns', () => {
       { date: '2024-01-15', value: 105 },
       { date: '2024-01-31', value: 110 },
       { date: '2024-02-15', value: 115 },
-      { date: '2024-02-28', value: 120 }
+      { date: '2024-02-28', value: 120 },
     ]
     const returns = monthlyReturns(equityWithDates)
     expect(returns).toHaveLength(1) // One return (Jan to Feb)
@@ -536,7 +536,7 @@ describe('monthlyReturns', () => {
   it('handles single month correctly', () => {
     const equityWithDates = [
       { date: '2024-01-01', value: 100 },
-      { date: '2024-01-31', value: 110 }
+      { date: '2024-01-31', value: 110 },
     ]
     // Single month = no return calculated (need at least 2 months)
     const returns = monthlyReturns(equityWithDates)
@@ -713,7 +713,7 @@ describe('consecutiveLossStats', () => {
       { type: 'SELL', pnl: -50 },
       { type: 'SELL', pnl: -30 },
       { type: 'SELL', pnl: -20 },
-      { type: 'SELL', pnl: 80 }
+      { type: 'SELL', pnl: 80 },
     ]
     const stats = consecutiveLossStats(trades)
     expect(stats.maxConsecutiveLosses).toBe(3)
@@ -742,7 +742,7 @@ describe('consecutiveLossStats', () => {
     const endingLoss = [
       { type: 'SELL', pnl: 100 },
       { type: 'SELL', pnl: -50 },
-      { type: 'SELL', pnl: -30 }
+      { type: 'SELL', pnl: -30 },
     ]
     const stats = consecutiveLossStats(endingLoss)
     expect(stats.currentStreakType).toBe('loss')
@@ -753,7 +753,7 @@ describe('consecutiveLossStats', () => {
     const mixedTrades = [
       { type: 'BUY', pnl: 100 },
       { type: 'SELL', pnl: -50 },
-      { type: 'SELL', pnl: 100 }
+      { type: 'SELL', pnl: 100 },
     ]
     const stats = consecutiveLossStats(mixedTrades)
     expect(stats.maxConsecutiveLosses).toBe(1)
@@ -1009,7 +1009,7 @@ describe('tailRatio', () => {
     const returns = [
       ...Array(80).fill(0.01),
       ...Array(15).fill(-0.01),
-      ...Array(5).fill(0.10) // Large positive outliers
+      ...Array(5).fill(0.1), // Large positive outliers
     ]
     const tr = tailRatio(returns)
     expect(tr).toBeGreaterThan(1)
@@ -1036,7 +1036,7 @@ describe('streakAnalysis', () => {
       { pnl: -20 },
       { pnl: 80 },
       { pnl: 60 },
-      { pnl: 40 }
+      { pnl: 40 },
     ]
     const analysis = streakAnalysis(trades)
     expect(analysis.maxWinStreak).toBe(3)
@@ -1064,7 +1064,7 @@ describe('streakAnalysis', () => {
       { pnl: 150 },
       { pnl: -50 },
       { pnl: -30 },
-      { pnl: 80 }  // This ends the loss streak, capturing its PnL
+      { pnl: 80 }, // This ends the loss streak, capturing its PnL
     ]
     const analysis = streakAnalysis(trades)
     expect(analysis.pnlDuringMaxWinStreak).toBe(250)
@@ -1072,23 +1072,14 @@ describe('streakAnalysis', () => {
   })
 
   it('calculates streak distributions', () => {
-    const trades = [
-      { pnl: 100 },
-      { pnl: -50 },
-      { pnl: 80 },
-      { pnl: 60 },
-      { pnl: -30 }
-    ]
+    const trades = [{ pnl: 100 }, { pnl: -50 }, { pnl: 80 }, { pnl: 60 }, { pnl: -30 }]
     const analysis = streakAnalysis(trades)
     expect(analysis.winStreakDistribution).toHaveProperty('1')
     expect(analysis.winStreakDistribution).toHaveProperty('2')
   })
 
   it('handles trades with zero pnl as wins', () => {
-    const trades = [
-      { pnl: 0 },
-      { pnl: 100 }
-    ]
+    const trades = [{ pnl: 0 }, { pnl: 100 }]
     const analysis = streakAnalysis(trades)
     expect(analysis.maxWinStreak).toBe(2)
   })
@@ -1100,16 +1091,14 @@ describe('streakAnalysis', () => {
 
 describe('timeInMarket', () => {
   it('calculates time in market correctly', () => {
-    const trades = [
-      { type: 'BUY', executionDate: '2024-01-01', exitDate: '2024-01-05' }
-    ]
+    const trades = [{ type: 'BUY', executionDate: '2024-01-01', exitDate: '2024-01-05' }]
     const equity = [
       { date: '2024-01-01', value: 100 },
       { date: '2024-01-02', value: 102 },
       { date: '2024-01-03', value: 104 },
       { date: '2024-01-04', value: 103 },
       { date: '2024-01-05', value: 105 },
-      { date: '2024-01-06', value: 105 }
+      { date: '2024-01-06', value: 105 },
     ]
     const tim = timeInMarket(trades, equity)
     expect(tim).toBeGreaterThan(0)
@@ -1139,7 +1128,7 @@ describe('exposureAnalysis', () => {
       { date: '2024-01-01', value: 100 },
       { date: '2024-01-02', value: 105 },
       { date: '2024-01-03', value: 108 },
-      { date: '2024-01-04', value: 103 }
+      { date: '2024-01-04', value: 103 },
     ]
     const analysis = exposureAnalysis(equity, null, 100)
     expect(analysis).toHaveProperty('avgExposure')
@@ -1185,11 +1174,7 @@ describe('kurtosis', () => {
 
   it('fat tails have positive excess kurtosis', () => {
     // Distribution with outliers
-    const returns = [
-      ...Array(90).fill(0.01),
-      ...Array(5).fill(0.10),
-      ...Array(5).fill(-0.10)
-    ]
+    const returns = [...Array(90).fill(0.01), ...Array(5).fill(0.1), ...Array(5).fill(-0.1)]
     const k = kurtosis(returns)
     expect(k).toBeGreaterThan(0)
   })
@@ -1219,13 +1204,13 @@ describe('skewness', () => {
   })
 
   it('positive skew for right-tailed distribution', () => {
-    const returns = [0.01, 0.01, 0.01, 0.01, 0.10] // One large positive outlier
+    const returns = [0.01, 0.01, 0.01, 0.01, 0.1] // One large positive outlier
     const s = skewness(returns)
     expect(s).toBeGreaterThan(0)
   })
 
   it('negative skew for left-tailed distribution', () => {
-    const returns = [0.01, 0.01, 0.01, 0.01, -0.10] // One large negative outlier
+    const returns = [0.01, 0.01, 0.01, 0.01, -0.1] // One large negative outlier
     const s = skewness(returns)
     expect(s).toBeLessThan(0)
   })
@@ -1322,7 +1307,7 @@ describe('calculateRollingMetrics', () => {
     // Generate 300 days of data
     const equityWithDates = Array.from({ length: 300 }, (_, i) => ({
       date: `2024-${String(Math.floor(i / 30) + 1).padStart(2, '0')}-${String((i % 30) + 1).padStart(2, '0')}`,
-      value: 10000 * (1 + 0.0004 * i + Math.random() * 0.02)
+      value: 10000 * (1 + 0.0004 * i + Math.random() * 0.02),
     }))
 
     const rolling = calculateRollingMetrics(equityWithDates, 252)
@@ -1337,7 +1322,7 @@ describe('calculateRollingMetrics', () => {
   it('returns empty arrays for insufficient data', () => {
     const shortEquity = [
       { date: '2024-01-01', value: 100 },
-      { date: '2024-01-02', value: 105 }
+      { date: '2024-01-02', value: 105 },
     ]
     const rolling = calculateRollingMetrics(shortEquity, 252)
 
@@ -1358,7 +1343,7 @@ describe('calculateRollingMetrics', () => {
   it('handles custom window size', () => {
     const equityWithDates = Array.from({ length: 100 }, (_, i) => ({
       date: `2024-01-${String(i + 1).padStart(2, '0')}`,
-      value: 10000 + i * 10
+      value: 10000 + i * 10,
     }))
 
     const rolling = calculateRollingMetrics(equityWithDates, 50)
@@ -1374,7 +1359,7 @@ describe('calculateRollingWindows', () => {
   it('calculates rolling windows for multiple periods', () => {
     const equityWithDates = Array.from({ length: 300 }, (_, i) => ({
       date: `2024-${String(Math.floor(i / 30) + 1).padStart(2, '0')}-${String((i % 30) + 1).padStart(2, '0')}`,
-      value: 10000 * (1 + 0.0004 * i)
+      value: 10000 * (1 + 0.0004 * i),
     }))
 
     const rolling = calculateRollingWindows(equityWithDates, [63, 126, 252])
@@ -1397,7 +1382,7 @@ describe('calculateRollingWindows', () => {
   it('uses default windows when not specified', () => {
     const equityWithDates = Array.from({ length: 300 }, (_, i) => ({
       date: `2024-01-${String((i % 28) + 1).padStart(2, '0')}`,
-      value: 10000 + i * 10
+      value: 10000 + i * 10,
     }))
 
     const rolling = calculateRollingWindows(equityWithDates)
@@ -1418,7 +1403,7 @@ describe('getRollingMetricsSummary', () => {
       rollingSharpe: [1.2, 1.5, 0.8],
       rollingReturns: [10, 12, 8],
       rollingVolatility: [15, 18, 12],
-      rollingMaxDrawdown: [5, 8, 3]
+      rollingMaxDrawdown: [5, 8, 3],
     }
 
     const summary = getRollingMetricsSummary(rollingMetrics)
@@ -1452,7 +1437,7 @@ describe('getRollingMetricsSummary', () => {
       rollingSharpe: [],
       rollingReturns: [],
       rollingVolatility: [],
-      rollingMaxDrawdown: []
+      rollingMaxDrawdown: [],
     }
 
     const summary = getRollingMetricsSummary(rollingMetrics)
@@ -1466,7 +1451,7 @@ describe('getRollingMetricsSummary', () => {
       rollingSharpe: [1, 2, -1, 0],
       rollingReturns: [10, -5, 15, -10],
       rollingVolatility: [15, 18, 12, 20],
-      rollingMaxDrawdown: [5, 8, 3, 10]
+      rollingMaxDrawdown: [5, 8, 3, 10],
     }
 
     const summary = getRollingMetricsSummary(rollingMetrics)

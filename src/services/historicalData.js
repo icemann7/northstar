@@ -11,10 +11,7 @@
  */
 
 import { loadFromCSVWithRange } from './csvDataLoader'
-import {
-  fetchHistoricalData as fetchFromProvider,
-  getActiveProviders
-} from './marketData'
+import { fetchHistoricalData as fetchFromProvider, getActiveProviders } from './marketData'
 
 const DB_NAME = 'northstar-historical'
 const DB_VERSION = 1
@@ -40,7 +37,7 @@ async function initDB() {
       resolve(dbInstance)
     }
 
-    request.onupgradeneeded = (event) => {
+    request.onupgradeneeded = event => {
       const db = event.target.result
       if (!db.objectStoreNames.contains(STORE_NAME)) {
         const store = db.createObjectStore(STORE_NAME, { keyPath: 'cacheKey' })
@@ -104,7 +101,7 @@ async function setCachedData(cacheKey, data) {
       const request = store.put({
         cacheKey,
         ...data,
-        lastUpdated: Date.now()
+        lastUpdated: Date.now(),
       })
 
       request.onsuccess = () => resolve()
@@ -155,7 +152,7 @@ export async function fetchHistoricalData(symbol, startDate, endDate, options = 
   if (!forceRefresh) {
     const cached = await getCachedData(cacheKey)
     if (cached) {
-      console.log(`[HistoricalData] Loaded ${symbol} from cache`)
+      console.warn(`[HistoricalData] Loaded ${symbol} from cache`)
       return cached
     }
   }
@@ -164,22 +161,29 @@ export async function fetchHistoricalData(symbol, startDate, endDate, options = 
   try {
     const csvData = await loadFromCSVWithRange(symbol, startDate, endDate, assetType)
     if (csvData && csvData.data && csvData.data.length > 0) {
-      console.log(`[HistoricalData] Loaded ${symbol} from local CSV (${csvData.data.length} rows)`)
+      console.warn(`[HistoricalData] Loaded ${symbol} from local CSV (${csvData.data.length} rows)`)
       // Cache the result
       await setCachedData(cacheKey, csvData)
       return csvData
     }
-  } catch (csvError) {
+  } catch (_csvError) {
     // CSV not available, continue to provider system
-    console.debug(`[HistoricalData] CSV not available for ${symbol}:`, csvError.message)
+    // Debug: CSV not available, continuing to provider system
+    // console.debug(`[HistoricalData] CSV not available for ${symbol}:`, _csvError.message)
   }
 
   // PRIORITY 2: Use provider system with automatic fallback
   const providers = getActiveProviders()
-  console.log(`[HistoricalData] Fetching ${symbol} (${assetType}) using provider:`,
-    assetType === 'crypto' ? providers.crypto : providers.stock)
+  console.warn(
+    `[HistoricalData] Fetching ${symbol} (${assetType}) using provider:`,
+    assetType === 'crypto' ? providers.crypto : providers.stock
+  )
 
-  const result = await fetchFromProvider(symbol, startDate, endDate, { assetType, signal, interval })
+  const result = await fetchFromProvider(symbol, startDate, endDate, {
+    assetType,
+    signal,
+    interval,
+  })
 
   // Cache the result
   await setCachedData(cacheKey, result)
@@ -206,7 +210,7 @@ export async function fetchMultipleHistoricalData(symbols, startDate, endDate, o
     try {
       const data = await fetchHistoricalData(symbol, startDate, endDate, {
         ...options,
-        assetType
+        assetType,
       })
       results.set(symbol, data)
     } catch (error) {
@@ -231,7 +235,7 @@ export async function clearCache(symbol = null) {
         // Clear specific symbol
         const index = store.index('symbol')
         const request = index.openCursor(IDBKeyRange.only(symbol))
-        request.onsuccess = (event) => {
+        request.onsuccess = event => {
           const cursor = event.target.result
           if (cursor) {
             cursor.delete()
@@ -269,7 +273,7 @@ export async function getCacheStats() {
           entriesCount: countRequest.result,
           dbName: DB_NAME,
           storeName: STORE_NAME,
-          activeProviders: providers
+          activeProviders: providers,
         })
       }
       countRequest.onerror = () => reject(countRequest.error)

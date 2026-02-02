@@ -3,23 +3,19 @@ import {
   Calendar,
   TrendingUp,
   TrendingDown,
-  AlertTriangle,
   CheckCircle,
   XCircle,
   ChevronDown,
   ChevronUp,
-  Info
+  Info,
+  AlertTriangle,
 } from 'lucide-react'
 
 /**
  * Walk-Forward Timeline Component
  * Visualizes train/test periods and their performance for walk-forward validation
  */
-export default function WalkForwardTimeline({
-  validationResults,
-  rollingResults,
-  height = 160
-}) {
+export default function WalkForwardTimeline({ validationResults, rollingResults, height = 160 }) {
   const [expandedWindow, setExpandedWindow] = useState(null)
   const [showDetails, setShowDetails] = useState(true)
 
@@ -49,7 +45,7 @@ export default function WalkForwardTimeline({
             end: inSample.period.end,
             widthPercent: (inSampleDays / totalDays) * 100,
             metrics: inSample.results?.metrics,
-            days: Math.round(inSampleDays)
+            days: Math.round(inSampleDays),
           },
           {
             id: 'out-of-sample',
@@ -59,12 +55,12 @@ export default function WalkForwardTimeline({
             end: outOfSample.period.end,
             widthPercent: (outSampleDays / totalDays) * 100,
             metrics: outOfSample.results?.metrics,
-            days: Math.round(outSampleDays)
-          }
+            days: Math.round(outSampleDays),
+          },
         ],
         robustness,
         totalStart: inSample.period.start,
-        totalEnd: outOfSample.period.end
+        totalEnd: outOfSample.period.end,
       }
     }
 
@@ -99,11 +95,11 @@ export default function WalkForwardTimeline({
             totalReturn: w.return,
             sharpeRatio: w.sharpe,
             winRate: w.winRate,
-            totalTrades: w.trades
+            totalTrades: w.trades,
           },
           isProfitable: w.return > 0,
           error: w.error,
-          days: Math.round(windowDays)
+          days: Math.round(windowDays),
         }
       })
 
@@ -112,7 +108,7 @@ export default function WalkForwardTimeline({
         windows,
         aggregate,
         totalStart: firstWindow.period?.start || firstWindow.start,
-        totalEnd: lastWindow.period?.end || lastWindow.end
+        totalEnd: lastWindow.period?.end || lastWindow.end,
       }
     }
 
@@ -128,23 +124,29 @@ export default function WalkForwardTimeline({
     )
   }
 
-  const formatDate = (dateStr) => {
+  const formatDate = dateStr => {
     const date = new Date(dateStr)
     return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' })
   }
 
-  const getGradeColor = (grade) => {
+  const getGradeColor = grade => {
     switch (grade) {
-      case 'A': return 'var(--accent-green)'
-      case 'B': return 'var(--accent-primary)'
-      case 'C': return 'var(--accent-yellow)'
-      case 'D': return 'var(--accent-orange)'
-      case 'F': return 'var(--accent-red)'
-      default: return 'var(--text-muted)'
+      case 'A':
+        return 'var(--accent-green)'
+      case 'B':
+        return 'var(--accent-primary)'
+      case 'C':
+        return 'var(--accent-yellow)'
+      case 'D':
+        return 'var(--accent-orange)'
+      case 'F':
+        return 'var(--accent-red)'
+      default:
+        return 'var(--text-muted)'
     }
   }
 
-  const getReturnColor = (value) => {
+  const getReturnColor = value => {
     if (value > 0) return 'var(--accent-green)'
     if (value < 0) return 'var(--accent-red)'
     return 'var(--text-muted)'
@@ -169,38 +171,49 @@ export default function WalkForwardTimeline({
         <div className="timeline-title">
           <Calendar size={16} />
           <span>
-            {timelineData.type === 'single' ? 'Walk-Forward Validation' : 'Rolling Window Validation'}
+            {timelineData.type === 'single'
+              ? 'Walk-Forward Validation'
+              : 'Rolling Window Validation'}
           </span>
         </div>
 
         {timelineData.type === 'single' && timelineData.robustness && (
-          <div className="robustness-badge" style={{
-            background: `${getGradeColor(timelineData.robustness.grade)}20`,
-            borderColor: getGradeColor(timelineData.robustness.grade)
-          }}>
+          <div
+            className="robustness-badge"
+            style={{
+              background: `${getGradeColor(timelineData.robustness.grade)}20`,
+              borderColor: getGradeColor(timelineData.robustness.grade),
+            }}
+          >
             <span className="grade" style={{ color: getGradeColor(timelineData.robustness.grade) }}>
               {timelineData.robustness.grade}
             </span>
-            <span className="score">
-              Robustness: {timelineData.robustness.score}%
-            </span>
+            <span className="score">Robustness: {timelineData.robustness.score}%</span>
           </div>
         )}
 
         {timelineData.type === 'rolling' && timelineData.aggregate && (
-          <div className="aggregate-badge" style={{
-            background: timelineData.aggregate.profitableRatio >= 70
-              ? 'rgba(46, 204, 113, 0.1)'
-              : 'rgba(231, 76, 60, 0.1)',
-            borderColor: timelineData.aggregate.profitableRatio >= 70
-              ? 'var(--accent-green)'
-              : 'var(--accent-red)'
-          }}>
-            <span style={{
-              color: timelineData.aggregate.profitableRatio >= 70
-                ? 'var(--accent-green)'
-                : 'var(--accent-red)'
-            }}>
+          <div
+            className="aggregate-badge"
+            style={{
+              background:
+                timelineData.aggregate.profitableRatio >= 70
+                  ? 'rgba(46, 204, 113, 0.1)'
+                  : 'rgba(231, 76, 60, 0.1)',
+              borderColor:
+                timelineData.aggregate.profitableRatio >= 70
+                  ? 'var(--accent-green)'
+                  : 'var(--accent-red)',
+            }}
+          >
+            <span
+              style={{
+                color:
+                  timelineData.aggregate.profitableRatio >= 70
+                    ? 'var(--accent-green)'
+                    : 'var(--accent-red)',
+              }}
+            >
               {timelineData.aggregate.profitableWindows}/{timelineData.windows.length} Profitable
             </span>
           </div>
@@ -219,14 +232,20 @@ export default function WalkForwardTimeline({
         <div className="timeline-bars">
           {timelineData.type === 'single' ? (
             // Single split visualization
-            timelineData.windows.map((window) => (
+            timelineData.windows.map(window => (
               <div
                 key={window.id}
                 className={`timeline-segment ${window.type}`}
                 style={{ width: `${window.widthPercent}%` }}
-                onClick={() => setExpandedWindow(
-                  expandedWindow === window.id ? null : window.id
-                )}
+                role="button"
+                tabIndex={0}
+                onClick={() => setExpandedWindow(expandedWindow === window.id ? null : window.id)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    setExpandedWindow(expandedWindow === window.id ? null : window.id)
+                  }
+                }}
               >
                 <div className="segment-fill">
                   <span className="segment-label">{window.label}</span>
@@ -258,11 +277,17 @@ export default function WalkForwardTimeline({
                   className={`rolling-window ${window.isProfitable ? 'profitable' : 'unprofitable'} ${window.error ? 'error' : ''}`}
                   style={{
                     left: `${window.offsetPercent}%`,
-                    width: `${window.widthPercent}%`
+                    width: `${window.widthPercent}%`,
                   }}
-                  onClick={() => setExpandedWindow(
-                    expandedWindow === window.id ? null : window.id
-                  )}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setExpandedWindow(expandedWindow === window.id ? null : window.id)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      setExpandedWindow(expandedWindow === window.id ? null : window.id)
+                    }
+                  }}
                 >
                   <div className="window-bar">
                     {window.error ? (
@@ -313,7 +338,15 @@ export default function WalkForwardTimeline({
         <div className="timeline-details">
           <div
             className="details-toggle"
+            role="button"
+            tabIndex={0}
             onClick={() => setShowDetails(!showDetails)}
+            onKeyDown={e => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                setShowDetails(!showDetails)
+              }
+            }}
           >
             <span>Performance Details</span>
             {showDetails ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
@@ -334,13 +367,30 @@ export default function WalkForwardTimeline({
                   <>
                     <div className="comparison-row">
                       <span className="metric-name">Return</span>
-                      <span style={{ color: getReturnColor(timelineData.robustness.comparison.inSampleReturn) }}>
+                      <span
+                        style={{
+                          color: getReturnColor(timelineData.robustness.comparison.inSampleReturn),
+                        }}
+                      >
                         {formatMetric(timelineData.robustness.comparison.inSampleReturn)}%
                       </span>
-                      <span style={{ color: getReturnColor(timelineData.robustness.comparison.outOfSampleReturn) }}>
+                      <span
+                        style={{
+                          color: getReturnColor(
+                            timelineData.robustness.comparison.outOfSampleReturn
+                          ),
+                        }}
+                      >
                         {formatMetric(timelineData.robustness.comparison.outOfSampleReturn)}%
                       </span>
-                      <span style={{ color: timelineData.robustness.returnDegradation > 0 ? 'var(--accent-red)' : 'var(--accent-green)' }}>
+                      <span
+                        style={{
+                          color:
+                            timelineData.robustness.returnDegradation > 0
+                              ? 'var(--accent-red)'
+                              : 'var(--accent-green)',
+                        }}
+                      >
                         {timelineData.robustness.returnDegradation > 0 ? '-' : '+'}
                         {formatDegradation(timelineData.robustness.returnDegradation)}%
                       </span>
@@ -348,9 +398,20 @@ export default function WalkForwardTimeline({
 
                     <div className="comparison-row">
                       <span className="metric-name">Sharpe</span>
-                      <span>{formatMetric(timelineData.robustness.comparison.inSampleSharpe, 2)}</span>
-                      <span>{formatMetric(timelineData.robustness.comparison.outOfSampleSharpe, 2)}</span>
-                      <span style={{ color: timelineData.robustness.sharpeDegradation > 0 ? 'var(--accent-red)' : 'var(--accent-green)' }}>
+                      <span>
+                        {formatMetric(timelineData.robustness.comparison.inSampleSharpe, 2)}
+                      </span>
+                      <span>
+                        {formatMetric(timelineData.robustness.comparison.outOfSampleSharpe, 2)}
+                      </span>
+                      <span
+                        style={{
+                          color:
+                            timelineData.robustness.sharpeDegradation > 0
+                              ? 'var(--accent-red)'
+                              : 'var(--accent-green)',
+                        }}
+                      >
                         {timelineData.robustness.sharpeDegradation > 0 ? '-' : '+'}
                         {formatDegradation(timelineData.robustness.sharpeDegradation)}%
                       </span>
@@ -358,9 +419,20 @@ export default function WalkForwardTimeline({
 
                     <div className="comparison-row">
                       <span className="metric-name">Win Rate</span>
-                      <span>{formatMetric(timelineData.robustness.comparison.inSampleWinRate, 0)}%</span>
-                      <span>{formatMetric(timelineData.robustness.comparison.outOfSampleWinRate, 0)}%</span>
-                      <span style={{ color: timelineData.robustness.winRateDegradation > 0 ? 'var(--accent-red)' : 'var(--accent-green)' }}>
+                      <span>
+                        {formatMetric(timelineData.robustness.comparison.inSampleWinRate, 0)}%
+                      </span>
+                      <span>
+                        {formatMetric(timelineData.robustness.comparison.outOfSampleWinRate, 0)}%
+                      </span>
+                      <span
+                        style={{
+                          color:
+                            timelineData.robustness.winRateDegradation > 0
+                              ? 'var(--accent-red)'
+                              : 'var(--accent-green)',
+                        }}
+                      >
                         {timelineData.robustness.winRateDegradation > 0 ? '-' : '+'}
                         {formatDegradation(timelineData.robustness.winRateDegradation)}%
                       </span>
@@ -374,7 +446,14 @@ export default function WalkForwardTimeline({
                       <span style={{ color: 'var(--accent-red)' }}>
                         {formatMetric(timelineData.robustness.comparison.outOfSampleDrawdown)}%
                       </span>
-                      <span style={{ color: timelineData.robustness.drawdownIncrease > 0 ? 'var(--accent-red)' : 'var(--accent-green)' }}>
+                      <span
+                        style={{
+                          color:
+                            timelineData.robustness.drawdownIncrease > 0
+                              ? 'var(--accent-red)'
+                              : 'var(--accent-green)',
+                        }}
+                      >
                         {timelineData.robustness.drawdownIncrease > 0 ? '+' : ''}
                         {formatDegradation(timelineData.robustness.drawdownIncrease, 1)}%
                       </span>
@@ -427,7 +506,10 @@ export default function WalkForwardTimeline({
                 <div className="aggregate-stats">
                   <div className="stat">
                     <span className="stat-label">Avg Return</span>
-                    <span className="stat-value" style={{ color: getReturnColor(timelineData.aggregate.avgReturn) }}>
+                    <span
+                      className="stat-value"
+                      style={{ color: getReturnColor(timelineData.aggregate.avgReturn) }}
+                    >
                       {timelineData.aggregate.avgReturn >= 0 ? '+' : ''}
                       {timelineData.aggregate.avgReturn}%
                     </span>
@@ -442,11 +524,15 @@ export default function WalkForwardTimeline({
                   </div>
                   <div className="stat">
                     <span className="stat-label">Profitable</span>
-                    <span className="stat-value" style={{
-                      color: timelineData.aggregate.profitableRatio >= 70
-                        ? 'var(--accent-green)'
-                        : 'var(--accent-red)'
-                    }}>
+                    <span
+                      className="stat-value"
+                      style={{
+                        color:
+                          timelineData.aggregate.profitableRatio >= 70
+                            ? 'var(--accent-green)'
+                            : 'var(--accent-red)',
+                      }}
+                    >
                       {timelineData.aggregate.profitableRatio}%
                     </span>
                   </div>

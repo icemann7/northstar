@@ -67,15 +67,14 @@ describe('RateLimiter', () => {
 
     it('should queue requests when tokens exhausted', async () => {
       const limiter = new RateLimiter({ requestsPerSecond: 1, burstSize: 2 })
-      const results = []
 
       const fn1 = vi.fn().mockResolvedValue('first')
       const fn2 = vi.fn().mockResolvedValue('second')
       const fn3 = vi.fn().mockResolvedValue('third')
 
-      const p1 = limiter.execute(fn1)
-      const p2 = limiter.execute(fn2)
-      const p3 = limiter.execute(fn3)
+      limiter.execute(fn1)
+      limiter.execute(fn2)
+      limiter.execute(fn3)
 
       // Process first two immediately (burst)
       await vi.runAllTimersAsync()
@@ -92,7 +91,7 @@ describe('RateLimiter', () => {
       const error = new Error('Test error')
       const fn = vi.fn().mockRejectedValue(error)
 
-      const promise = limiter.execute(fn)
+      limiter.execute(fn)
       await vi.runAllTimersAsync()
 
       // Should not throw, but may reject depending on implementation
@@ -487,7 +486,7 @@ describe('PROVIDER_LIMITS', () => {
   })
 
   it('should have valid rate limit values', () => {
-    for (const [provider, limits] of Object.entries(PROVIDER_LIMITS)) {
+    for (const [_provider, limits] of Object.entries(PROVIDER_LIMITS)) {
       expect(limits.requestsPerSecond).toBeGreaterThan(0)
       expect(limits.burstSize).toBeGreaterThan(0)
       expect(limits.burstSize).toBeGreaterThanOrEqual(limits.requestsPerSecond)

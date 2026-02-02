@@ -34,7 +34,7 @@ export async function initializePyodide(onProgress = () => {}) {
   pyodideLoading = true
   onProgress(5)
 
-  loadPromise = new Promise(async (resolve, reject) => {
+  loadPromise = (async () => {
     try {
       // Dynamically load Pyodide script
       if (!window.loadPyodide) {
@@ -47,8 +47,8 @@ export async function initializePyodide(onProgress = () => {}) {
       onProgress(35)
       pyodideInstance = await window.loadPyodide({
         indexURL: PYODIDE_CDN,
-        stdout: (text) => console.log('[Python]', text),
-        stderr: (text) => console.error('[Python]', text)
+        stdout: text => console.warn('[Python stdout]', text),
+        stderr: text => console.error('[Python]', text),
       })
 
       onProgress(70)
@@ -62,14 +62,13 @@ export async function initializePyodide(onProgress = () => {}) {
       onProgress(100)
 
       pyodideLoading = false
-      resolve(pyodideInstance)
-
+      return pyodideInstance
     } catch (error) {
       pyodideLoading = false
       pyodideInstance = null
-      reject(new Error(`Failed to initialize Python runtime: ${error.message}`))
+      throw new Error(`Failed to initialize Python runtime: ${error.message}`)
     }
-  })
+  })()
 
   return loadPromise
 }
@@ -213,7 +212,7 @@ ast.parse(code)
     if (!hasOnBar) {
       return {
         valid: false,
-        error: 'Strategy must define an on_bar(self, bar, indicators, position, context) method'
+        error: 'Strategy must define an on_bar(self, bar, indicators, position, context) method',
       }
     }
 
@@ -224,9 +223,8 @@ ast.parse(code)
     return {
       valid: true,
       name: name,
-      description: 'Python Strategy'
+      description: 'Python Strategy',
     }
-
   } catch (error) {
     const message = error.message || String(error)
 
@@ -237,7 +235,7 @@ ast.parse(code)
     return {
       valid: false,
       error: message,
-      line: line
+      line: line,
     }
   }
 }
@@ -308,7 +306,6 @@ json.dumps(signal) if signal else 'null'
     }
 
     return JSON.parse(result)
-
   } catch (error) {
     console.error('Python strategy execution error:', error)
     throw new Error(`Strategy execution failed: ${error.message}`)
@@ -375,7 +372,7 @@ class MyStrategy:
         # Your strategy logic here
 
         return hold()
-`
+`,
   },
 
   rsiMomentum: {
@@ -414,7 +411,7 @@ class RSIMomentum:
             return sell('all')
 
         return hold()
-`
+`,
   },
 
   maCrossover: {
@@ -455,7 +452,7 @@ class MACrossover:
             return sell('all')
 
         return hold()
-`
+`,
   },
 
   bollingerBands: {
@@ -493,7 +490,7 @@ class BollingerStrategy:
                 return sell('all')
 
         return hold()
-`
+`,
   },
 
   trendFollowing: {
@@ -550,8 +547,8 @@ class TrendFollowing:
             return sell('all')
 
         return hold()
-`
-  }
+`,
+  },
 }
 
 /**

@@ -18,16 +18,24 @@ function News() {
   const { news, isLoading, error, refresh, providers, hasProviders } = useNews({
     category: activeCategory,
     limit: 80,
-    refreshInterval: 5 * 60 * 1000 // 5 minutes
+    refreshInterval: 5 * 60 * 1000, // 5 minutes
   })
 
   const filteredNews = news.filter(item => {
-    const matchesCategory = activeCategory === 'all' || item.category === activeCategory ||
-      (activeCategory === 'stocks' && item.tags?.some(t => ['AAPL', 'GOOGL', 'MSFT', 'NVDA', 'TSLA', 'AMZN'].includes(t))) ||
-      (activeCategory === 'crypto' && item.tags?.some(t => ['BTC', 'ETH', 'SOL', 'XRP', 'ADA', 'DeFi'].includes(t))) ||
-      (activeCategory === 'economy' && item.tags?.some(t => ['Fed', 'Jobs', 'Employment', 'Economy', 'Interest Rates'].includes(t)))
+    const matchesCategory =
+      activeCategory === 'all' ||
+      item.category === activeCategory ||
+      (activeCategory === 'stocks' &&
+        item.tags?.some(t => ['AAPL', 'GOOGL', 'MSFT', 'NVDA', 'TSLA', 'AMZN'].includes(t))) ||
+      (activeCategory === 'crypto' &&
+        item.tags?.some(t => ['BTC', 'ETH', 'SOL', 'XRP', 'ADA', 'DeFi'].includes(t))) ||
+      (activeCategory === 'economy' &&
+        item.tags?.some(t =>
+          ['Fed', 'Jobs', 'Employment', 'Economy', 'Interest Rates'].includes(t)
+        ))
 
-    const matchesSearch = searchQuery === '' ||
+    const matchesSearch =
+      searchQuery === '' ||
       item.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       item.summary?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       item.tags?.some(t => t.toLowerCase().includes(searchQuery.toLowerCase()))
@@ -56,11 +64,7 @@ function News() {
                 ))}
               </div>
             )}
-            <button
-              className="btn btn-ghost btn-sm"
-              onClick={refresh}
-              disabled={isLoading}
-            >
+            <button className="btn btn-ghost btn-sm" onClick={refresh} disabled={isLoading}>
               <RefreshCw size={16} className={isLoading ? 'spinning' : ''} />
               Refresh
             </button>
@@ -88,7 +92,7 @@ function News() {
             className="search-input"
             placeholder="Search news..."
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={e => setSearchQuery(e.target.value)}
           />
         </div>
       </div>
@@ -111,12 +115,15 @@ function News() {
               <article
                 className={`news-article ${expandedId === item.id ? 'expanded' : ''}`}
                 onClick={() => setExpandedId(expandedId === item.id ? null : item.id)}
+                onKeyDown={e =>
+                  e.key === 'Enter' && setExpandedId(expandedId === item.id ? null : item.id)
+                }
+                role="button"
+                tabIndex={0}
               >
                 <div className="news-article-header">
                   <div className="news-source-badge">{item.source || '--'}</div>
-                  {item.apiSource && (
-                    <span className="news-api-badge">{item.apiSource}</span>
-                  )}
+                  {item.apiSource && <span className="news-api-badge">{item.apiSource}</span>}
                   <div className="news-time">
                     <Clock size={12} />
                     {item.timestamp || '--'}
@@ -132,7 +139,9 @@ function News() {
                 <div className="news-article-footer">
                   <div className="news-tags">
                     {item.tags?.map(tag => (
-                      <span key={tag} className="news-tag">{tag}</span>
+                      <span key={tag} className="news-tag">
+                        {tag}
+                      </span>
                     )) || null}
                   </div>
 
@@ -142,7 +151,7 @@ function News() {
                       target="_blank"
                       rel="noopener noreferrer"
                       className="btn btn-ghost btn-sm"
-                      onClick={(e) => e.stopPropagation()}
+                      onClick={e => e.stopPropagation()}
                     >
                       Read More
                       <ExternalLink size={12} />
@@ -162,8 +171,7 @@ function News() {
               ? 'Add VITE_NEWSAPI_KEY or VITE_FINNHUB_API_KEY to .env to see live news'
               : searchQuery
                 ? 'Try a different search term or category'
-                : 'No news articles found. Try refreshing.'
-            }
+                : 'No news articles found. Try refreshing.'}
           </p>
         </div>
       )}

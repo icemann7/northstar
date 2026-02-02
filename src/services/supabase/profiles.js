@@ -62,7 +62,7 @@ export async function updateProfile(userId, updates) {
   if (!isSupabaseConfigured() || !userId) return null
 
   // Remove fields that shouldn't be updated directly
-  const { id, email, created_at, ...safeUpdates } = updates
+  const { id: _id, email: _email, created_at: _created_at, ...safeUpdates } = updates
 
   try {
     const supabase = await getSupabaseClientAsync()
@@ -107,9 +107,9 @@ export async function uploadAvatar(userId, file) {
     if (uploadError) throw uploadError
 
     // Get public URL
-    const { data: { publicUrl } } = supabase.storage
-      .from('avatars')
-      .getPublicUrl(fileName)
+    const {
+      data: { publicUrl },
+    } = supabase.storage.from('avatars').getPublicUrl(fileName)
 
     // Update profile with new avatar URL
     await updateProfile(userId, { avatar_url: publicUrl })

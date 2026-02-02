@@ -11,7 +11,12 @@ import { runWalkForwardValidation } from '../../services/backtest/validation'
 import { runBenchmarkComparison } from '../../services/backtest/benchmark'
 import { runMonteCarloSimulation } from '../../services/backtest/monteCarlo'
 import { runGridSearch } from '../../services/backtest/optimizer'
-import { analyzeDataQuality, generateDataQualityWarnings, calculateDataQualityScore, getQualityGrade } from '../../services/backtest/dataQuality'
+import {
+  analyzeDataQuality,
+  generateDataQualityWarnings,
+  calculateDataQualityScore,
+  getQualityGrade,
+} from '../../services/backtest/dataQuality'
 import { calculateExtendedMetrics, calculateRollingWindows } from '../../services/backtest/metrics'
 import { runRegimeAnalysis } from '../../services/backtest/regimeDetection'
 import { analyzePortfolio } from '../../services/backtest/portfolio'
@@ -19,7 +24,10 @@ import { runFactorAnalysis } from '../../services/backtest/factorAnalysis'
 import { runRiskParityAnalysis } from '../../services/backtest/riskParity'
 import { generateEfficientFrontier } from '../../services/backtest/efficientFrontier'
 import { runBlackLitterman } from '../../services/backtest/blackLitterman'
-import { alignFactorDataWithReturns, checkFactorDataAvailability } from '../../services/backtest/factorDataLoader'
+import {
+  alignFactorDataWithReturns,
+  checkFactorDataAvailability,
+} from '../../services/backtest/factorDataLoader'
 import { saveStrategyPerformance } from '../../services/storage/hybridStorage'
 import { STRATEGIES } from './constants'
 
@@ -58,7 +66,7 @@ function buildBacktestConfig(state, customStrategies, setProgress) {
     maxOpenPositions,
     enableRebalancing,
     rebalanceFrequency,
-    rebalanceThreshold
+    rebalanceThreshold,
   } = state
 
   return {
@@ -79,39 +87,43 @@ function buildBacktestConfig(state, customStrategies, setProgress) {
       bidAskSpreadBps: parseFloat(bidAskSpread) || 10,
       marketImpactCoeff: parseFloat(marketImpactCoeff) || 0.1,
       enablePartialFills,
-      maxParticipationRate: 0.05
+      maxParticipationRate: 0.05,
     },
     positionSizing: positionSizingMethod,
     positionSizingParams: {
       percent: parseFloat(positionSizingPercent) / 100 || 0.95,
       riskPercent: parseFloat(riskPerTrade) || 2,
-      stopLossPercent: enableStopLoss ? parseFloat(stopLossPercent) : 5
+      stopLossPercent: enableStopLoss ? parseFloat(stopLossPercent) : 5,
     },
     riskManagement: {
-      stopLoss: enableStopLoss ? {
-        type: stopLossType,
-        value: parseFloat(stopLossPercent) / 100
-      } : null,
+      stopLoss: enableStopLoss
+        ? {
+            type: stopLossType,
+            value: parseFloat(stopLossPercent) / 100,
+          }
+        : null,
       takeProfit: enableTakeProfit ? parseFloat(takeProfitPercent) / 100 : null,
-      trailingStop: enableTrailingStop ? parseFloat(trailingStopPercent) / 100 : null
+      trailingStop: enableTrailingStop ? parseFloat(trailingStopPercent) / 100 : null,
     },
     enableShortSelling,
     orderType,
     orderTypeParams: {
       limitOffsetPercent: parseFloat(limitOffsetPercent) / 100 || 0.005,
-      stopTriggerPercent: parseFloat(stopTriggerPercent) / 100 || 0.01
+      stopTriggerPercent: parseFloat(stopTriggerPercent) / 100 || 0.01,
     },
     maxOpenPositions: enableMaxPositions ? parseInt(maxOpenPositions, 10) : null,
-    rebalancing: enableRebalancing ? {
-      frequency: rebalanceFrequency,
-      threshold: parseFloat(rebalanceThreshold) / 100 || 0.05
-    } : null,
-    onProgress: (progressData) => {
+    rebalancing: enableRebalancing
+      ? {
+          frequency: rebalanceFrequency,
+          threshold: parseFloat(rebalanceThreshold) / 100 || 0.05,
+        }
+      : null,
+    onProgress: progressData => {
       setProgress({
         message: progressData.message || progressData.step || 'Processing...',
-        progress: progressData.progress || 0
+        progress: progressData.progress || 0,
       })
-    }
+    },
   }
 }
 
@@ -159,8 +171,8 @@ function transformResults(backtestResults, selectedSymbols, capital) {
       pnl: trade.pnl || 0,
       pnlPercent: trade.pnlPercent || 0,
       slippage: trade.slippage || 0,
-      exitReason: trade.exitReason || null
-    }))
+      exitReason: trade.exitReason || null,
+    })),
   }
 }
 
@@ -186,7 +198,7 @@ export function useBacktestExecution(state, actions, customStrategies) {
       optimizationObjective,
       enableComparison,
       comparisonStrategies,
-      selectedPriceChartSymbol
+      selectedPriceChartSymbol,
     } = state
 
     if (selectedSymbols.length === 0) return
@@ -229,12 +241,12 @@ export function useBacktestExecution(state, actions, customStrategies) {
         const optResults = await runGridSearch(config, paramRanges, {
           objective: optimizationObjective,
           maxCombinations: 500,
-          onProgress: (p) => {
+          onProgress: p => {
             actions.setProgress({
               message: `Optimization: Testing combination ${p.current}/${p.total}`,
-              progress: (p.current / p.total) * 50
+              progress: (p.current / p.total) * 50,
             })
-          }
+          },
         })
 
         actions.setOptimizationResults(optResults)
@@ -251,12 +263,12 @@ export function useBacktestExecution(state, actions, customStrategies) {
 
         const valResults = await runWalkForwardValidation(config, {
           inSampleRatio,
-          onProgress: (p) => {
+          onProgress: p => {
             actions.setProgress({
               message: p.message || `Walk-forward: ${p.step || 'processing'}`,
-              progress: 60 + (p.progress || 0) * 0.2
+              progress: 60 + (p.progress || 0) * 0.2,
             })
-          }
+          },
         })
 
         actions.setValidationResults(valResults)
@@ -317,7 +329,7 @@ export function useBacktestExecution(state, actions, customStrategies) {
           actions.setRollingMetrics({
             insufficientData: true,
             message: 'Rolling metrics calculation failed',
-            error: rollErr.message
+            error: rollErr.message,
           })
         }
       } else {
@@ -327,17 +339,14 @@ export function useBacktestExecution(state, actions, customStrategies) {
           message: `Need ${daysNeeded} more trading days for rolling analysis (minimum: ${minDaysRequired} days)`,
           currentDays,
           minDaysRequired,
-          daysNeeded
+          daysNeeded,
         })
       }
 
       // Run regime analysis
       if (backtestResults.priceData && backtestResults.trades.length > 0) {
         try {
-          const regimeResults = runRegimeAnalysis(
-            backtestResults.priceData,
-            backtestResults.trades
-          )
+          const regimeResults = runRegimeAnalysis(backtestResults.priceData, backtestResults.trades)
           actions.setRegimeAnalysis(regimeResults)
         } catch (regimeErr) {
           console.warn('Regime analysis failed:', regimeErr.message)
@@ -347,11 +356,10 @@ export function useBacktestExecution(state, actions, customStrategies) {
       // Run data quality analysis
       if (backtestResults.priceData) {
         try {
-          const qualityReport = analyzeDataQuality(
-            backtestResults.priceData,
-            selectedSymbols[0],
-            { startDate, endDate }
-          )
+          const qualityReport = analyzeDataQuality(backtestResults.priceData, selectedSymbols[0], {
+            startDate,
+            endDate,
+          })
           const warnings = generateDataQualityWarnings(qualityReport)
           const score = calculateDataQualityScore(qualityReport)
           const grade = getQualityGrade(score)
@@ -376,11 +384,13 @@ export function useBacktestExecution(state, actions, customStrategies) {
 
         // Portfolio analysis
         try {
-          const positions = Object.entries(backtestResults.finalPositions || {}).map(([symbol, pos]) => ({
-            symbol,
-            shares: pos.shares || 0,
-            value: (pos.shares || 0) * (pos.avgCost || 0)
-          }))
+          const positions = Object.entries(backtestResults.finalPositions || {}).map(
+            ([symbol, pos]) => ({
+              symbol,
+              shares: pos.shares || 0,
+              value: (pos.shares || 0) * (pos.avgCost || 0),
+            })
+          )
 
           if (positions.length === 0) {
             const equalWeight = (parseFloat(capital) || 10000) / selectedSymbols.length
@@ -422,7 +432,7 @@ export function useBacktestExecution(state, actions, customStrategies) {
               numPoints: 50,
               riskFreeRate: 0.05,
               minWeight: 0,
-              maxWeight: 1
+              maxWeight: 1,
             })
             if (frontierResults && !frontierResults.error) {
               actions.setEfficientFrontier(frontierResults)
@@ -446,7 +456,7 @@ export function useBacktestExecution(state, actions, customStrategies) {
               tau,
               riskFreeRate: 0.05,
               minWeight: 0,
-              maxWeight: 1
+              maxWeight: 1,
             })
 
             if (blResults && !blResults.error) {
@@ -471,7 +481,7 @@ export function useBacktestExecution(state, actions, customStrategies) {
               const currValue = data.value
               return {
                 date: data.date,
-                return: (currValue - prevValue) / prevValue
+                return: (currValue - prevValue) / prevValue,
               }
             })
 
@@ -501,9 +511,9 @@ export function useBacktestExecution(state, actions, customStrategies) {
                   ...factorResults,
                   dateRange: {
                     start: alignedData.dates[0],
-                    end: alignedData.dates[alignedData.dates.length - 1]
+                    end: alignedData.dates[alignedData.dates.length - 1],
                   },
-                  observationCount: alignedData.dates.length
+                  observationCount: alignedData.dates.length,
                 })
               }
             }
@@ -522,14 +532,14 @@ export function useBacktestExecution(state, actions, customStrategies) {
           const stratId = comparisonStrategies[i]
           actions.setProgress({
             message: `Comparing: ${STRATEGIES.find(s => s.id === stratId)?.name || stratId}`,
-            progress: 92 + (i / comparisonStrategies.length) * 3
+            progress: 92 + (i / comparisonStrategies.length) * 3,
           })
 
           const compConfig = {
             ...config,
             strategyId: stratId,
             customStrategy: null,
-            onProgress: null
+            onProgress: null,
           }
 
           try {
@@ -539,7 +549,7 @@ export function useBacktestExecution(state, actions, customStrategies) {
               strategyName: STRATEGIES.find(s => s.id === stratId)?.name || stratId,
               metrics: stratResults.metrics,
               equityWithDates: stratResults.equityWithDates,
-              trades: stratResults.trades
+              trades: stratResults.trades,
             })
           } catch (stratErr) {
             console.warn(`Comparison failed for ${stratId}:`, stratErr.message)
@@ -556,12 +566,12 @@ export function useBacktestExecution(state, actions, customStrategies) {
 
         const mcResults = await runMonteCarloSimulation(backtestResults, {
           simulations: parseInt(monteCarloSimulations) || 1000,
-          onProgress: (p) => {
+          onProgress: p => {
             actions.setProgress({
               message: `Monte Carlo: Simulation ${p.current}/${p.total}`,
-              progress: 95 + (p.current / p.total) * 5
+              progress: 95 + (p.current / p.total) * 5,
             })
-          }
+          },
         })
 
         actions.setMonteCarloResults(mcResults)
@@ -579,23 +589,22 @@ export function useBacktestExecution(state, actions, customStrategies) {
             totalTrades: transformedResults.totalTrades,
             profitFactor: transformedResults.profitFactor,
             symbols: selectedSymbols,
-            dateRange: { start: startDate, end: endDate }
+            dateRange: { start: startDate, end: endDate },
           }
 
           // Get userId from auth context if available
           const userId = state.userId || null
           await saveStrategyPerformance(userId, strategy, performanceData)
-          console.log('[Backtest] Strategy performance saved')
+          // Strategy performance saved successfully
         } catch (perfError) {
           console.warn('Failed to save strategy performance:', perfError)
           // Don't fail the backtest if performance save fails
         }
       }
-
     } catch (err) {
       // Handle cancellation separately - don't show as error
       if (err.name === 'AbortError' || err.message === 'Backtest cancelled') {
-        console.log('Backtest was cancelled by user')
+        // Backtest was cancelled by user
         actions.setError(null) // Clear any previous error
         return
       }
@@ -636,7 +645,7 @@ export function useBacktestExecution(state, actions, customStrategies) {
 
   return {
     handleRunBacktest,
-    handleReset
+    handleReset,
   }
 }
 

@@ -4,7 +4,7 @@
  */
 
 import { runBacktest } from './engine'
-import { pearsonCorrelation } from './portfolio'
+// pearsonCorrelation import removed - using local correlation function instead
 
 /**
  * Colors for strategy lines in comparison charts
@@ -17,7 +17,7 @@ export const STRATEGY_COLORS = [
   '#9b59b6',
   '#3498db',
   '#e74c3c',
-  '#2ecc71'
+  '#2ecc71',
 ]
 
 /**
@@ -37,7 +37,7 @@ export async function runStrategyComparison(configs, options = {}) {
       onProgress({
         current: i + 1,
         total: configs.length,
-        message: `Running backtest for ${config.strategyName || config.strategyId}...`
+        message: `Running backtest for ${config.strategyName || config.strategyId}...`,
       })
     }
 
@@ -48,7 +48,7 @@ export async function runStrategyComparison(configs, options = {}) {
         strategyName: config.strategyName || config.strategyId || `Strategy ${i + 1}`,
         config,
         results: result,
-        error: null
+        error: null,
       })
     } catch (error) {
       results.push({
@@ -56,7 +56,7 @@ export async function runStrategyComparison(configs, options = {}) {
         strategyName: config.strategyName || config.strategyId || `Strategy ${i + 1}`,
         config,
         results: null,
-        error: error.message
+        error: error.message,
       })
     }
   }
@@ -70,7 +70,7 @@ export async function runStrategyComparison(configs, options = {}) {
       comparison: null,
       differentials: null,
       correlations: null,
-      error: 'All backtests failed'
+      error: 'All backtests failed',
     }
   }
 
@@ -81,7 +81,7 @@ export async function runStrategyComparison(configs, options = {}) {
     correlations: calculateStrategyCorrelations(successfulResults),
     rankings: calculateRankings(successfulResults),
     bestStrategy: findBestStrategy(successfulResults),
-    summary: generateComparisonSummary(successfulResults)
+    summary: generateComparisonSummary(successfulResults),
   }
 }
 
@@ -102,18 +102,20 @@ function generateComparisonTable(results) {
     'profitFactor',
     'totalTrades',
     'valueAtRisk',
-    'ulcerIndex'
+    'ulcerIndex',
   ]
 
   const table = {}
 
   for (const metric of metrics) {
-    table[metric] = results.map(r => ({
-      strategy: r.strategyName,
-      strategyId: r.strategyId,
-      value: r.results.metrics?.[metric] ?? r.results[metric] ?? null,
-      rank: 0 // calculated below
-    })).filter(item => item.value !== null)
+    table[metric] = results
+      .map(r => ({
+        strategy: r.strategyName,
+        strategyId: r.strategyId,
+        value: r.results.metrics?.[metric] ?? r.results[metric] ?? null,
+        rank: 0, // calculated below
+      }))
+      .filter(item => item.value !== null)
 
     // Rank strategies (handle both higher-is-better and lower-is-better metrics)
     const lowerIsBetter = ['maxDrawdown', 'valueAtRisk', 'ulcerIndex']
@@ -157,9 +159,11 @@ function calculateDifferentials(results) {
         strategy2: strat2.strategyName,
         returnDiff: Number(((metrics1.totalReturn || 0) - (metrics2.totalReturn || 0)).toFixed(2)),
         sharpeDiff: Number(((metrics1.sharpeRatio || 0) - (metrics2.sharpeRatio || 0)).toFixed(2)),
-        drawdownDiff: Number((Math.abs(metrics1.maxDrawdown || 0) - Math.abs(metrics2.maxDrawdown || 0)).toFixed(2)),
+        drawdownDiff: Number(
+          (Math.abs(metrics1.maxDrawdown || 0) - Math.abs(metrics2.maxDrawdown || 0)).toFixed(2)
+        ),
         winRateDiff: Number(((metrics1.winRate || 0) - (metrics2.winRate || 0)).toFixed(1)),
-        tradeDiff: (metrics1.totalTrades || 0) - (metrics2.totalTrades || 0)
+        tradeDiff: (metrics1.totalTrades || 0) - (metrics2.totalTrades || 0),
       })
     }
   }
@@ -276,8 +280,8 @@ function calculateRankings(results) {
         totalReturn: metrics.totalReturn,
         sharpeRatio: metrics.sharpeRatio,
         maxDrawdown: metrics.maxDrawdown,
-        winRate: metrics.winRate
-      }
+        winRate: metrics.winRate,
+      },
     }
   })
 
@@ -310,7 +314,7 @@ function findBestStrategy(results) {
     strategyName: best.strategyName,
     score: best.score,
     metrics: strategyResult?.results?.metrics || strategyResult?.results,
-    reason: generateBestStrategyReason(best, strategyResult)
+    reason: generateBestStrategyReason(best, strategyResult),
   }
 }
 
@@ -369,7 +373,7 @@ function generateComparisonSummary(results) {
     maxSharpe: Number(Math.max(...allSharpes).toFixed(2)),
     avgDrawdown: Number((allDrawdowns.reduce((a, b) => a + b, 0) / allDrawdowns.length).toFixed(2)),
     minDrawdown: Number(Math.min(...allDrawdowns).toFixed(2)),
-    returnSpread: Number((Math.max(...allReturns) - Math.min(...allReturns)).toFixed(2))
+    returnSpread: Number((Math.max(...allReturns) - Math.min(...allReturns)).toFixed(2)),
   }
 }
 
@@ -392,7 +396,7 @@ export function formatMetricName(metric) {
     valueAtRisk: 'Value at Risk',
     ulcerIndex: 'Ulcer Index',
     omegaRatio: 'Omega Ratio',
-    tailRatio: 'Tail Ratio'
+    tailRatio: 'Tail Ratio',
   }
   return names[metric] || metric
 }
@@ -407,7 +411,15 @@ export function formatMetricValue(metric, value) {
   if (value === null || value === undefined) return '-'
 
   const percentMetrics = ['totalReturn', 'cagr', 'maxDrawdown', 'winRate', 'valueAtRisk']
-  const ratioMetrics = ['sharpeRatio', 'sortinoRatio', 'calmarRatio', 'profitFactor', 'omegaRatio', 'tailRatio', 'ulcerIndex']
+  const ratioMetrics = [
+    'sharpeRatio',
+    'sortinoRatio',
+    'calmarRatio',
+    'profitFactor',
+    'omegaRatio',
+    'tailRatio',
+    'ulcerIndex',
+  ]
 
   if (percentMetrics.includes(metric)) {
     return `${value >= 0 ? '+' : ''}${value.toFixed(2)}%`
