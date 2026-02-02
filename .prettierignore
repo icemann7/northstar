@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+coverage/
+playwright-report/
+test-results/
+
+# Package manager files
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+
+# Generated files
+*.min.js
+*.min.css
+
+# Public assets
+public/
+
+# IDE and editor files
+.vscode/
+.idea/
+
+# Documentation generated
+docs/CODEMAPS/*.generated.md
