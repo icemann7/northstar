@@ -3,11 +3,19 @@ import QuickStats from '../components/Dashboard/QuickStats'
 import MarketOverview from '../components/Dashboard/MarketOverview'
 import WatchlistCard from '../components/Dashboard/WatchlistCard'
 import NewsCard from '../components/Dashboard/NewsCard'
-import { watchlistStocks, watchlistCrypto } from '../data/dummyData'
+import { useWatchlist } from '../contexts/WatchlistContext'
 
 function Dashboard() {
+  const { getEnrichedStocks, getEnrichedCrypto } = useWatchlist()
+
+  // Get watchlist data with live prices
+  const stocksData = getEnrichedStocks()
+  const cryptoData = getEnrichedCrypto()
+
   return (
     <div className="dashboard">
+      <h1 className="visually-hidden">Dashboard</h1>
+
       {/* Quick Stats - Full Width */}
       <div className="dashboard-col-12">
         <QuickStats />
@@ -24,7 +32,7 @@ function Dashboard() {
         <WatchlistCard
           title="Stock Watchlist"
           icon={BarChart3}
-          data={watchlistStocks}
+          data={stocksData}
         />
 
         {/* Crypto Watchlist - with margin top */}
@@ -32,7 +40,7 @@ function Dashboard() {
           <WatchlistCard
             title="Crypto Watchlist"
             icon={Bitcoin}
-            data={watchlistCrypto}
+            data={cryptoData}
             isCrypto
           />
         </div>

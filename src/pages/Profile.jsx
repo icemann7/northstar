@@ -1,0 +1,287 @@
+/**
+ * User Profile Page
+ *
+ * Displays user's strategies, liked strategies, and copied strategies.
+ * Uses tabs for navigation between different sections.
+ */
+
+import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
+import {
+  User,
+  Code,
+  Heart,
+  Copy,
+  Settings,
+  Trash2,
+  Eye,
+  EyeOff,
+  Play,
+  MoreVertical,
+  TrendingUp,
+  Clock
+} from 'lucide-react'
+import Card from '../components/common/Card'
+import { useAuth } from '../contexts/AuthContext'
+import { useStrategies } from '../contexts/StrategyContext'
+import { formatRelativeTime } from '../utils/formatters'
+import { getLikedStrategies, getCopiedStrategies } from '../services/social/strategyEngagement'
+
+function Profile() {
+  const navigate = useNavigate()
+  const { user, isAuthenticated, loading: authLoading } = useAuth()
+  const { userStrategies, loading: strategiesLoading, deleteStrategy, togglePublic } = useStrategies()
+  const [activeTab, setActiveTab] = useState('strategies')
+  const [likedStrategies, setLikedStrategies] = useState([])
+  const [copiedStrategies, setCopiedStrategies] = useState([])
+  const [openMenuId, setOpenMenuId] = useState(null)
+  const [engagementLoading, setEngagementLoading] = useState(true)
+
+  // Load liked and copied strategies (from localStorage + Supabase sync)
+  useEffect(() => {
+    const loadEngagementData = async () => {
+      try {
+        setEngagementLoading(true)
+        const userId = user?.id || null
+
+        // These functions handle localStorage + Supabase sync internally
+        const [liked, copied] = await Promise.all([
+          getLikedStrategies(userId),
+          getCopiedStrategies(userId)
+        ])
+
+        setLikedStrategies(liked)
+        setCopiedStrategies(copied)
+      } catch (err) {
+        console.error('Failed to load profile data:', err)
+      } finally {
+        setEngagementLoading(false)
+      }
+    }
+
+    loadEngagementData()
+  }, [user?.id])
+
+  const tabs = [
+    { id: 'strategies', label: 'My Strategies', icon: Code, count: userStrategies.length },
+    { id: 'liked', label: 'Liked', icon: Heart, count: likedStrategies.length },
+    { id: 'copied', label: 'Copied', icon: Copy, count: copiedStrategies.length }
+  ]
+
+  const handleDeleteStrategy = async (strategyId) => {
+    if (window.confirm('Are you sure you want to delete this strategy?')) {
+      try {
+        await deleteStrategy(strategyId)
+      } catch (err) {
+        console.error('Failed to delete strategy:', err)
+      }
+    }
+    setOpenMenuId(null)
+  }
+
+  const handleTogglePublic = async (strategyId) => {
+    try {
+      await togglePublic(strategyId)
+    } catch (err) {
+      console.error('Failed to toggle public:', err)
+    }
+    setOpenMenuId(null)
+  }
+
+  const handleOpenInBacktest = (strategy) => {
+    navigate('/backtest', { state: { strategy } })
+    setOpenMenuId(null)
+  }
+
+  const renderStrategyCard = (strategy, showActions = true) => {
+    const isMenuOpen = openMenuId === strategy.id
+
+    return (
+      <div key={strategy.id} className="profile-strategy-card">
+        <div className="strategy-card-header">
+          <div className="strategy-info">
+            <h3 className="strategy-name">{strategy.name || 'Untitled Strategy'}</h3>
+            <div className="strategy-meta">
+              <span className="strategy-type">
+                {strategy.type === 'code' ? <Code size={12} /> : <TrendingUp size={12} />}
+                {strategy.type === 'code' ? 'Code' : 'Visual'}
+              </span>
+              {strategy.isPublic && (
+                <span className="strategy-public">
+                  <Eye size={12} /> Public
+                </span>
+              )}
+              <span className="strategy-date">
+                <Clock size={12} />
+                {strategy.updatedAt ? formatRelativeTime(new Date(strategy.updatedAt)) : 'Unknown'}
+              </span>
+            </div>
+          </div>
+
+          {showActions && (
+            <div className="strategy-actions">
+              <button
+                className="icon-btn"
+                onClick={() => setOpenMenuId(isMenuOpen ? null : strategy.id)}
+                aria-label="Strategy options menu"
+                aria-expanded={isMenuOpen}
+                aria-haspopup="menu"
+              >
+                <MoreVertical size={16} aria-hidden="true" />
+              </button>
+
+              {isMenuOpen && (
+                <div className="strategy-menu">
+                  <button onClick={() => handleOpenInBacktest(strategy)}>
+                    <Play size={14} />
+                    Open in Backtest
+                  </button>
+                  <button onClick={() => handleTogglePublic(strategy.id)}>
+                    {strategy.isPublic ? <EyeOff size={14} /> : <Eye size={14} />}
+                    {strategy.isPublic ? 'Make Private' : 'Make Public'}
+                  </button>
+                  <button className="danger" onClick={() => handleDeleteStrategy(strategy.id)}>
+                    <Trash2 size={14} />
+                    Delete
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {strategy.description && (
+          <p className="strategy-description">{strategy.description}</p>
+        )}
+
+        {strategy.performance && (
+          <div className="strategy-performance">
+            <div className="perf-stat">
+              <span className="label">Return</span>
+              <span className={`value ${strategy.performance.totalReturn >= 0 ? 'positive' : 'negative'}`}>
+                {(strategy.performance.totalReturn * 100).toFixed(1)}%
+              </span>
+            </div>
+            <div className="perf-stat">
+              <span className="label">Win Rate</span>
+              <span className="value">{(strategy.performance.winRate * 100).toFixed(0)}%</span>
+            </div>
+            <div className="perf-stat">
+              <span className="label">Trades</span>
+              <span className="value">{strategy.performance.trades || 0}</span>
+            </div>
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  const renderContent = () => {
+    switch (activeTab) {
+      case 'strategies':
+        if (strategiesLoading) {
+          return <div className="loading-state">Loading strategies...</div>
+        }
+        if (userStrategies.length === 0) {
+          return (
+            <div className="empty-state">
+              <Code size={48} />
+              <h3>No strategies yet</h3>
+              <p>Create your first strategy in the Backtest page</p>
+              <button className="btn btn-primary" onClick={() => navigate('/backtest')}>
+                Create Strategy
+              </button>
+            </div>
+          )
+        }
+        return (
+          <div className="strategy-grid">
+            {userStrategies.map(strategy => renderStrategyCard(strategy))}
+          </div>
+        )
+
+      case 'liked':
+        if (likedStrategies.length === 0) {
+          return (
+            <div className="empty-state">
+              <Heart size={48} />
+              <h3>No liked strategies</h3>
+              <p>Like strategies from the Social feed to save them here</p>
+              <button className="btn btn-primary" onClick={() => navigate('/social')}>
+                Explore Strategies
+              </button>
+            </div>
+          )
+        }
+        return (
+          <div className="strategy-grid">
+            {likedStrategies.map(strategy => renderStrategyCard(strategy, false))}
+          </div>
+        )
+
+      case 'copied':
+        if (copiedStrategies.length === 0) {
+          return (
+            <div className="empty-state">
+              <Copy size={48} />
+              <h3>No copied strategies</h3>
+              <p>Copy strategies from others to modify and use them</p>
+              <button className="btn btn-primary" onClick={() => navigate('/social')}>
+                Explore Strategies
+              </button>
+            </div>
+          )
+        }
+        return (
+          <div className="strategy-grid">
+            {copiedStrategies.map(strategy => renderStrategyCard(strategy))}
+          </div>
+        )
+
+      default:
+        return null
+    }
+  }
+
+  return (
+    <div className="page-container profile-page">
+      <div className="page-header">
+        <div className="profile-header">
+          <div className="profile-avatar">
+            {user?.email?.[0]?.toUpperCase() || <User size={32} />}
+          </div>
+          <div className="profile-info">
+            <h1 className="page-title">
+              {user?.user_metadata?.display_name || user?.email || 'Guest User'}
+            </h1>
+            <p className="page-subtitle">
+              {isAuthenticated ? user?.email : 'Sign in to sync your data across devices'}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <Card>
+        <div className="profile-tabs">
+          {tabs.map(tab => (
+            <button
+              key={tab.id}
+              className={`profile-tab ${activeTab === tab.id ? 'active' : ''}`}
+              onClick={() => setActiveTab(tab.id)}
+            >
+              <tab.icon size={16} />
+              <span>{tab.label}</span>
+              {tab.count > 0 && <span className="tab-count">{tab.count}</span>}
+            </button>
+          ))}
+        </div>
+
+        <div className="profile-content">
+          {renderContent()}
+        </div>
+      </Card>
+    </div>
+  )
+}
+
+export default Profile

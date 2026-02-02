@@ -1,63 +1,37 @@
-import { marketCatalogCrypto, marketCatalogStocks } from '../data/dummyData'
+/**
+ * Market Lookup Service
+ * Provides symbol search and real-time quote functionality.
+ *
+ * Uses the provider system for data fetching:
+ * - Stocks: Polygon (if configured) -> Yahoo Finance
+ * - Crypto: CoinGecko
+ */
 
-const YAHOO_QUOTE_BASE = '/api/yahoo/v7/finance/quote'
-const COINGECKO_SEARCH_BASE = '/api/coingecko/api/v3/search'
-const COINGECKO_PRICE_BASE = '/api/coingecko/api/v3/simple/price'
+import { marketCatalogCrypto, marketCatalogStocks } from '../data/dummyData'
+import {
+  searchSymbols as searchFromProviders,
+  fetchQuote as fetchQuoteFromProvider,
+  fetchQuotes as fetchQuotesFromProvider,
+  getActiveProviders,
+  ASSET_TYPES
+} from './marketData'
 
 const MIN_QUERY_LENGTH = 2
 const CACHE_TTL_MS = 2 * 60 * 1000
-const REQUEST_COOLDOWN_MS = 800
-const RATE_LIMIT_BACKOFF_MS = 60 * 1000
 
 const cache = {
   stocks: new Map(),
   crypto: new Map(),
 }
 
-let lastYahooRequestAt = 0
-let lastCoinGeckoRequestAt = 0
-let yahooBackoffUntil = 0
-let coinGeckoBackoffUntil = 0
-
-async function fetchJson(url, { signal } = {}) {
-  const response = await fetch(url, { signal })
-  if (!response.ok) {
-    const error = new Error(`Request failed: ${response.status}`)
-    error.status = response.status
-    throw error
-  }
-  return response.json()
-}
-
 function normalizeCryptoResult(coin) {
   return {
-    id: coin.id,
+    id: coin.id || coin.symbol?.toLowerCase(),
     symbol: coin.symbol?.toUpperCase() || '',
     name: coin.name,
-    marketCapRank: coin.market_cap_rank || null,
+    marketCapRank: coin.marketCapRank || coin.market_cap_rank || null,
+    dataSource: coin.dataSource || 'unknown'
   }
-}
-
-function applyStockQuotes(results, quoteResponse) {
-  const quoteMap = new Map()
-  const quotes = quoteResponse?.quoteResponse?.result || []
-
-  quotes.forEach((quote) => {
-    quoteMap.set(quote.symbol, {
-      name: quote.shortName || quote.longName || quote.name,
-      exchange: quote.fullExchangeName || quote.exchange || quote.exchDisp,
-      price: quote.regularMarketPrice,
-      change: quote.regularMarketChange,
-      changePercent: quote.regularMarketChangePercent,
-      volume: quote.regularMarketVolume,
-      marketCap: quote.marketCap,
-    })
-  })
-
-  return results.map((item) => ({
-    ...item,
-    ...(quoteMap.get(item.symbol) || {}),
-  }))
 }
 
 function fallbackStocks(query = '') {
@@ -100,41 +74,10 @@ function buildStockResults(query) {
   return baseResults
 }
 
-async function fetchStockQuotes(symbols, { signal } = {}) {
-  if (!symbols.length) return null
-  if (Date.now() < yahooBackoffUntil) return null
-  if (Date.now() - lastYahooRequestAt < REQUEST_COOLDOWN_MS) return null
-
-  try {
-    lastYahooRequestAt = Date.now()
-    return await fetchJson(`${YAHOO_QUOTE_BASE}?symbols=${encodeURIComponent(symbols.join(','))}`, { signal })
-  } catch (error) {
-    if (error?.status === 429) {
-      yahooBackoffUntil = Date.now() + RATE_LIMIT_BACKOFF_MS
-    }
-    return null
-  }
-}
-
-async function fetchCryptoQuotes(ids, { signal } = {}) {
-  if (!ids.length) return null
-  if (Date.now() < coinGeckoBackoffUntil) return null
-  if (Date.now() - lastCoinGeckoRequestAt < REQUEST_COOLDOWN_MS) return null
-
-  try {
-    lastCoinGeckoRequestAt = Date.now()
-    return await fetchJson(
-      `${COINGECKO_PRICE_BASE}?ids=${encodeURIComponent(ids.join(','))}&vs_currencies=usd&include_24hr_change=true`,
-      { signal }
-    )
-  } catch (error) {
-    if (error?.status === 429) {
-      coinGeckoBackoffUntil = Date.now() + RATE_LIMIT_BACKOFF_MS
-    }
-    return null
-  }
-}
-
+/**
+ * Search for stocks using the provider system
+ * Uses Polygon when configured, falls back to Yahoo Finance
+ */
 export async function searchStocks(query, { signal } = {}) {
   const trimmed = query.trim()
   if (!trimmed) return fallbackStocks()
@@ -143,19 +86,45 @@ export async function searchStocks(query, { signal } = {}) {
   const cached = getCachedResult('stocks', trimmed)
   if (cached) return cached
 
-  const baseResults = buildStockResults(trimmed)
-  const symbols = baseResults.map((item) => item.symbol)
-  const quoteData = await fetchStockQuotes(symbols, { signal })
+  try {
+    // Try the provider system first
+    console.log(`[MarketLookup] Searching stocks for "${trimmed}"...`)
+    const providerResults = await searchFromProviders(trimmed, ASSET_TYPES.STOCK)
 
-  if (!quoteData) {
-    return baseResults
+    if (providerResults && providerResults.length > 0) {
+      console.log(`[MarketLookup] Found ${providerResults.length} results from provider`)
+      // Enrich with quotes if possible
+      const symbols = providerResults.map(r => r.symbol).slice(0, 10)
+
+      let quotes = {}
+      try {
+        quotes = await fetchQuotesFromProvider(symbols, ASSET_TYPES.STOCK)
+      } catch (quoteError) {
+        console.warn('[MarketLookup] Quote enrichment failed:', quoteError.message)
+      }
+
+      const enriched = providerResults.map(item => ({
+        ...item,
+        ...(quotes[item.symbol] || {})
+      }))
+
+      setCachedResult('stocks', trimmed, enriched)
+      return enriched
+    }
+    console.log('[MarketLookup] No provider results, falling back to local catalog')
+  } catch (error) {
+    console.warn('[MarketLookup] Provider search failed:', error.message)
   }
 
-  const enriched = applyStockQuotes(baseResults, quoteData)
-  setCachedResult('stocks', trimmed, enriched)
-  return enriched
+  // Fall back to local catalog
+  const baseResults = buildStockResults(trimmed)
+  return baseResults
 }
 
+/**
+ * Search for cryptocurrencies using the provider system
+ * Uses CoinGecko for crypto data
+ */
 export async function searchCrypto(query, { signal } = {}) {
   const trimmed = query.trim()
   if (!trimmed) return fallbackCrypto()
@@ -165,61 +134,178 @@ export async function searchCrypto(query, { signal } = {}) {
   if (cached) return cached
 
   try {
-    const data = await fetchJson(`${COINGECKO_SEARCH_BASE}?query=${encodeURIComponent(trimmed)}`, { signal })
-    const coins = data?.coins || []
-    const results = coins.slice(0, 12).map(normalizeCryptoResult)
+    // Try the provider system first
+    console.log(`[MarketLookup] Searching crypto for "${trimmed}"...`)
+    const providerResults = await searchFromProviders(trimmed, ASSET_TYPES.CRYPTO)
 
-    if (!results.length) {
-      return fallbackCrypto(trimmed)
-    }
+    if (providerResults && providerResults.length > 0) {
+      console.log(`[MarketLookup] Found ${providerResults.length} crypto results from provider`)
+      const normalized = providerResults.slice(0, 12).map(normalizeCryptoResult)
 
-    const priceData = await fetchCryptoQuotes(results.map((item) => item.id), { signal })
-
-    if (!priceData) {
-      setCachedResult('crypto', trimmed, results)
-      return results
-    }
-
-    const enriched = results.map((item) => {
-      const priceInfo = priceData?.[item.id] || {}
-      return {
-        ...item,
-        price: priceInfo.usd,
-        changePercent: priceInfo.usd_24h_change,
+      // Enrich with quotes if possible
+      const symbols = normalized.map(r => r.symbol)
+      let quotes = {}
+      try {
+        quotes = await fetchQuotesFromProvider(symbols, ASSET_TYPES.CRYPTO)
+      } catch (quoteError) {
+        console.warn('[MarketLookup] Crypto quote enrichment failed:', quoteError.message)
       }
-    })
-    setCachedResult('crypto', trimmed, enriched)
-    return enriched
+
+      const enriched = normalized.map(item => ({
+        ...item,
+        price: quotes[item.symbol]?.price,
+        changePercent: quotes[item.symbol]?.changePercent
+      }))
+
+      // Sort by market cap rank to prioritize major tokens
+      const sorted = enriched.sort((a, b) => {
+        if (a.marketCapRank && b.marketCapRank) {
+          return a.marketCapRank - b.marketCapRank
+        }
+        return a.marketCapRank ? -1 : 1
+      })
+
+      setCachedResult('crypto', trimmed, sorted)
+      return sorted
+    }
+    console.log('[MarketLookup] No crypto provider results, falling back to local catalog')
   } catch (error) {
-    return fallbackCrypto(trimmed)
+    console.warn('[MarketLookup] Provider crypto search failed:', error.message)
   }
+
+  // Fall back to local catalog
+  return fallbackCrypto(trimmed)
 }
 
+/**
+ * Get default market list for a type
+ */
 export function getDefaultMarketList(type) {
   return type === 'crypto' ? fallbackCrypto() : fallbackStocks()
 }
 
-export async function refreshStockPrices(symbols, { signal } = {}) {
-  const quoteData = await fetchStockQuotes(symbols, { signal })
-  if (!quoteData) return null
-  const quotes = quoteData?.quoteResponse?.result || []
-  return quotes.reduce((acc, quote) => {
-    acc[quote.symbol] = {
-      symbol: quote.symbol,
-      name: quote.shortName || quote.longName || quote.name,
-      exchange: quote.fullExchangeName || quote.exchange || quote.exchDisp,
-      price: quote.regularMarketPrice,
-      change: quote.regularMarketChange,
-      changePercent: quote.regularMarketChangePercent,
-      volume: quote.regularMarketVolume,
-      marketCap: quote.marketCap,
+/**
+ * Get default market list with live prices
+ * Used for trending/popular lists in the UI
+ */
+export async function getDefaultMarketListWithPrices(type) {
+  const items = type === 'crypto' ? fallbackCrypto() : fallbackStocks()
+
+  try {
+    if (type === 'crypto') {
+      const ids = items.map(i => i.id).filter(Boolean)
+      if (ids.length === 0) return items
+
+      const quotes = await fetchQuotesFromProvider(ids.map(id => id.toUpperCase()), ASSET_TYPES.CRYPTO)
+      return items.map(item => ({
+        ...item,
+        price: quotes[item.symbol?.toUpperCase()]?.price ?? quotes[item.id?.toUpperCase()]?.price,
+        changePercent: quotes[item.symbol?.toUpperCase()]?.changePercent ?? quotes[item.id?.toUpperCase()]?.changePercent
+      }))
+    } else {
+      const symbols = items.map(i => i.symbol)
+      if (symbols.length === 0) return items
+
+      const quotes = await fetchQuotesFromProvider(symbols, ASSET_TYPES.STOCK)
+      return items.map(item => ({
+        ...item,
+        ...quotes[item.symbol]
+      }))
     }
-    return acc
-  }, {})
+  } catch (error) {
+    console.warn('[MarketLookup] Failed to enrich default list:', error.message)
+    return items
+  }
 }
 
+/**
+ * Refresh stock prices using the provider system
+ */
+export async function refreshStockPrices(symbols, { signal } = {}) {
+  if (!symbols || symbols.length === 0) return null
+
+  try {
+    console.log(`[MarketLookup] Refreshing prices for ${symbols.length} stocks:`, symbols.slice(0, 5).join(', '))
+    const quotes = await fetchQuotesFromProvider(symbols, ASSET_TYPES.STOCK)
+
+    if (Object.keys(quotes).length > 0) {
+      console.log(`[MarketLookup] Got ${Object.keys(quotes).length} stock quotes`)
+      return quotes
+    }
+    console.log('[MarketLookup] No stock quotes returned')
+  } catch (error) {
+    console.warn('[MarketLookup] Failed to refresh stock prices:', error.message)
+  }
+
+  return null
+}
+
+/**
+ * Refresh crypto prices using the provider system
+ */
 export async function refreshCryptoPrices(ids, { signal } = {}) {
-  const priceData = await fetchCryptoQuotes(ids, { signal })
-  if (!priceData) return null
-  return priceData
+  if (!ids || ids.length === 0) return null
+
+  try {
+    console.log(`[MarketLookup] Refreshing prices for ${ids.length} crypto:`, ids.slice(0, 5).join(', '))
+    const quotes = await fetchQuotesFromProvider(ids, ASSET_TYPES.CRYPTO)
+
+    if (Object.keys(quotes).length > 0) {
+      console.log(`[MarketLookup] Got ${Object.keys(quotes).length} crypto quotes`)
+      // Convert to legacy format for compatibility
+      const result = {}
+      for (const [id, quote] of Object.entries(quotes)) {
+        result[id.toLowerCase()] = {
+          usd: quote.price,
+          usd_24h_change: quote.changePercent
+        }
+      }
+      return result
+    }
+    console.log('[MarketLookup] No crypto quotes returned')
+  } catch (error) {
+    console.warn('[MarketLookup] Failed to refresh crypto prices:', error.message)
+  }
+
+  return null
+}
+
+/**
+ * Fetch a single stock or crypto quote
+ * @param {string} symbol - Symbol to fetch
+ * @param {string} type - 'stock' or 'crypto'
+ * @param {Object} options - Fetch options
+ * @returns {Object|null} Quote data or null
+ */
+export async function fetchQuote(symbol, type = 'stock', { signal } = {}) {
+  try {
+    const assetType = type === 'crypto' ? ASSET_TYPES.CRYPTO : ASSET_TYPES.STOCK
+    const quote = await fetchQuoteFromProvider(symbol, assetType)
+
+    if (quote) {
+      return {
+        symbol: quote.symbol,
+        name: quote.name,
+        price: quote.price,
+        change: quote.change,
+        changePercent: quote.changePercent,
+        volume: quote.volume,
+        high: quote.high,
+        low: quote.low,
+        prevClose: quote.prevClose,
+        dataSource: quote.dataSource
+      }
+    }
+  } catch (error) {
+    console.warn(`[MarketLookup] Failed to fetch quote for ${symbol}:`, error.message)
+  }
+
+  return null
+}
+
+/**
+ * Get information about the current market data providers
+ */
+export function getMarketDataProviders() {
+  return getActiveProviders()
 }

@@ -18,6 +18,14 @@
   --accent-warning: #d29922;
   --accent-purple: #a371f7;
 
+  /* Chart colors (default) */
+  --chart-positive: #3fb950;
+  --chart-negative: #f85149;
+  --chart-buy: #00d4ff;
+  --chart-sell: #ff6b9d;
+  --chart-candle-up: #26a69a;
+  --chart-candle-down: #ef5350;
+
   /* Border colors */
   --border-color: #30363d;
   --border-light: #21262d;
@@ -57,6 +65,46 @@
   /* Transitions */
   --transition-fast: 150ms ease;
   --transition-normal: 200ms ease;
+}
+
+/* Accessibility - Visually hidden but accessible to screen readers */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Skip link for keyboard navigation */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  z-index: 9999;
+  padding: var(--spacing-md) var(--spacing-lg);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  text-decoration: none;
+  font-weight: 600;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+}
+
+.skip-link:focus {
+  left: var(--spacing-md);
+  top: var(--spacing-md);
+  width: auto;
+  height: auto;
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
 }
 
 /* Reset */
@@ -102,6 +150,19 @@ body {
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--text-muted);
+}
+
+/* Colorblind-friendly mode (Deuteranopia/Protanopia safe) */
+.colorblind-mode {
+  /* Blue/Orange palette instead of Red/Green */
+  --accent-success: #0077b6;
+  --accent-danger: #ff9500;
+  --chart-positive: #0077b6;
+  --chart-negative: #ff9500;
+  --chart-buy: #00b4d8;
+  --chart-sell: #ffb703;
+  --chart-candle-up: #0077b6;
+  --chart-candle-down: #ff9500;
 }
 
 /* Utility classes */

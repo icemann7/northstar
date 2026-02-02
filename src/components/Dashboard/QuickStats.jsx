@@ -6,39 +6,59 @@ import {
   DollarSign
 } from 'lucide-react'
 import { formatCurrency, formatPercent } from '../../utils/formatters'
-import { portfolioStats, topMovers } from '../../data/dummyData'
+import { usePortfolio } from '../../contexts/PortfolioContext'
 
 function QuickStats() {
+  const {
+    totalValue,
+    totalCash,
+    totalGain,
+    totalGainPercent,
+    dayChange,
+    dayChangePercent,
+    positionsCount,
+    loading
+  } = usePortfolio()
+
+  // Check if we have any real portfolio data
+  const hasData = totalValue > 0 || totalCash > 0 || positionsCount > 0
+
+  // Format value with fallback for empty state
+  const formatValue = (value) => {
+    if (!hasData && value === 0) return '--'
+    return formatCurrency(value)
+  }
+
   const stats = [
     {
       id: 'portfolio-value',
       label: 'Portfolio Value',
-      value: formatCurrency(portfolioStats.totalValue),
-      change: portfolioStats.dayChangePercent,
+      value: formatValue(totalValue),
+      change: hasData ? dayChangePercent : undefined,
       icon: Wallet,
       iconColor: 'blue'
     },
     {
       id: 'day-change',
       label: "Today's Change",
-      value: formatCurrency(portfolioStats.dayChange),
-      change: portfolioStats.dayChangePercent,
-      icon: portfolioStats.dayChange >= 0 ? TrendingUp : TrendingDown,
-      iconColor: portfolioStats.dayChange >= 0 ? 'green' : 'red'
+      value: formatValue(dayChange),
+      change: hasData ? dayChangePercent : undefined,
+      icon: dayChange >= 0 ? TrendingUp : TrendingDown,
+      iconColor: dayChange >= 0 ? 'green' : 'red'
     },
     {
       id: 'total-gain',
       label: 'Total Gain',
-      value: formatCurrency(portfolioStats.totalGain),
-      change: portfolioStats.totalGainPercent,
+      value: formatValue(totalGain),
+      change: hasData ? totalGainPercent : undefined,
       icon: PieChart,
       iconColor: 'purple'
     },
     {
       id: 'cash',
       label: 'Cash Balance',
-      value: formatCurrency(portfolioStats.cashBalance),
-      subtext: `${portfolioStats.positions} positions`,
+      value: formatValue(totalCash),
+      subtext: hasData ? `${positionsCount} positions` : 'Start paper trading',
       icon: DollarSign,
       iconColor: 'orange'
     }

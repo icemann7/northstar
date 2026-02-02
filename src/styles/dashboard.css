@@ -146,6 +146,15 @@
   background-color: var(--bg-tertiary);
 }
 
+.watchlist-row.clickable {
+  cursor: pointer;
+}
+
+.watchlist-row.clickable:hover {
+  background-color: var(--bg-hover);
+  border-color: var(--accent-primary);
+}
+
 .watchlist-row:last-child {
   border-bottom: none;
 }

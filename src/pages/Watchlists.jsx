@@ -1,21 +1,46 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { TrendingUp, TrendingDown, Star, Search, Plus, BarChart3, Bitcoin, RefreshCcw } from 'lucide-react'
 import Card from '../components/common/Card'
 import { formatCompact, formatCurrency, formatPercent } from '../utils/formatters'
-import { watchlistStocks, watchlistCrypto } from '../data/dummyData'
 import {
   getDefaultMarketList,
+  getDefaultMarketListWithPrices,
   refreshCryptoPrices,
   refreshStockPrices,
   searchCrypto,
   searchStocks
 } from '../services/marketLookup'
 
+// Storage keys for persisting watchlists
+const WATCHLIST_STOCKS_KEY = 'northstar_watchlist_stocks'
+const WATCHLIST_CRYPTO_KEY = 'northstar_watchlist_crypto'
+
+// Load saved watchlist from localStorage
+function loadWatchlist(key) {
+  try {
+    const saved = localStorage.getItem(key)
+    return saved ? JSON.parse(saved) : []
+  } catch {
+    return []
+  }
+}
+
+// Save watchlist to localStorage
+function saveWatchlist(key, data) {
+  try {
+    localStorage.setItem(key, JSON.stringify(data))
+  } catch (err) {
+    console.warn('Failed to save watchlist:', err)
+  }
+}
+
 function Watchlists() {
+  const navigate = useNavigate()
   const [activeTab, setActiveTab] = useState('stocks')
   const [searchQuery, setSearchQuery] = useState('')
-  const [stocks, setStocks] = useState(watchlistStocks)
-  const [crypto, setCrypto] = useState(watchlistCrypto)
+  const [stocks, setStocks] = useState(() => loadWatchlist(WATCHLIST_STOCKS_KEY))
+  const [crypto, setCrypto] = useState(() => loadWatchlist(WATCHLIST_CRYPTO_KEY))
   const [lookupTab, setLookupTab] = useState('stocks')
   const [lookupQuery, setLookupQuery] = useState('')
   const [lookupResults, setLookupResults] = useState(() => getDefaultMarketList('stocks'))
@@ -76,12 +101,15 @@ function Watchlists() {
     }
   }
 
+  // Keep refs in sync with state
   useEffect(() => {
     stocksRef.current = stocks
+    saveWatchlist(WATCHLIST_STOCKS_KEY, stocks)
   }, [stocks])
 
   useEffect(() => {
     cryptoRef.current = crypto
+    saveWatchlist(WATCHLIST_CRYPTO_KEY, crypto)
   }, [crypto])
 
   const refreshPrices = useCallback(async () => {
@@ -135,19 +163,27 @@ function Watchlists() {
 
   useEffect(() => {
     const trimmed = lookupQuery.trim()
-    if (!trimmed) {
-      setLookupResults(getDefaultMarketList(lookupTab))
-      setLookupStatus('idle')
-      return
-    }
-
-    if (trimmed.length < 2) {
-      setLookupResults(getDefaultMarketList(lookupTab))
-      setLookupStatus('idle')
-      return
-    }
-
     const controller = new AbortController()
+
+    if (!trimmed || trimmed.length < 2) {
+      // Fetch default list with prices for trending view
+      setLookupStatus('loading')
+      getDefaultMarketListWithPrices(lookupTab)
+        .then(results => {
+          if (!controller.signal.aborted) {
+            setLookupResults(results)
+            setLookupStatus('idle')
+          }
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) {
+            setLookupResults(getDefaultMarketList(lookupTab))
+            setLookupStatus('idle')
+          }
+        })
+      return () => controller.abort()
+    }
+
     const timer = setTimeout(async () => {
       setLookupStatus('loading')
       const fetcher = lookupTab === 'stocks' ? searchStocks : searchCrypto
@@ -359,8 +395,13 @@ function Watchlists() {
                 ? formatCompact(item.marketCap)
                 : (item.marketCap || '--')
 
+              const handleRowClick = () => {
+                const type = isCrypto ? 'crypto' : 'stock'
+                navigate(`/asset/${item.symbol}?type=${type}`)
+              }
+
               return (
-                <div key={item.symbol} className="watchlist-row">
+                <div key={item.symbol} className="watchlist-row clickable" onClick={handleRowClick}>
                   <div className="watchlist-symbol">
                     <div className="watchlist-symbol-icon">
                       {item.symbol.slice(0, 2)}
@@ -399,9 +440,13 @@ function Watchlists() {
                     <button
                       className="icon-btn"
                       title="Remove from watchlist"
-                      onClick={() => handleRemove(item.symbol)}
+                      aria-label={`Remove ${item.symbol} from watchlist`}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        handleRemove(item.symbol)
+                      }}
                     >
-                      <Star size={16} fill="var(--accent-warning)" color="var(--accent-warning)" />
+                      <Star size={16} fill="var(--accent-warning)" color="var(--accent-warning)" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -410,9 +455,19 @@ function Watchlists() {
 
             {filteredList.length === 0 && (
               <div className="empty-state">
-                <Search size={48} />
-                <h3 className="empty-state-title">No results found</h3>
-                <p className="empty-state-text">Try a different search term</p>
+                {currentList.length === 0 ? (
+                  <>
+                    <Plus size={48} />
+                    <h3 className="empty-state-title">No {activeTab} in watchlist</h3>
+                    <p className="empty-state-text">Use Market Lookup above to add {activeTab}</p>
+                  </>
+                ) : (
+                  <>
+                    <Search size={48} />
+                    <h3 className="empty-state-title">No results found</h3>
+                    <p className="empty-state-text">Try a different search term</p>
+                  </>
+                )}
               </div>
             )}
           </div>
