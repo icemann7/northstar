@@ -14,6 +14,7 @@
  */
 
 import { sharpeRatio, maxDrawdown, totalReturn, cagr } from './metrics'
+import { mean, standardDeviation } from './mathUtils'
 
 // Default trading days per year
 const _TRADING_DAYS_PER_YEAR = 252
@@ -532,24 +533,4 @@ function getScoreInterpretation(score) {
 // Utility Functions
 // ============================================================================
 
-/**
- * Calculate mean of an array
- * @param {number[]} arr - Array of numbers
- * @returns {number} Mean value
- */
-function mean(arr) {
-  if (!arr || arr.length === 0) return 0
-  return arr.reduce((a, b) => a + b, 0) / arr.length
-}
-
-/**
- * Calculate standard deviation
- * @param {number[]} arr - Array of numbers
- * @returns {number} Standard deviation
- */
-function standardDeviation(arr) {
-  if (!arr || arr.length < 2) return 0
-  const avg = mean(arr)
-  const squaredDiffs = arr.map(x => Math.pow(x - avg, 2))
-  return Math.sqrt(squaredDiffs.reduce((a, b) => a + b, 0) / arr.length)
-}
+// mean and standardDeviation are now imported from ./mathUtils

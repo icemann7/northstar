@@ -16,7 +16,7 @@
 export const TIMEFRAMES = {
   DAILY: 'daily',
   WEEKLY: 'weekly',
-  MONTHLY: 'monthly'
+  MONTHLY: 'monthly',
 }
 
 /**
@@ -49,7 +49,7 @@ export function resampleToWeekly(dailyBars) {
         high: bar.high,
         low: bar.low,
         close: bar.close,
-        volume: bar.volume || 0
+        volume: bar.volume || 0,
       }
     } else {
       // Update current week
@@ -96,7 +96,7 @@ export function resampleToMonthly(dailyBars) {
         high: bar.high,
         low: bar.low,
         close: bar.close,
-        volume: bar.volume || 0
+        volume: bar.volume || 0,
       }
     } else {
       // Update current month
@@ -274,7 +274,7 @@ export function rsi(prices, period = 14) {
     result[period] = 100
   } else {
     const rs = avgGain / avgLoss
-    result[period] = 100 - (100 / (1 + rs))
+    result[period] = 100 - 100 / (1 + rs)
   }
 
   // Subsequent RSI values using Wilder's smoothing
@@ -286,7 +286,7 @@ export function rsi(prices, period = 14) {
       result[i + 1] = 100
     } else {
       const rs = avgGain / avgLoss
-      result[i + 1] = 100 - (100 / (1 + rs))
+      result[i + 1] = 100 - 100 / (1 + rs)
     }
   }
 
@@ -312,11 +312,7 @@ export function trueRange(bars) {
     const low = bars[i].low
     const prevClose = bars[i - 1].close
 
-    const tr = Math.max(
-      high - low,
-      Math.abs(high - prevClose),
-      Math.abs(low - prevClose)
-    )
+    const tr = Math.max(high - low, Math.abs(high - prevClose), Math.abs(low - prevClose))
     result.push(tr)
   }
 
@@ -382,8 +378,8 @@ export function bollingerBands(prices, period = 20, multiplier = 2) {
     }
     const stdDev = Math.sqrt(sumSquaredDiff / period)
 
-    upper[i] = mean + (stdDev * multiplier)
-    lower[i] = mean - (stdDev * multiplier)
+    upper[i] = mean + stdDev * multiplier
+    lower[i] = mean - stdDev * multiplier
   }
 
   return { upper, middle, lower }
@@ -603,7 +599,9 @@ export function adx(bars, period = 14) {
   const smoothMinusDM = new Array(bars.length).fill(null)
 
   // Initial values are sum of first 'period' values
-  let sumTR = 0, sumPlusDM = 0, sumMinusDM = 0
+  let sumTR = 0,
+    sumPlusDM = 0,
+    sumMinusDM = 0
   for (let i = 0; i < period; i++) {
     sumTR += tr[i]
     sumPlusDM += plusDM[i]
@@ -615,9 +613,9 @@ export function adx(bars, period = 14) {
 
   // Subsequent values using Wilder's smoothing
   for (let i = period; i < bars.length; i++) {
-    smoothTR[i] = smoothTR[i - 1] - (smoothTR[i - 1] / period) + tr[i]
-    smoothPlusDM[i] = smoothPlusDM[i - 1] - (smoothPlusDM[i - 1] / period) + plusDM[i]
-    smoothMinusDM[i] = smoothMinusDM[i - 1] - (smoothMinusDM[i - 1] / period) + minusDM[i]
+    smoothTR[i] = smoothTR[i - 1] - smoothTR[i - 1] / period + tr[i]
+    smoothPlusDM[i] = smoothPlusDM[i - 1] - smoothPlusDM[i - 1] / period + plusDM[i]
+    smoothMinusDM[i] = smoothMinusDM[i - 1] - smoothMinusDM[i - 1] / period + minusDM[i]
   }
 
   // Calculate +DI and -DI
@@ -653,7 +651,7 @@ export function adx(bars, period = 14) {
 
     for (let i = firstAdxIdx + 1; i < bars.length; i++) {
       if (dx[i] !== null && adxResult[i - 1] !== null) {
-        adxResult[i] = ((adxResult[i - 1] * (period - 1)) + dx[i]) / period
+        adxResult[i] = (adxResult[i - 1] * (period - 1) + dx[i]) / period
       }
     }
   }
@@ -801,7 +799,11 @@ export function vwap(bars) {
  * @returns {Object} Object containing all calculated indicators
  */
 export function calculateAllIndicators(bars, options = {}) {
-  const { includeMultiTimeframe = true } = options
+  const {
+    includeMultiTimeframe = true,
+    customSmaPeriods = [],
+    rsiPeriod = 14, // Allow configurable RSI period (default: 14)
+  } = options
 
   const closes = bars.map(b => b.close)
   const highs = bars.map(b => b.high)
@@ -817,7 +819,8 @@ export function calculateAllIndicators(bars, options = {}) {
     sma200: sma(closes, 200),
     ema12: ema(closes, 12),
     ema26: ema(closes, 26),
-    rsi14: rsi(closes, 14),
+    rsi14: rsi(closes, rsiPeriod), // Use configurable RSI period
+    rsiPeriod: rsiPeriod, // Store the period used for display
     atr14: atr(bars, 14),
     bollingerBands: bollingerBands(closes, 20, 2),
     macd: macd(closes, 12, 26, 9),
@@ -832,7 +835,15 @@ export function calculateAllIndicators(bars, options = {}) {
     cci20: cci(bars, 20),
     williamsR14: williamsR(bars, 14),
     obv: obv(bars),
-    vwap: vwap(bars)
+    vwap: vwap(bars),
+  }
+
+  // Calculate custom SMA periods if requested (for dynamic MA strategies)
+  for (const period of customSmaPeriods) {
+    const key = `sma${period}`
+    if (!indicators[key]) {
+      indicators[key] = sma(closes, period)
+    }
   }
 
   // Calculate multi-timeframe indicators if enabled

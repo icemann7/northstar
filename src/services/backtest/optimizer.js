@@ -4,6 +4,7 @@
  */
 
 import { runBacktest } from './engine'
+import { standardDeviation as calculateStdDev } from './mathUtils'
 
 /**
  * Optimization objectives
@@ -14,7 +15,7 @@ export const OPTIMIZATION_OBJECTIVES = {
   CALMAR_RATIO: 'calmarRatio',
   PROFIT_FACTOR: 'profitFactor',
   WIN_RATE: 'winRate',
-  SORTINO_RATIO: 'sortinoRatio'
+  SORTINO_RATIO: 'sortinoRatio',
 }
 
 /**
@@ -87,15 +88,14 @@ export async function runGridSearch(config, paramRanges, options = {}) {
   const {
     objective = OPTIMIZATION_OBJECTIVES.SHARPE_RATIO,
     maxCombinations = 1000,
-    onProgress
+    onProgress,
   } = options
 
   const combinations = generateParameterCombinations(paramRanges)
 
   // Limit combinations if too many
-  const testedCombinations = combinations.length > maxCombinations
-    ? combinations.slice(0, maxCombinations)
-    : combinations
+  const testedCombinations =
+    combinations.length > maxCombinations ? combinations.slice(0, maxCombinations) : combinations
 
   const results = []
   const startTime = Date.now()
@@ -109,7 +109,7 @@ export async function runGridSearch(config, paramRanges, options = {}) {
       total: testedCombinations.length,
       progress: ((i + 1) / testedCombinations.length) * 100,
       currentParams: params,
-      elapsedMs: Date.now() - startTime
+      elapsedMs: Date.now() - startTime,
     })
 
     try {
@@ -117,7 +117,7 @@ export async function runGridSearch(config, paramRanges, options = {}) {
       const backtestConfig = {
         ...config,
         strategyParams: params,
-        onProgress: null // Disable inner progress reporting
+        onProgress: null, // Disable inner progress reporting
       }
 
       const result = await runBacktest(backtestConfig)
@@ -132,9 +132,9 @@ export async function runGridSearch(config, paramRanges, options = {}) {
           calmarRatio: result.metrics.calmarRatio,
           winRate: result.metrics.winRate,
           profitFactor: result.metrics.profitFactor,
-          totalTrades: result.metrics.totalTrades
+          totalTrades: result.metrics.totalTrades,
         },
-        objectiveValue: result.metrics[objective] || 0
+        objectiveValue: result.metrics[objective] || 0,
       })
     } catch (error) {
       // Log error but continue with other combinations
@@ -142,7 +142,7 @@ export async function runGridSearch(config, paramRanges, options = {}) {
       results.push({
         params,
         error: error.message,
-        objectiveValue: -Infinity
+        objectiveValue: -Infinity,
       })
     }
   }
@@ -150,8 +150,10 @@ export async function runGridSearch(config, paramRanges, options = {}) {
   // Sort by objective (descending for most metrics, ascending for drawdown)
   const isMinimize = objective === 'maxDrawdown'
   results.sort((a, b) => {
-    const aVal = a.objectiveValue === -Infinity ? (isMinimize ? Infinity : -Infinity) : a.objectiveValue
-    const bVal = b.objectiveValue === -Infinity ? (isMinimize ? Infinity : -Infinity) : b.objectiveValue
+    const aVal =
+      a.objectiveValue === -Infinity ? (isMinimize ? Infinity : -Infinity) : a.objectiveValue
+    const bVal =
+      b.objectiveValue === -Infinity ? (isMinimize ? Infinity : -Infinity) : b.objectiveValue
     return isMinimize ? aVal - bVal : bVal - aVal
   })
 
@@ -167,7 +169,7 @@ export async function runGridSearch(config, paramRanges, options = {}) {
     totalCombinations: testedCombinations.length,
     skippedCombinations: combinations.length - testedCombinations.length,
     elapsedMs: endTime - startTime,
-    objective
+    objective,
   }
 }
 
@@ -193,7 +195,7 @@ export function calculateParetoFrontier(results, objectives = ['sharpeRatio', 'm
     calmarRatio: true,
     winRate: true,
     profitFactor: true,
-    maxDrawdown: false // Lower (less negative) is better
+    maxDrawdown: false, // Lower (less negative) is better
   }
 
   // Find non-dominated solutions
@@ -239,11 +241,7 @@ export function calculateParetoFrontier(results, objectives = ['sharpeRatio', 'm
  * @returns {Promise<Object>} Optimization results
  */
 export async function runRandomSearch(config, paramRanges, options = {}) {
-  const {
-    objective = OPTIMIZATION_OBJECTIVES.SHARPE_RATIO,
-    iterations = 100,
-    onProgress
-  } = options
+  const { objective = OPTIMIZATION_OBJECTIVES.SHARPE_RATIO, iterations = 100, onProgress } = options
 
   const results = []
   const startTime = Date.now()
@@ -263,14 +261,14 @@ export async function runRandomSearch(config, paramRanges, options = {}) {
       total: iterations,
       progress: ((i + 1) / iterations) * 100,
       currentParams: params,
-      elapsedMs: Date.now() - startTime
+      elapsedMs: Date.now() - startTime,
     })
 
     try {
       const backtestConfig = {
         ...config,
         strategyParams: params,
-        onProgress: null
+        onProgress: null,
       }
 
       const result = await runBacktest(backtestConfig)
@@ -285,22 +283,24 @@ export async function runRandomSearch(config, paramRanges, options = {}) {
           calmarRatio: result.metrics.calmarRatio,
           winRate: result.metrics.winRate,
           profitFactor: result.metrics.profitFactor,
-          totalTrades: result.metrics.totalTrades
+          totalTrades: result.metrics.totalTrades,
         },
-        objectiveValue: result.metrics[objective] || 0
+        objectiveValue: result.metrics[objective] || 0,
       })
     } catch (error) {
       results.push({
         params,
         error: error.message,
-        objectiveValue: -Infinity
+        objectiveValue: -Infinity,
       })
     }
   }
 
   // Sort by objective
   const isMinimize = objective === 'maxDrawdown'
-  results.sort((a, b) => isMinimize ? a.objectiveValue - b.objectiveValue : b.objectiveValue - a.objectiveValue)
+  results.sort((a, b) =>
+    isMinimize ? a.objectiveValue - b.objectiveValue : b.objectiveValue - a.objectiveValue
+  )
 
   return {
     results,
@@ -308,7 +308,7 @@ export async function runRandomSearch(config, paramRanges, options = {}) {
     paretoFrontier: calculateParetoFrontier(results),
     totalIterations: iterations,
     elapsedMs: Date.now() - startTime,
-    objective
+    objective,
   }
 }
 
@@ -325,7 +325,7 @@ export function getOptimizationSummary(results) {
     return {
       count: 0,
       errorCount: results.length,
-      metrics: {}
+      metrics: {},
     }
   }
 
@@ -333,7 +333,9 @@ export function getOptimizationSummary(results) {
   const summary = {}
 
   for (const metric of metrics) {
-    const values = validResults.map(r => r.metrics[metric]).filter(v => v !== undefined && !isNaN(v))
+    const values = validResults
+      .map(r => r.metrics[metric])
+      .filter(v => v !== undefined && !isNaN(v))
 
     if (values.length > 0) {
       values.sort((a, b) => a - b)
@@ -342,7 +344,7 @@ export function getOptimizationSummary(results) {
         max: values[values.length - 1],
         mean: values.reduce((a, b) => a + b, 0) / values.length,
         median: values[Math.floor(values.length / 2)],
-        std: calculateStdDev(values)
+        std: calculateStdDev(values),
       }
     }
   }
@@ -350,19 +352,11 @@ export function getOptimizationSummary(results) {
   return {
     count: validResults.length,
     errorCount: results.length - validResults.length,
-    metrics: summary
+    metrics: summary,
   }
 }
 
-/**
- * Calculate standard deviation
- */
-function calculateStdDev(values) {
-  if (values.length < 2) return 0
-  const mean = values.reduce((a, b) => a + b, 0) / values.length
-  const squaredDiffs = values.map(v => Math.pow(v - mean, 2))
-  return Math.sqrt(squaredDiffs.reduce((a, b) => a + b, 0) / values.length)
-}
+// calculateStdDev is now imported from ./mathUtils (aliased from standardDeviation)
 
 /**
  * Define strategy parameter configurations
@@ -373,30 +367,30 @@ export const STRATEGY_PARAMETERS = {
     name: 'Moving Average Crossover',
     params: {
       fastPeriod: { label: 'Fast MA Period', min: 5, max: 100, step: 5, default: 50 },
-      slowPeriod: { label: 'Slow MA Period', min: 50, max: 300, step: 10, default: 200 }
-    }
+      slowPeriod: { label: 'Slow MA Period', min: 50, max: 300, step: 10, default: 200 },
+    },
   },
   rsi_momentum: {
     name: 'RSI Momentum',
     params: {
       rsiPeriod: { label: 'RSI Period', min: 5, max: 30, step: 1, default: 14 },
       oversold: { label: 'Oversold Level', min: 15, max: 40, step: 5, default: 30 },
-      overbought: { label: 'Overbought Level', min: 60, max: 85, step: 5, default: 70 }
-    }
+      overbought: { label: 'Overbought Level', min: 60, max: 85, step: 5, default: 70 },
+    },
   },
   breakout: {
     name: 'Breakout Strategy',
     params: {
       lookbackPeriod: { label: 'Lookback Period', min: 50, max: 300, step: 10, default: 252 },
-      exitMaPeriod: { label: 'Exit MA Period', min: 10, max: 50, step: 5, default: 20 }
-    }
+      exitMaPeriod: { label: 'Exit MA Period', min: 10, max: 50, step: 5, default: 20 },
+    },
   },
   mean_reversion: {
     name: 'Mean Reversion',
     params: {
       bbPeriod: { label: 'BB Period', min: 10, max: 50, step: 5, default: 20 },
-      bbStdDev: { label: 'BB Std Dev', min: 1, max: 3, step: 0.5, default: 2 }
-    }
+      bbStdDev: { label: 'BB Std Dev', min: 1, max: 3, step: 0.5, default: 2 },
+    },
   },
   trend_following: {
     name: 'Trend Following',
@@ -404,9 +398,9 @@ export const STRATEGY_PARAMETERS = {
       emaPeriod: { label: 'EMA Period', min: 10, max: 50, step: 5, default: 26 },
       macdFast: { label: 'MACD Fast', min: 8, max: 20, step: 2, default: 12 },
       macdSlow: { label: 'MACD Slow', min: 20, max: 40, step: 2, default: 26 },
-      macdSignal: { label: 'MACD Signal', min: 5, max: 15, step: 1, default: 9 }
-    }
-  }
+      macdSignal: { label: 'MACD Signal', min: 5, max: 15, step: 1, default: 9 },
+    },
+  },
 }
 
 /**
@@ -424,7 +418,7 @@ export function getStrategyParameterRanges(strategyId) {
     ranges[key] = {
       min: config.min,
       max: config.max,
-      step: config.step
+      step: config.step,
     }
   }
   return ranges

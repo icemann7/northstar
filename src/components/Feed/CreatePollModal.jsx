@@ -50,12 +50,7 @@ export function CreatePollModal({ onClose, onSubmit }) {
 
     setSubmitting(true)
     try {
-      const poll = await createPoll(
-        trimmedQuestion,
-        trimmedOptions,
-        'current-user',
-        getDurationMs()
-      )
+      const poll = await createPoll(trimmedQuestion, trimmedOptions, getDurationMs())
       onSubmit({
         ...poll,
         username: 'You',

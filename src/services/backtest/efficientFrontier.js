@@ -19,6 +19,7 @@ import {
   calculateMarginalRiskContributions,
   calculateVolatility,
 } from './riskParity.js'
+import { correlation as rawCorrelation } from './mathUtils'
 
 // ============================================================================
 // Configuration
@@ -479,32 +480,10 @@ export function getPortfolioForReturnTarget(frontierData, targetReturn) {
 // ============================================================================
 
 /**
- * Calculate correlation between two return series
+ * Delegates to canonical correlation from mathUtils.
  */
 function calculateCorrelation(returns1, returns2) {
-  if (!returns1 || !returns2 || returns1.length !== returns2.length) return 0
-  if (returns1.length < 2) return 0
-
-  const n = returns1.length
-  const mean1 = returns1.reduce((a, b) => a + b, 0) / n
-  const mean2 = returns2.reduce((a, b) => a + b, 0) / n
-
-  let covariance = 0
-  let variance1 = 0
-  let variance2 = 0
-
-  for (let i = 0; i < n; i++) {
-    const diff1 = returns1[i] - mean1
-    const diff2 = returns2[i] - mean2
-    covariance += diff1 * diff2
-    variance1 += diff1 * diff1
-    variance2 += diff2 * diff2
-  }
-
-  const denominator = Math.sqrt(variance1 * variance2)
-  if (denominator === 0) return 0
-
-  return covariance / denominator
+  return rawCorrelation(returns1, returns2)
 }
 
 function findMinCorrelation(returnSeries) {

@@ -47,7 +47,7 @@ export async function runMigration(userId) {
     visualStrategies: 0,
     codeStrategies: 0,
     alerts: 0,
-    paperTradingSessions: 0
+    paperTradingSessions: 0,
   }
   const errors = []
 
@@ -67,11 +67,6 @@ export async function runMigration(userId) {
     migrated.alerts = alertsResult.count
     if (alertsResult.error) errors.push(alertsResult.error)
 
-    // Migrate paper trading sessions
-    const sessionsResult = await migratePaperTradingSessions(userId)
-    migrated.paperTradingSessions = sessionsResult.count
-    if (sessionsResult.error) errors.push(sessionsResult.error)
-
     // Mark migration as completed even if there were some errors
     // (to prevent endless retry loops)
     markMigrationCompleted(userId)
@@ -79,14 +74,14 @@ export async function runMigration(userId) {
     return {
       success: errors.length === 0,
       migrated,
-      errors
+      errors,
     }
   } catch (error) {
     console.error('Migration failed:', error)
     return {
       success: false,
       migrated,
-      errors: [...errors, error.message]
+      errors: [...errors, error.message],
     }
   }
 }
@@ -121,9 +116,9 @@ async function migrateVisualStrategies(userId) {
             id: strategy.id,
             entryRules: strategy.entryRules,
             exitRules: strategy.exitRules,
-            positionSizing: strategy.positionSizing
+            positionSizing: strategy.positionSizing,
           },
-          is_public: false
+          is_public: false,
         })
         .select()
         .single()
@@ -171,7 +166,7 @@ async function migrateCodeStrategies(userId) {
           description: strategy.description || '',
           strategy_type: 'code',
           code: strategy.code,
-          is_public: false
+          is_public: false,
         })
         .select()
         .single()
@@ -225,10 +220,10 @@ async function migrateAlerts(userId) {
             percentChange: alert.percentChange,
             direction: alert.direction,
             indicator: alert.indicator,
-            value: alert.value
+            value: alert.value,
           },
           notification_channels: alert.channels || ['in_app', 'browser'],
-          expires_at: alert.expiresAt || null
+          expires_at: alert.expiresAt || null,
         })
         .select()
         .single()
@@ -249,65 +244,6 @@ async function migrateAlerts(userId) {
 }
 
 /**
- * Migrate paper trading sessions from localStorage to Supabase
- * @param {string} userId
- * @returns {Promise<{count: number, error: string | null}>}
- */
-async function migratePaperTradingSessions(userId) {
-  try {
-    const supabase = await getSupabaseClientAsync()
-    if (!supabase) {
-      return { count: 0, error: 'Supabase client not available' }
-    }
-
-    const sessionKeys = Object.keys(localStorage).filter(k => k.startsWith('northstar_pt_'))
-    let count = 0
-
-    for (const key of sessionKeys) {
-      const session = JSON.parse(localStorage.getItem(key))
-
-      if (!session || session.supabaseId) continue
-
-      // Convert Maps to objects for storage
-      const portfolio = {
-        cash: session.portfolio?.cash || session.initialCapital,
-        positions: session.portfolio?.positions instanceof Map
-          ? Object.fromEntries(session.portfolio.positions)
-          : (session.portfolio?.positions || {}),
-        equity: session.portfolio?.equity || session.initialCapital
-      }
-
-      const { data, error } = await supabase
-        .from('paper_trading_sessions')
-        .insert({
-          user_id: userId,
-          name: session.name,
-          symbols: session.symbols || [],
-          initial_capital: session.initialCapital,
-          status: 'paused', // Always pause migrated sessions
-          portfolio: portfolio,
-          trades: session.trades || [],
-          equity_curve: session.equityCurve || [],
-          metrics: session.metrics || {}
-        })
-        .select()
-        .single()
-
-      if (!error && data) {
-        session.supabaseId = data.id
-        localStorage.setItem(key, JSON.stringify(session))
-        count++
-      }
-    }
-
-    return { count, error: null }
-  } catch (error) {
-    console.error('Failed to migrate paper trading sessions:', error)
-    return { count: 0, error: `Paper trading: ${error.message}` }
-  }
-}
-
-/**
  * Get migration status for display
  * @param {string} userId
  * @returns {object}
@@ -317,6 +253,6 @@ export function getMigrationStatus(userId) {
 
   return {
     completed: !!completedAt,
-    completedAt: completedAt ? new Date(completedAt) : null
+    completedAt: completedAt ? new Date(completedAt) : null,
   }
 }

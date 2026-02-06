@@ -114,7 +114,7 @@ export function useFeed(options = {}) {
     )
 
     // Call API
-    await togglePostLike(postId, 'current-user')
+    await togglePostLike(postId)
   }, [])
 
   // Vote on a poll
@@ -140,7 +140,7 @@ export function useFeed(options = {}) {
     )
 
     // Call API
-    await votePoll(pollId, optionIndex, 'current-user')
+    await votePoll(pollId, optionIndex)
   }, [])
 
   // Add item to feed (for newly created posts/polls)

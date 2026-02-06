@@ -4,6 +4,19 @@
  * All formulas follow industry standards (CFA/quantitative finance)
  */
 
+import {
+  mean as _mean,
+  standardDeviation as _standardDeviation,
+  correlation as _correlation,
+} from './mathUtils'
+
+// Re-export so existing consumers (e.g. metrics.test.js) keep working
+export const standardDeviation = _standardDeviation
+export const correlation = (r1, r2) => {
+  const raw = _correlation(r1, r2)
+  return raw === 0 ? 0 : Number(raw.toFixed(2))
+}
+
 // Risk-free rate assumption (annualized, e.g., 3-month T-bill)
 const RISK_FREE_RATE = 0.05
 
@@ -53,20 +66,7 @@ export function dailyReturns(equityCurve) {
   return returns
 }
 
-/**
- * Calculate standard deviation of returns
- *
- * @param {number[]} returns - Array of returns (decimal, not percentage)
- * @returns {number} Standard deviation
- */
-export function standardDeviation(returns) {
-  if (!returns || returns.length < 2) return 0
-
-  const mean = returns.reduce((a, b) => a + b, 0) / returns.length
-  const squaredDiffs = returns.map(r => Math.pow(r - mean, 2))
-  const avgSquaredDiff = squaredDiffs.reduce((a, b) => a + b, 0) / returns.length
-  return Math.sqrt(avgSquaredDiff)
-}
+// standardDeviation is now imported from ./mathUtils and re-exported above
 
 /**
  * Calculate Sharpe Ratio (annualized)
@@ -177,7 +177,10 @@ export function calmarRatio(equityCurve, tradingDays) {
   const cagrValue = cagr(initialCapital, finalValue, tradingDays)
   const { maxDrawdown: maxDD } = maxDrawdown(equityCurve)
 
-  if (maxDD === 0) return 0
+  // Zero drawdown with positive returns is exceptional performance
+  if (maxDD === 0) {
+    return cagrValue > 0 ? Infinity : 0
+  }
   return Number((cagrValue / maxDD).toFixed(2))
 }
 
@@ -284,8 +287,15 @@ export function tradeStatistics(trades) {
 
   const avgHoldingDays = holdingCount > 0 ? Math.round(totalHoldingDays / holdingCount) : 0
 
+  // Calculate total slippage costs from all trades
+  const totalSlippageCosts = trades.reduce((sum, t) => sum + Math.abs(t.slippage || 0), 0)
+
+  // Count total orders (all trades including both BUY and SELL)
+  const totalOrders = trades.length
+
   return {
     totalTrades,
+    totalOrders,
     winningTrades,
     losingTrades,
     winRate: Number(winRate.toFixed(1)),
@@ -297,6 +307,7 @@ export function tradeStatistics(trades) {
     expectancy: Number(expectancy.toFixed(2)),
     avgTrade: Number(avgTrade.toFixed(2)),
     avgHoldingDays,
+    totalSlippageCosts: Number(totalSlippageCosts.toFixed(2)),
   }
 }
 
@@ -557,38 +568,7 @@ export function ulcerIndex(equityCurve) {
   return Number(Math.sqrt(sumSquaredDrawdowns / equityCurve.length).toFixed(2))
 }
 
-/**
- * Calculate Correlation between two return series
- *
- * @param {number[]} returns1 - First return series
- * @param {number[]} returns2 - Second return series
- * @returns {number} Correlation coefficient (-1 to 1)
- */
-export function correlation(returns1, returns2) {
-  if (!returns1 || !returns2 || returns1.length < 2) return 0
-  if (returns1.length !== returns2.length) return 0
-
-  const n = returns1.length
-  const mean1 = returns1.reduce((a, b) => a + b, 0) / n
-  const mean2 = returns2.reduce((a, b) => a + b, 0) / n
-
-  let covariance = 0
-  let variance1 = 0
-  let variance2 = 0
-
-  for (let i = 0; i < n; i++) {
-    const diff1 = returns1[i] - mean1
-    const diff2 = returns2[i] - mean2
-    covariance += diff1 * diff2
-    variance1 += diff1 * diff1
-    variance2 += diff2 * diff2
-  }
-
-  const denominator = Math.sqrt(variance1 * variance2)
-  if (denominator === 0) return 0
-
-  return Number((covariance / denominator).toFixed(2))
-}
+// correlation is now imported from ./mathUtils and re-exported above (with .toFixed(2) wrapper)
 
 /**
  * Calculate Information Ratio
@@ -914,25 +894,60 @@ export function streakAnalysis(trades) {
 
 /**
  * Calculate time in market (percentage of days with open positions)
- * @param {Object[]} trades - Array of trade objects
+ * Matches BUY/SHORT trades with subsequent SELL/COVER trades by symbol
+ * to determine actual holding periods.
+ * @param {Object[]} trades - Array of trade objects with type, symbol, executionDate
  * @param {Object[]} equityWithDates - Array of { date, value }
- * @returns {number} Percentage of time in market
+ * @returns {number} Percentage of time in market (0-100)
  */
 export function timeInMarket(trades, equityWithDates) {
-  if (!trades || trades.length === 0 || !equityWithDates || equityWithDates.length === 0) {
+  if (!trades?.length || !equityWithDates?.length) {
     return 0
   }
 
   const tradeDates = new Set()
+  const tradesBySymbol = new Map()
 
+  // Group trades by symbol
   for (const trade of trades) {
-    if (trade.type === 'BUY' && trade.exitDate) {
-      // Calculate days between entry and exit
-      const entryDate = new Date(trade.executionDate)
-      const exitDate = new Date(trade.exitDate)
-      const current = new Date(entryDate)
+    if (!tradesBySymbol.has(trade.symbol)) {
+      tradesBySymbol.set(trade.symbol, [])
+    }
+    tradesBySymbol.get(trade.symbol).push(trade)
+  }
 
-      while (current <= exitDate) {
+  // Match BUY/SHORT with SELL/COVER to calculate holding periods
+  for (const [, symbolTrades] of tradesBySymbol) {
+    const sorted = [...symbolTrades].sort(
+      (a, b) => new Date(a.executionDate) - new Date(b.executionDate)
+    )
+
+    let entryDate = null
+
+    for (const trade of sorted) {
+      if (trade.type === 'BUY' || trade.type === 'SHORT') {
+        entryDate = trade.executionDate
+      } else if ((trade.type === 'SELL' || trade.type === 'COVER') && entryDate) {
+        // Add all dates in the holding period
+        const start = new Date(entryDate)
+        const end = new Date(trade.executionDate)
+        const current = new Date(start)
+
+        while (current <= end) {
+          tradeDates.add(current.toISOString().split('T')[0])
+          current.setDate(current.getDate() + 1)
+        }
+        entryDate = null
+      }
+    }
+
+    // Handle open positions (entry without exit)
+    if (entryDate) {
+      const start = new Date(entryDate)
+      const end = new Date(equityWithDates[equityWithDates.length - 1].date)
+      const current = new Date(start)
+
+      while (current <= end) {
         tradeDates.add(current.toISOString().split('T')[0])
         current.setDate(current.getDate() + 1)
       }

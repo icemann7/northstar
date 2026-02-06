@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   Bell,
   ChevronDown,
@@ -10,23 +11,11 @@ import {
   User,
   Cloud,
   CloudOff,
-  Eye,
 } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { useUser } from '../../hooks/useUser'
 import AuthModal from '../Auth/AuthModal'
-
-/**
- * Apply colorblind mode to the document
- */
-function applyColorblindMode(enabled) {
-  if (enabled) {
-    document.documentElement.classList.add('colorblind-mode')
-  } else {
-    document.documentElement.classList.remove('colorblind-mode')
-  }
-  localStorage.setItem('colorblind-mode', enabled ? 'true' : 'false')
-}
+import NorthstarLogo from '../common/NorthstarLogo'
 
 const menuItems = [
   {
@@ -34,52 +23,46 @@ const menuItems = [
     label: 'View Profile',
     hint: 'Performance & history',
     icon: User,
+    path: '/profile',
   },
   {
     id: 'settings',
     label: 'Account Settings',
     hint: 'Security & access',
     icon: Settings,
+    path: '/settings',
   },
   {
     id: 'preferences',
     label: 'Preferences',
     hint: 'Layout & defaults',
     icon: Sliders,
+    path: '/preferences',
   },
   {
     id: 'notifications',
     label: 'Notifications',
     hint: 'Alerts & digests',
     icon: Bell,
+    path: '/notifications',
   },
   {
     id: 'billing',
     label: 'Billing & Plan',
     hint: 'Usage & invoices',
     icon: CreditCard,
+    path: '/billing',
   },
 ]
 
 function UserProfile() {
   const [open, setOpen] = useState(false)
   const [showAuthModal, setShowAuthModal] = useState(false)
-  const [colorblindMode, setColorblindMode] = useState(() => {
-    return localStorage.getItem('colorblind-mode') === 'true'
-  })
   const containerRef = useRef(null)
+  const navigate = useNavigate()
 
   const { isAuthenticated, isOnline, logout, isConfigured } = useAuth()
-  const { displayName, initials, email, plan, riskProfile, loading } = useUser()
-
-  // Apply colorblind mode on mount and changes
-  useEffect(() => {
-    applyColorblindMode(colorblindMode)
-  }, [colorblindMode])
-
-  const toggleColorblindMode = () => {
-    setColorblindMode(prev => !prev)
-  }
+  const { displayName, avatarUrl, bio, plan, riskProfile, loading } = useUser()
 
   useEffect(() => {
     if (!open) return
@@ -164,7 +147,13 @@ function UserProfile() {
           aria-expanded={open}
           aria-controls="user-profile-menu"
         >
-          <span className="user-avatar">{initials}</span>
+          <span className="user-avatar">
+            {avatarUrl ? (
+              <img src={avatarUrl} alt={displayName} className="user-avatar-img" />
+            ) : (
+              <NorthstarLogo size={18} variant="white" />
+            )}
+          </span>
           <span className="user-summary">
             <span className="user-name">{displayName}</span>
             <span className="user-role">
@@ -177,10 +166,16 @@ function UserProfile() {
         {open && (
           <div className="user-menu" id="user-profile-menu" role="menu">
             <div className="user-menu-header">
-              <div className="user-avatar large">{initials}</div>
+              <div className="user-avatar large">
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt={displayName} className="user-avatar-img" />
+                ) : (
+                  <NorthstarLogo size={24} variant="white" />
+                )}
+              </div>
               <div className="user-menu-info">
                 <div className="user-menu-name">{displayName}</div>
-                <div className="user-menu-email">{email}</div>
+                <div className="user-menu-bio">{bio || 'No bio yet'}</div>
               </div>
               <span className="user-plan-badge">
                 {plan === 'pro' ? 'Pro' : plan === 'enterprise' ? 'Enterprise' : 'Free'}
@@ -213,7 +208,10 @@ function UserProfile() {
                     key={item.id}
                     type="button"
                     className="user-menu-item"
-                    onClick={() => setOpen(false)}
+                    onClick={() => {
+                      navigate(item.path)
+                      setOpen(false)
+                    }}
                     role="menuitem"
                   >
                     <span className="user-menu-icon">
@@ -226,25 +224,6 @@ function UserProfile() {
                   </button>
                 )
               })}
-
-              {/* Colorblind Mode Toggle */}
-              <button
-                type="button"
-                className={`user-menu-item toggle ${colorblindMode ? 'active' : ''}`}
-                onClick={toggleColorblindMode}
-                role="menuitem"
-              >
-                <span className="user-menu-icon">
-                  <Eye size={16} />
-                </span>
-                <span className="user-menu-text">
-                  <span className="menu-item-label">Colorblind Mode</span>
-                  <span className="menu-item-hint">
-                    {colorblindMode ? 'Enabled - Blue/Orange' : 'Standard colors'}
-                  </span>
-                </span>
-                <span className={`toggle-indicator ${colorblindMode ? 'on' : ''}`} />
-              </button>
             </div>
 
             <div className="user-menu-divider" />

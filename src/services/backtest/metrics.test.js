@@ -385,9 +385,16 @@ describe('calmarRatio', () => {
     expect(typeof calmar).toBe('number')
   })
 
-  it('returns 0 for no drawdown', () => {
-    // Note: implementation returns 0 when maxDD is 0
+  it('returns Infinity for positive CAGR with zero drawdown', () => {
+    // Zero drawdown with positive returns is exceptional performance
     const calmar = calmarRatio(upOnlyEquityCurve, 252)
+    expect(calmar).toBe(Infinity)
+  })
+
+  it('returns 0 for flat curve with zero drawdown', () => {
+    // No returns and no drawdown = 0 Calmar ratio
+    const flatCurve = [100, 100, 100, 100]
+    const calmar = calmarRatio(flatCurve, 252)
     expect(calmar).toBe(0)
   })
 
@@ -1090,8 +1097,11 @@ describe('streakAnalysis', () => {
 // ============================================================================
 
 describe('timeInMarket', () => {
-  it('calculates time in market correctly', () => {
-    const trades = [{ type: 'BUY', executionDate: '2024-01-01', exitDate: '2024-01-05' }]
+  it('calculates time in market correctly by matching BUY and SELL trades', () => {
+    const trades = [
+      { type: 'BUY', symbol: 'AAPL', executionDate: '2024-01-01' },
+      { type: 'SELL', symbol: 'AAPL', executionDate: '2024-01-05' },
+    ]
     const equity = [
       { date: '2024-01-01', value: 100 },
       { date: '2024-01-02', value: 102 },
@@ -1101,8 +1111,78 @@ describe('timeInMarket', () => {
       { date: '2024-01-06', value: 105 },
     ]
     const tim = timeInMarket(trades, equity)
-    expect(tim).toBeGreaterThan(0)
-    expect(tim).toBeLessThanOrEqual(100)
+    // 5 days in market (Jan 1-5) out of 6 total days = 83.3%
+    expect(tim).toBeCloseTo(83.3, 1)
+  })
+
+  it('handles multiple round-trip trades', () => {
+    const trades = [
+      { type: 'BUY', symbol: 'AAPL', executionDate: '2024-01-01' },
+      { type: 'SELL', symbol: 'AAPL', executionDate: '2024-01-03' },
+      { type: 'BUY', symbol: 'AAPL', executionDate: '2024-01-05' },
+      { type: 'SELL', symbol: 'AAPL', executionDate: '2024-01-06' },
+    ]
+    const equity = [
+      { date: '2024-01-01', value: 100 },
+      { date: '2024-01-02', value: 102 },
+      { date: '2024-01-03', value: 104 },
+      { date: '2024-01-04', value: 103 },
+      { date: '2024-01-05', value: 105 },
+      { date: '2024-01-06', value: 106 },
+    ]
+    const tim = timeInMarket(trades, equity)
+    // First trade: Jan 1-3 (3 days), Second trade: Jan 5-6 (2 days) = 5 days out of 6 = 83.3%
+    expect(tim).toBeCloseTo(83.3, 1)
+  })
+
+  it('handles SHORT and COVER trades', () => {
+    const trades = [
+      { type: 'SHORT', symbol: 'AAPL', executionDate: '2024-01-02' },
+      { type: 'COVER', symbol: 'AAPL', executionDate: '2024-01-04' },
+    ]
+    const equity = [
+      { date: '2024-01-01', value: 100 },
+      { date: '2024-01-02', value: 102 },
+      { date: '2024-01-03', value: 104 },
+      { date: '2024-01-04', value: 103 },
+      { date: '2024-01-05', value: 105 },
+    ]
+    const tim = timeInMarket(trades, equity)
+    // 3 days in market (Jan 2-4) out of 5 total days = 60%
+    expect(tim).toBeCloseTo(60, 1)
+  })
+
+  it('handles open positions (BUY without SELL)', () => {
+    const trades = [{ type: 'BUY', symbol: 'AAPL', executionDate: '2024-01-03' }]
+    const equity = [
+      { date: '2024-01-01', value: 100 },
+      { date: '2024-01-02', value: 102 },
+      { date: '2024-01-03', value: 104 },
+      { date: '2024-01-04', value: 103 },
+      { date: '2024-01-05', value: 105 },
+    ]
+    const tim = timeInMarket(trades, equity)
+    // Position opened Jan 3, still open through Jan 5 = 3 days out of 5 = 60%
+    expect(tim).toBeCloseTo(60, 1)
+  })
+
+  it('handles multiple symbols correctly', () => {
+    const trades = [
+      { type: 'BUY', symbol: 'AAPL', executionDate: '2024-01-01' },
+      { type: 'BUY', symbol: 'MSFT', executionDate: '2024-01-02' },
+      { type: 'SELL', symbol: 'AAPL', executionDate: '2024-01-03' },
+      { type: 'SELL', symbol: 'MSFT', executionDate: '2024-01-04' },
+    ]
+    const equity = [
+      { date: '2024-01-01', value: 100 },
+      { date: '2024-01-02', value: 102 },
+      { date: '2024-01-03', value: 104 },
+      { date: '2024-01-04', value: 103 },
+    ]
+    const tim = timeInMarket(trades, equity)
+    // AAPL: Jan 1-3 (3 days), MSFT: Jan 2-4 (3 days)
+    // Total unique days in market: Jan 1, 2, 3, 4 = 4 days out of 4 = 100%
+    expect(tim).toBe(100)
   })
 
   it('returns 0 for empty trades', () => {
@@ -1110,11 +1190,23 @@ describe('timeInMarket', () => {
   })
 
   it('returns 0 for empty equity', () => {
-    expect(timeInMarket([{ type: 'BUY' }], [])).toBe(0)
+    expect(timeInMarket([{ type: 'BUY', symbol: 'AAPL' }], [])).toBe(0)
   })
 
   it('returns 0 for null input', () => {
     expect(timeInMarket(null, null)).toBe(0)
+  })
+
+  it('returns 0 for trades without matching exit', () => {
+    const trades = [{ type: 'SELL', symbol: 'AAPL', executionDate: '2024-01-03' }]
+    const equity = [
+      { date: '2024-01-01', value: 100 },
+      { date: '2024-01-02', value: 102 },
+      { date: '2024-01-03', value: 104 },
+    ]
+    const tim = timeInMarket(trades, equity)
+    // SELL without preceding BUY = 0% time in market
+    expect(tim).toBe(0)
   })
 })
 

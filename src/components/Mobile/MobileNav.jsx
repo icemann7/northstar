@@ -1,12 +1,5 @@
 import { useLocation, useNavigate } from 'react-router-dom'
-import {
-  LayoutDashboard,
-  List,
-  FlaskConical,
-  Bell,
-  Menu,
-  X
-} from 'lucide-react'
+import { LayoutDashboard, List, FlaskConical, AlertTriangle, Menu, X } from 'lucide-react'
 import { useState } from 'react'
 
 /**
@@ -16,7 +9,7 @@ const primaryNavItems = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, path: '/dashboard' },
   { id: 'watchlists', label: 'Watchlists', icon: List, path: '/watchlists' },
   { id: 'backtest', label: 'Backtest', icon: FlaskConical, path: '/backtest' },
-  { id: 'notifications', label: 'Alerts', icon: Bell, path: '/notifications' },
+  { id: 'alerts', label: 'Alerts', icon: AlertTriangle, path: '/alerts' },
 ]
 
 /**
@@ -28,13 +21,13 @@ export default function MobileNav() {
   const navigate = useNavigate()
   const [showMenu, setShowMenu] = useState(false)
 
-  const handleNavClick = (path) => {
+  const handleNavClick = path => {
     navigate(path)
     setShowMenu(false)
   }
 
   // Check if current path matches any primary nav item
-  const isActiveRoute = (path) => {
+  const isActiveRoute = path => {
     if (path === '/dashboard' && location.pathname === '/') return true
     return location.pathname === path || location.pathname.startsWith(path + '/')
   }
@@ -42,7 +35,7 @@ export default function MobileNav() {
   return (
     <nav className="mobile-nav" aria-label="Mobile navigation">
       <div className="mobile-nav-container">
-        {primaryNavItems.map((item) => {
+        {primaryNavItems.map(item => {
           const Icon = item.icon
           const isActive = isActiveRoute(item.path)
 
@@ -88,23 +81,11 @@ export default function MobileNav() {
 /**
  * Extended navigation items for the menu overlay
  */
-import {
-  Newspaper,
-  PlayCircle,
-  Users,
-  BookOpen,
-  TrendingUp,
-  Star,
-  Settings,
-  HelpCircle,
-  LogOut
-} from 'lucide-react'
+import { Newspaper, Users, TrendingUp, Star, Settings, HelpCircle, LogOut } from 'lucide-react'
 
 const extendedNavItems = [
   { id: 'news', label: 'News', icon: Newspaper, path: '/news' },
-  { id: 'research', label: 'Research', icon: BookOpen, path: '/research' },
   { id: 'options', label: 'Options', icon: TrendingUp, path: '/options' },
-  { id: 'paper-trading', label: 'Paper Trading', icon: PlayCircle, path: '/paper-trading' },
   { id: 'social', label: 'Social Strategies', icon: Users, path: '/social' },
 ]
 
@@ -117,7 +98,7 @@ const utilityItems = [
  * MobileMenuOverlay - Full-screen menu for additional navigation
  */
 function MobileMenuOverlay({ currentPath, onNavigate, onClose }) {
-  const isActiveRoute = (path) => currentPath === path || currentPath.startsWith(path + '/')
+  const isActiveRoute = path => currentPath === path || currentPath.startsWith(path + '/')
 
   return (
     <>
@@ -135,7 +116,7 @@ function MobileMenuOverlay({ currentPath, onNavigate, onClose }) {
         <div className="mobile-menu-section">
           <div className="mobile-menu-section-title">Navigation</div>
           <div className="mobile-menu-items">
-            {extendedNavItems.map((item) => {
+            {extendedNavItems.map(item => {
               const Icon = item.icon
               const isActive = isActiveRoute(item.path)
 
@@ -156,7 +137,7 @@ function MobileMenuOverlay({ currentPath, onNavigate, onClose }) {
         <div className="mobile-menu-section">
           <div className="mobile-menu-section-title">Settings</div>
           <div className="mobile-menu-items">
-            {utilityItems.map((item) => {
+            {utilityItems.map(item => {
               const Icon = item.icon
 
               return (

@@ -89,6 +89,7 @@ export async function runBacktest(config) {
     assetType = 'stock',
     strategyId,
     customStrategy = null,
+    strategyParams = null, // Custom strategy parameters (e.g., RSI thresholds)
     startDate,
     endDate,
     initialCapital = 10000,
@@ -162,16 +163,22 @@ export async function runBacktest(config) {
     onProgress?.({ step: 'indicators', message: 'Calculating indicators...', progress: 30 })
 
     // Step 2: Calculate indicators for each symbol
+    // Determine custom SMA periods needed based on strategy and params
+    const customSmaPeriods = getCustomSmaPeriods(strategyId, strategyParams)
+    // Extract RSI period from strategy parameters (default: 14)
+    const rsiPeriod = strategyParams?.rsiPeriod || 14
+    const indicatorOptions = { customSmaPeriods, rsiPeriod }
+
     const symbolIndicators = new Map()
     for (const [symbol, data] of dataMap) {
-      const indicators = calculateAllIndicators(data.data)
+      const indicators = calculateAllIndicators(data.data, indicatorOptions)
       symbolIndicators.set(symbol, { data: data.data, indicators })
     }
 
     onProgress?.({ step: 'strategy', message: 'Running strategy...', progress: 50 })
 
-    // Step 3: Get the strategy function
-    const strategy = customStrategy || getStrategy(strategyId)
+    // Step 3: Get the strategy function with custom parameters
+    const strategy = customStrategy || getStrategy(strategyId, strategyParams)
     if (!strategy) {
       throw new Error(`Unknown strategy: ${strategyId}`)
     }
@@ -185,6 +192,7 @@ export async function runBacktest(config) {
       marginHistory,
       marginCalls,
       liquidations,
+      signalLog,
     } = runStrategySimulation({
       symbolIndicators,
       strategy,
@@ -223,6 +231,7 @@ export async function runBacktest(config) {
     // Add raw price data for portfolio analysis (correlation, etc.)
     results.symbolPriceData = {}
     for (const [symbol, { data }] of symbolIndicators) {
+      if (!data || !Array.isArray(data)) continue
       results.symbolPriceData[symbol] = data.map(d => ({
         date: d.date || d.timestamp,
         close: d.close || d.price,
@@ -232,6 +241,7 @@ export async function runBacktest(config) {
     // Add full OHLCV data for candlestick chart visualization
     results.ohlcvData = {}
     for (const [symbol, { data }] of symbolIndicators) {
+      if (!data || !Array.isArray(data)) continue
       results.ohlcvData[symbol] = data.map(d => ({
         date: d.date,
         open: d.open,
@@ -242,10 +252,32 @@ export async function runBacktest(config) {
       }))
     }
 
+    // Add indicator data for chart overlays
+    results.indicatorData = {}
+    for (const [symbol, { data, indicators }] of symbolIndicators) {
+      // Skip if data is invalid
+      if (!data || !Array.isArray(data)) continue
+      // Indicators are already arrays aligned with data - just pass them through
+      results.indicatorData[symbol] = {
+        dates: data.map(d => d.date),
+        sma20: indicators.sma20 || [],
+        sma50: indicators.sma50 || [],
+        sma200: indicators.sma200 || [],
+        ema26: indicators.ema26 || [],
+        rsi14: indicators.rsi14 || [],
+        bollingerUpper: indicators.bollingerBands?.upper || [],
+        bollingerMiddle: indicators.bollingerBands?.middle || [],
+        bollingerLower: indicators.bollingerBands?.lower || [],
+      }
+    }
+
     // Add margin/leverage data
     results.marginHistory = marginHistory || []
     results.marginCalls = marginCalls || []
     results.liquidations = liquidations || []
+
+    // Add signal log for debugging (limit to last 200 entries for UI)
+    results.signalLog = signalLog?.slice(-200) || []
 
     // Calculate margin-specific metrics
     if (marginHistory && marginHistory.length > 0) {
@@ -437,6 +469,7 @@ function runStrategySimulation({
   const marginHistory = [] // Track margin usage over time
   const marginCalls = [] // Track margin call events
   const liquidations = [] // Track forced liquidations
+  const signalLog = [] // Track signal generation for debugging
 
   // Track historical statistics for position sizing
   const tradeStats = {
@@ -734,7 +767,10 @@ function runStrategySimulation({
       }
     }
 
-    // Generate signals for each symbol
+    // Generate signals for each symbol - TWO-PHASE APPROACH
+    // Phase 1: Collect all signals first to count entry signals
+    const collectedSignals = []
+
     for (const [symbol, { bar, indicators, index }] of today.symbols) {
       // Skip if we already have a pending order for this symbol from risk management
       if (pendingOrders.some(o => o.symbol === symbol)) {
@@ -752,6 +788,20 @@ function runStrategySimulation({
         enableShortSelling,
       })
 
+      // Log signal for debugging (sample every 5th day or on action signals)
+      // to avoid memory bloat while still providing useful debug info
+      if (signal && (i % 5 === 0 || signal.action !== 'hold')) {
+        const logEntry = createSignalLogEntry(
+          today.date,
+          symbol,
+          signal,
+          indicators,
+          positions.get(symbol) || null,
+          strategy.name || 'Custom'
+        )
+        signalLog.push(logEntry)
+      }
+
       if (signal && signal.action !== 'hold') {
         // Check max open positions limit for new entries
         if (signal.action === 'buy' || signal.action === 'short') {
@@ -763,86 +813,113 @@ function runStrategySimulation({
           }
         }
 
-        // Calculate position size based on selected method
-        let quantity = signal.quantity
+        collectedSignals.push({
+          symbol,
+          signal,
+          bar,
+          indicators,
+        })
+      }
+    }
 
-        // Apply position sizing for buy or short orders without explicit quantity
-        if (
-          (signal.action === 'buy' || signal.action === 'short') &&
-          (!signal.quantity || signal.usePositionSizing)
-        ) {
-          quantity = calculatePositionSize(positionSizing, {
-            portfolioValue,
-            price: bar.close,
-            winRate,
-            avgWin,
-            avgLoss,
-            atr: indicators.atr14 || null,
-            currentPositions: currentPositionCount,
-            ...positionSizingParams,
-          })
-        }
+    // Phase 2: Calculate allocation based on number of entry signals
+    // Count how many are entry signals (buy/short) that need capital allocation
+    const entrySignals = collectedSignals.filter(
+      s => s.signal.action === 'buy' || s.signal.action === 'short'
+    )
+    const entrySignalCount = entrySignals.length
 
-        if (quantity > 0) {
-          // Check margin requirements for entry orders
-          if (signal.action === 'buy' || signal.action === 'short') {
-            // Calculate trade value for margin validation
-            // const tradeValue = quantity * bar.close
-            const marginValidation = validateTradeMargin(
-              marginAccount,
-              { action: signal.action, quantity },
-              bar.close
-            )
+    // Calculate per-symbol allocation for entry signals
+    // This ensures total allocation doesn't exceed available capital
+    const allocationPercent = positionSizingParams.percentage || 95
+    const perSymbolAllocation =
+      entrySignalCount > 0
+        ? (portfolioValue * (allocationPercent / 100)) / entrySignalCount
+        : portfolioValue * (allocationPercent / 100)
 
-            if (!marginValidation.allowed) {
-              // Try to reduce position size to fit margin
-              const availableMargin =
-                marginAccount.equity + marginAccount.unrealizedPnL - marginAccount.marginUsed
-              const maxTradeValue = availableMargin / marginAccount.config.initialMarginRequirement
-              const adjustedQuantity = Math.floor(maxTradeValue / bar.close)
+    // Phase 3: Create pending orders with proper position sizing
+    for (const { symbol, signal, bar, indicators } of collectedSignals) {
+      // Calculate position size based on selected method
+      let quantity = signal.quantity
 
-              if (adjustedQuantity <= 0) {
-                continue // Skip trade if no margin available
-              }
+      // Apply position sizing for buy or short orders without explicit quantity
+      if (
+        (signal.action === 'buy' || signal.action === 'short') &&
+        (!signal.quantity || signal.usePositionSizing)
+      ) {
+        // Use per-symbol allocation instead of full portfolioValue
+        quantity = calculatePositionSize(positionSizing, {
+          portfolioValue: perSymbolAllocation, // KEY FIX: Use divided allocation
+          price: bar.close,
+          winRate,
+          avgWin,
+          avgLoss,
+          atr: indicators.atr14 || null,
+          currentPositions: currentPositionCount,
+          ...positionSizingParams,
+          // Override percentage to 100% since we already divided allocation
+          percentage: 100,
+        })
+      }
 
-              quantity = adjustedQuantity
+      if (quantity > 0) {
+        // Check margin requirements for entry orders
+        if (signal.action === 'buy' || signal.action === 'short') {
+          // Calculate trade value for margin validation
+          // const tradeValue = quantity * bar.close
+          const marginValidation = validateTradeMargin(
+            marginAccount,
+            { action: signal.action, quantity },
+            bar.close
+          )
+
+          if (!marginValidation.allowed) {
+            // Try to reduce position size to fit margin
+            const availableMargin =
+              marginAccount.equity + marginAccount.unrealizedPnL - marginAccount.marginUsed
+            const maxTradeValue = availableMargin / marginAccount.config.initialMarginRequirement
+            const adjustedQuantity = Math.floor(maxTradeValue / bar.close)
+
+            if (adjustedQuantity <= 0) {
+              continue // Skip trade if no margin available
             }
+
+            quantity = adjustedQuantity
           }
-
-          // Calculate limit and stop prices based on order type
-          const limitOffset = orderTypeParams.limitOffsetPercent || 0.005
-          const stopOffset = orderTypeParams.stopTriggerPercent || 0.01
-          const signalPrice = bar.close
-          const isBuyAction = signal.action === 'buy' || signal.action === 'cover'
-
-          let limitPrice = null
-          let stopPrice = null
-
-          if (orderType === ORDER_TYPES.LIMIT || orderType === ORDER_TYPES.STOP_LIMIT) {
-            // Limit buy: below current price / Limit sell: above current price
-            limitPrice = isBuyAction
-              ? signalPrice * (1 - limitOffset)
-              : signalPrice * (1 + limitOffset)
-          }
-
-          if (orderType === ORDER_TYPES.STOP || orderType === ORDER_TYPES.STOP_LIMIT) {
-            // Stop buy: above current price (breakout) / Stop sell: below current price
-            stopPrice = isBuyAction
-              ? signalPrice * (1 + stopOffset)
-              : signalPrice * (1 - stopOffset)
-          }
-
-          pendingOrders.push({
-            symbol,
-            action: signal.action,
-            quantity,
-            signalPrice,
-            signalDate: today.date,
-            orderType,
-            limitPrice,
-            stopPrice,
-          })
         }
+
+        // Calculate limit and stop prices based on order type
+        const limitOffset = orderTypeParams.limitOffsetPercent || 0.005
+        const stopOffset = orderTypeParams.stopTriggerPercent || 0.01
+        const signalPrice = bar.close
+        const isBuyAction = signal.action === 'buy' || signal.action === 'cover'
+
+        let limitPrice = null
+        let stopPrice = null
+
+        if (orderType === ORDER_TYPES.LIMIT || orderType === ORDER_TYPES.STOP_LIMIT) {
+          // Limit buy: below current price / Limit sell: above current price
+          limitPrice = isBuyAction
+            ? signalPrice * (1 - limitOffset)
+            : signalPrice * (1 + limitOffset)
+        }
+
+        if (orderType === ORDER_TYPES.STOP || orderType === ORDER_TYPES.STOP_LIMIT) {
+          // Stop buy: above current price (breakout) / Stop sell: below current price
+          stopPrice = isBuyAction ? signalPrice * (1 + stopOffset) : signalPrice * (1 - stopOffset)
+        }
+
+        pendingOrders.push({
+          symbol,
+          action: signal.action,
+          quantity,
+          signalPrice,
+          signalDate: today.date,
+          orderType,
+          limitPrice,
+          stopPrice,
+          exitReason: signal.exitReason || null, // Propagate exit reason from signal
+        })
       }
     }
 
@@ -1028,6 +1105,77 @@ function runStrategySimulation({
     marginHistory,
     marginCalls,
     liquidations,
+    signalLog,
+  }
+}
+
+/**
+ * Create a signal log entry for debugging
+ * @param {string} date - Current date
+ * @param {string} symbol - Symbol being evaluated
+ * @param {Object} signal - Signal object from strategy
+ * @param {Object} indicators - Current indicator values
+ * @param {Object} position - Current position (if any)
+ * @param {string} strategyName - Name of strategy being used
+ * @returns {Object} Log entry for signal debugging
+ */
+function createSignalLogEntry(date, symbol, signal, indicators, position, _strategyName) {
+  // Determine primary indicator value based on strategy type
+  let indicatorValue = null
+  let indicatorClass = 'neutral'
+  let signalType = 'neutral'
+  let reason = ''
+
+  // Extract key indicator based on common patterns
+  if (indicators.rsi14 !== null && indicators.rsi14 !== undefined) {
+    indicatorValue = indicators.rsi14
+    if (indicatorValue < 30) {
+      indicatorClass = 'oversold'
+      signalType = 'oversold'
+    } else if (indicatorValue > 70) {
+      indicatorClass = 'overbought'
+      signalType = 'overbought'
+    }
+  } else if (indicators.sma50 !== null && indicators.sma200 !== null) {
+    // MA spread as percentage
+    const spread = ((indicators.sma50 - indicators.sma200) / indicators.sma200) * 100
+    indicatorValue = spread
+    if (spread > 0) {
+      indicatorClass = 'oversold' // bullish
+      signalType = 'golden_cross'
+    } else {
+      indicatorClass = 'overbought' // bearish
+      signalType = 'death_cross'
+    }
+  } else if (indicators.macdHistogram !== null && indicators.macdHistogram !== undefined) {
+    indicatorValue = indicators.macdHistogram
+    signalType = indicatorValue > 0 ? 'bullish' : 'bearish'
+    indicatorClass = indicatorValue > 0 ? 'oversold' : 'overbought'
+  }
+
+  // Build reason string
+  if (signal.action === 'hold') {
+    if (position && position.shares > 0) {
+      reason = 'Position open, no exit signal'
+    } else if (position && position.shares < 0) {
+      reason = 'Short position open, no cover signal'
+    } else {
+      reason = 'No entry conditions met'
+    }
+  } else {
+    reason = signal.exitReason || `${signal.action} signal triggered`
+  }
+
+  return {
+    date,
+    symbol,
+    action: signal.action,
+    indicatorValue,
+    indicatorClass,
+    signalType,
+    reason,
+    hasPosition: position && position.shares !== 0,
+    positionSize: position ? position.shares : 0,
   }
 }
 
@@ -1046,12 +1194,22 @@ function buildTimeline(symbolIndicators) {
   // Sort dates
   const sortedDates = [...allDates].sort()
 
-  // Build timeline
+  // Pre-build date-to-index maps for O(1) lookups instead of O(n) findIndex
+  const dateIndexMaps = new Map()
+  for (const [symbol, { data }] of symbolIndicators) {
+    const map = new Map()
+    for (let i = 0; i < data.length; i++) {
+      map.set(data[i].date, i)
+    }
+    dateIndexMaps.set(symbol, map)
+  }
+
+  // Build timeline using O(1) map lookups per symbol per date
   const timeline = sortedDates.map(date => {
     const symbols = new Map()
 
     for (const [symbol, { data, indicators }] of symbolIndicators) {
-      const index = data.findIndex(b => b.date === date)
+      const index = dateIndexMaps.get(symbol)?.get(date) ?? -1
       if (index >= 0) {
         symbols.set(symbol, {
           bar: data[index],
@@ -1129,12 +1287,19 @@ function executeOrder(order, executionPrice, cash, positions, commission, date, 
 
     // Update position - track cost basis WITHOUT commission (just share value)
     // Commission is a transaction cost, not part of the investment
-    const position = positions.get(symbol) || { shares: 0, avgCost: 0, totalCost: 0 }
+    // Also track total entry commission for accurate P&L calculation on sell
+    const position = positions.get(symbol) || {
+      shares: 0,
+      avgCost: 0,
+      totalCost: 0,
+      totalEntryCommission: 0,
+    }
     const newTotalCost = position.totalCost + tradeValue // Use tradeValue, not totalCost
     const newShares = position.shares + quantity
     position.avgCost = newTotalCost / newShares // avgCost is pure share cost, no commission
     position.shares = newShares
     position.totalCost = newTotalCost
+    position.totalEntryCommission = (position.totalEntryCommission || 0) + commissionAmount
     positions.set(symbol, position)
 
     return {
@@ -1168,19 +1333,30 @@ function executeOrder(order, executionPrice, cash, positions, commission, date, 
     // Cost basis is the original purchase price (without any commission)
     const costBasis = position.avgCost * sellQty
 
-    // P&L = what we received minus what we paid for shares minus commissions on both sides
-    // Since costBasis doesn't include buy commission, and proceeds already has sell commission deducted,
-    // we need to think about this correctly:
+    // Calculate proportional entry commission for the shares being sold
+    // If we bought 100 shares with $10 commission, selling 50 shares should allocate $5 entry commission
+    const entryCommissionForThisSale = position.totalEntryCommission
+      ? (position.totalEntryCommission * sellQty) / position.shares
+      : 0
+
+    // P&L = what we received minus what we paid for shares minus commissions on BOTH sides
     // - costBasis = original share cost (no commission)
     // - proceeds = sale value minus sell commission
-    // - But the buy commission was already deducted from cash, so it's reflected in the final portfolio value
-    // For the P&L on this trade, we show: proceeds - costBasis (net of sell commission)
-    const pnl = proceeds - costBasis
+    // - entryCommissionForThisSale = proportional buy-side commission
+    // Net P&L reflects the true profit/loss after all transaction costs
+    const pnl = proceeds - costBasis - entryCommissionForThisSale
 
+    // Update position: reduce shares and proportionally reduce tracked entry commission
+    const remainingEntryCommission = position.totalEntryCommission
+      ? position.totalEntryCommission - entryCommissionForThisSale
+      : 0
     position.shares -= sellQty
     if (position.shares === 0) {
       position.avgCost = 0
       position.totalCost = 0
+      position.totalEntryCommission = 0
+    } else {
+      position.totalEntryCommission = remainingEntryCommission
     }
 
     return {
@@ -1200,6 +1376,7 @@ function executeOrder(order, executionPrice, cash, positions, commission, date, 
         slippage: actualSlippage,
         slippagePct: basePrice ? ((basePrice - executionPrice) / basePrice) * 100 : 0,
         commission: commissionAmount,
+        entryCommission: entryCommissionForThisSale, // Track entry commission allocated to this sale
         exitReason: exitReason || null, // 'stop_loss', 'take_profit', 'trailing_stop', or null
       },
     }
@@ -1210,7 +1387,12 @@ function executeOrder(order, executionPrice, cash, positions, commission, date, 
     const proceeds = tradeValue - commissionAmount
 
     // Check if we have an existing position
-    const existingPosition = positions.get(symbol) || { shares: 0, avgCost: 0, totalCost: 0 }
+    const existingPosition = positions.get(symbol) || {
+      shares: 0,
+      avgCost: 0,
+      totalCost: 0,
+      totalEntryCommission: 0,
+    }
 
     // Can't short if we already have a long position
     if (existingPosition.shares > 0) {
@@ -1219,11 +1401,14 @@ function executeOrder(order, executionPrice, cash, positions, commission, date, 
 
     // For shorts, we receive proceeds but need margin (simplified: we hold proceeds)
     // Track short position with negative shares
+    // Also track entry commission for accurate P&L on cover
     const newShares = existingPosition.shares - quantity
     const newTotalCost = Math.abs(existingPosition.totalCost) + tradeValue
     existingPosition.shares = newShares
     existingPosition.avgCost = newTotalCost / Math.abs(newShares)
     existingPosition.totalCost = newTotalCost
+    existingPosition.totalEntryCommission =
+      (existingPosition.totalEntryCommission || 0) + commissionAmount
     positions.set(symbol, existingPosition)
 
     return {
@@ -1273,14 +1458,27 @@ function executeOrder(order, executionPrice, cash, positions, commission, date, 
     // Cost basis for short is the price we sold at
     const costBasis = position.avgCost * coverQty
 
-    // P&L for short = (sell price - buy back price) * shares
-    // costBasis = what we sold at, tradeValue = what we're buying back at
-    const pnl = costBasis - tradeValue - commissionAmount
+    // Calculate proportional entry commission for the shares being covered
+    const entryCommissionForThisCover = position.totalEntryCommission
+      ? (position.totalEntryCommission * coverQty) / Math.abs(position.shares)
+      : 0
 
+    // P&L for short = (sell price - buy back price) * shares - commissions on BOTH sides
+    // costBasis = what we sold at, tradeValue = what we're buying back at
+    // Include both short entry commission and cover commission
+    const pnl = costBasis - tradeValue - commissionAmount - entryCommissionForThisCover
+
+    // Update position: reduce short and proportionally reduce tracked entry commission
+    const remainingEntryCommission = position.totalEntryCommission
+      ? position.totalEntryCommission - entryCommissionForThisCover
+      : 0
     position.shares += coverQty // Reduce short position (move toward 0)
     if (position.shares === 0) {
       position.avgCost = 0
       position.totalCost = 0
+      position.totalEntryCommission = 0
+    } else {
+      position.totalEntryCommission = remainingEntryCommission
     }
 
     return {
@@ -1300,6 +1498,7 @@ function executeOrder(order, executionPrice, cash, positions, commission, date, 
         slippage: actualSlippage,
         slippagePct: basePrice ? ((executionPrice - basePrice) / basePrice) * 100 : 0,
         commission: commissionAmount,
+        entryCommission: entryCommissionForThisCover, // Track entry commission allocated to this cover
         exitReason: exitReason || null,
       },
     }
@@ -1389,27 +1588,86 @@ function calculateMonthlyReturns(equityWithDates) {
 }
 
 /**
- * Get strategy by ID
+ * Determine custom SMA periods needed based on strategy and parameters
+ * @param {string} strategyId - Strategy identifier
+ * @param {Object} strategyParams - Strategy parameters
+ * @returns {number[]} Array of SMA periods to calculate
  */
-function getStrategy(strategyId) {
+function getCustomSmaPeriods(strategyId, strategyParams) {
+  const periods = []
+
+  if (strategyId === 'ma_crossover' && strategyParams) {
+    const shortPeriod = strategyParams.shortPeriod
+    const longPeriod = strategyParams.longPeriod
+
+    // Add custom periods if they differ from standard 20/50/200
+    if (shortPeriod && ![20, 50, 200].includes(shortPeriod)) {
+      periods.push(shortPeriod)
+    }
+    if (longPeriod && ![20, 50, 200].includes(longPeriod)) {
+      periods.push(longPeriod)
+    }
+  }
+
+  if (strategyId === 'ma_crossover_fast' && strategyParams) {
+    const shortPeriod = strategyParams.shortPeriod
+    const longPeriod = strategyParams.longPeriod
+
+    if (shortPeriod && ![20, 50, 200].includes(shortPeriod)) {
+      periods.push(shortPeriod)
+    }
+    if (longPeriod && ![20, 50, 200].includes(longPeriod)) {
+      periods.push(longPeriod)
+    }
+  }
+
+  return periods
+}
+
+/**
+ * Get strategy by ID with optional custom parameters
+ * @param {string} strategyId - Strategy identifier
+ * @param {Object} customParams - Optional custom parameters to override defaults
+ * @returns {Object} Strategy object with generateSignal method
+ */
+function getStrategy(strategyId, customParams = null) {
   const strategies = {
     ma_crossover: maCrossoverStrategy,
+    ma_crossover_fast: maCrossoverFastStrategy,
     rsi_momentum: rsiMomentumStrategy,
+    rsi_aggressive: rsiAggressiveStrategy,
     breakout: breakoutStrategy,
     mean_reversion: meanReversionStrategy,
     trend_following: trendFollowingStrategy,
   }
 
-  return strategies[strategyId]
+  const strategy = strategies[strategyId]
+  if (!strategy) return null
+
+  // If custom parameters provided, wrap the strategy to inject them
+  if (customParams) {
+    return {
+      ...strategy,
+      generateSignal: args => strategy.generateSignal({ ...args, strategyParams: customParams }),
+    }
+  }
+
+  return strategy
 }
 
 // ============ Strategy Implementations ============
 
 /**
  * Moving Average Crossover Strategy
- * Buy when 50 SMA crosses above 200 SMA
- * Sell when 50 SMA crosses below 200 SMA
- * Short when 50 SMA crosses below 200 SMA (if enabled)
+ * Buy when fast SMA crosses above slow SMA (golden cross)
+ * Sell when fast SMA crosses below slow SMA (death cross)
+ * Short when death cross (if enabled)
+ *
+ * Configurable parameters:
+ * - shortPeriod: Fast MA period (default: 50)
+ * - longPeriod: Slow MA period (default: 200)
+ *
+ * Now supports custom periods - indicators are dynamically calculated.
  */
 const maCrossoverStrategy = {
   name: 'Moving Average Crossover',
@@ -1417,18 +1675,24 @@ const maCrossoverStrategy = {
 
   generateSignal({
     symbol: _symbol,
-    bar,
+    bar: _bar,
     indicators,
     index: _index,
     position,
     cash: _cash,
-    portfolioValue,
+    portfolioValue: _portfolioValue,
     enableShortSelling,
+    strategyParams = {},
   }) {
-    const sma50 = indicators.sma50
-    const sma200 = indicators.sma200
+    // Get configurable periods with defaults
+    const shortPeriod = strategyParams.shortPeriod ?? 50
+    const longPeriod = strategyParams.longPeriod ?? 200
 
-    if (sma50 === null || sma200 === null) {
+    // Get SMA values dynamically based on configured periods
+    const shortSma = indicators[`sma${shortPeriod}`]
+    const longSma = indicators[`sma${longPeriod}`]
+
+    if (shortSma === null || shortSma === undefined || longSma === null || longSma === undefined) {
       return { action: 'hold' }
     }
 
@@ -1437,30 +1701,94 @@ const maCrossoverStrategy = {
     const noPosition = !position || position.shares === 0
 
     // Golden cross - buy signal (or cover short)
-    if (sma50 > sma200) {
+    if (shortSma > longSma) {
       if (hasShortPosition) {
-        return { action: 'cover', quantity: Math.abs(position.shares) }
+        return {
+          action: 'cover',
+          quantity: Math.abs(position.shares),
+          exitReason: 'ma_golden_cross',
+        }
       }
       if (noPosition) {
-        const positionSize = portfolioValue * 0.95
-        const shares = Math.floor(positionSize / bar.close)
-        if (shares > 0) {
-          return { action: 'buy', quantity: shares }
-        }
+        return { action: 'buy', usePositionSizing: true }
       }
     }
 
     // Death cross - sell signal (or open short)
-    if (sma50 < sma200) {
+    if (shortSma < longSma) {
       if (hasLongPosition) {
-        return { action: 'sell', quantity: position.shares }
+        return { action: 'sell', quantity: position.shares, exitReason: 'ma_death_cross' }
       }
       if (enableShortSelling && noPosition) {
-        const positionSize = portfolioValue * 0.95
-        const shares = Math.floor(positionSize / bar.close)
-        if (shares > 0) {
-          return { action: 'short', quantity: shares }
+        return { action: 'short', usePositionSizing: true }
+      }
+    }
+
+    return { action: 'hold' }
+  },
+}
+
+/**
+ * MA Crossover Fast Strategy
+ * Uses 20/50 day MA for more frequent signals compared to standard 50/200
+ * Buy when fast SMA crosses above slow SMA
+ * Sell when fast SMA crosses below slow SMA
+ * Short when death cross (if enabled)
+ *
+ * Now supports custom periods - indicators are dynamically calculated.
+ */
+const maCrossoverFastStrategy = {
+  name: 'MA Crossover (Fast)',
+  description: '20/50 day MA for more frequent signals',
+
+  generateSignal({
+    symbol: _symbol,
+    bar: _bar,
+    indicators,
+    index: _index,
+    position,
+    cash: _cash,
+    portfolioValue: _portfolioValue,
+    enableShortSelling,
+    strategyParams = {},
+  }) {
+    // Get configurable periods with defaults
+    const shortPeriod = strategyParams.shortPeriod ?? 20
+    const longPeriod = strategyParams.longPeriod ?? 50
+
+    // Get SMA values dynamically based on configured periods
+    const shortSma = indicators[`sma${shortPeriod}`]
+    const longSma = indicators[`sma${longPeriod}`]
+
+    if (shortSma === null || shortSma === undefined || longSma === null || longSma === undefined) {
+      return { action: 'hold' }
+    }
+
+    const hasLongPosition = position && position.shares > 0
+    const hasShortPosition = position && position.shares < 0
+    const noPosition = !position || position.shares === 0
+
+    // Golden cross - buy signal (or cover short)
+    if (shortSma > longSma) {
+      if (hasShortPosition) {
+        return {
+          action: 'cover',
+          quantity: Math.abs(position.shares),
+          exitReason: 'ma_golden_cross',
         }
+      }
+      if (noPosition) {
+        return { action: 'buy', usePositionSizing: true }
+      }
+    }
+
+    // Death cross - sell signal (or open short)
+    if (shortSma < longSma) {
+      if (hasLongPosition) {
+        return { action: 'sell', quantity: position.shares, exitReason: 'ma_death_cross' }
+      }
+      if (enableShortSelling && noPosition) {
+        return { action: 'short', usePositionSizing: true }
       }
     }
 
@@ -1470,9 +1798,13 @@ const maCrossoverStrategy = {
 
 /**
  * RSI Momentum Strategy
- * Buy when RSI < 30 (oversold)
- * Sell when RSI > 70 (overbought)
- * Short when RSI > 70 (if enabled)
+ * Buy when RSI < oversoldThreshold (default: 30)
+ * Sell when RSI > overboughtThreshold (default: 70)
+ * Short when RSI > overboughtThreshold (if enabled)
+ *
+ * Configurable parameters:
+ * - oversoldThreshold: RSI level to trigger buy (default: 30)
+ * - overboughtThreshold: RSI level to trigger sell (default: 70)
  */
 const rsiMomentumStrategy = {
   name: 'RSI Momentum',
@@ -1480,13 +1812,18 @@ const rsiMomentumStrategy = {
 
   generateSignal({
     symbol: _symbol,
-    bar,
+    bar: _bar,
     indicators,
     position,
     cash: _cash,
-    portfolioValue,
+    portfolioValue: _portfolioValue,
     enableShortSelling,
+    strategyParams = {},
   }) {
+    // Get configurable thresholds with defaults
+    const oversoldThreshold = strategyParams.oversoldThreshold ?? 30
+    const overboughtThreshold = strategyParams.overboughtThreshold ?? 70
+
     const rsi = indicators.rsi14
 
     if (rsi === null) {
@@ -1498,30 +1835,85 @@ const rsiMomentumStrategy = {
     const noPosition = !position || position.shares === 0
 
     // Oversold - buy (or cover short)
-    if (rsi < 30) {
+    if (rsi < oversoldThreshold) {
       if (hasShortPosition) {
-        return { action: 'cover', quantity: Math.abs(position.shares) }
+        return { action: 'cover', quantity: Math.abs(position.shares), exitReason: 'rsi_oversold' }
       }
       if (noPosition) {
-        const positionSize = portfolioValue * 0.95
-        const shares = Math.floor(positionSize / bar.close)
-        if (shares > 0) {
-          return { action: 'buy', quantity: shares }
-        }
+        return { action: 'buy', usePositionSizing: true }
       }
     }
 
     // Overbought - sell (or open short)
-    if (rsi > 70) {
+    if (rsi > overboughtThreshold) {
       if (hasLongPosition) {
-        return { action: 'sell', quantity: position.shares }
+        return { action: 'sell', quantity: position.shares, exitReason: 'rsi_overbought' }
       }
       if (enableShortSelling && noPosition) {
-        const positionSize = portfolioValue * 0.95
-        const shares = Math.floor(positionSize / bar.close)
-        if (shares > 0) {
-          return { action: 'short', quantity: shares }
-        }
+        return { action: 'short', usePositionSizing: true }
+      }
+    }
+
+    return { action: 'hold' }
+  },
+}
+
+/**
+ * RSI Aggressive Strategy
+ * More frequent trades with 20/80 thresholds (compared to 30/70 for standard RSI)
+ * Buy when RSI < oversoldThreshold (default: 20)
+ * Sell when RSI > overboughtThreshold (default: 80)
+ * Short when RSI > overboughtThreshold (if enabled)
+ *
+ * Configurable parameters:
+ * - oversoldThreshold: RSI level to trigger buy (default: 20)
+ * - overboughtThreshold: RSI level to trigger sell (default: 80)
+ */
+const rsiAggressiveStrategy = {
+  name: 'RSI Aggressive',
+  description: 'More frequent trades with 20/80 thresholds',
+
+  generateSignal({
+    symbol: _symbol,
+    bar: _bar,
+    indicators,
+    position,
+    cash: _cash,
+    portfolioValue: _portfolioValue,
+    enableShortSelling,
+    strategyParams = {},
+  }) {
+    // Get configurable thresholds with aggressive defaults (20/80)
+    const oversoldThreshold = strategyParams.oversoldThreshold ?? 20
+    const overboughtThreshold = strategyParams.overboughtThreshold ?? 80
+
+    const rsi = indicators.rsi14
+
+    if (rsi === null) {
+      return { action: 'hold' }
+    }
+
+    const hasLongPosition = position && position.shares > 0
+    const hasShortPosition = position && position.shares < 0
+    const noPosition = !position || position.shares === 0
+
+    // Oversold - buy (or cover short)
+    if (rsi < oversoldThreshold) {
+      if (hasShortPosition) {
+        return { action: 'cover', quantity: Math.abs(position.shares), exitReason: 'rsi_oversold' }
+      }
+      if (noPosition) {
+        return { action: 'buy', usePositionSizing: true }
+      }
+    }
+
+    // Overbought - sell (or open short)
+    if (rsi > overboughtThreshold) {
+      if (hasLongPosition) {
+        return { action: 'sell', quantity: position.shares, exitReason: 'rsi_overbought' }
+      }
+      if (enableShortSelling && noPosition) {
+        return { action: 'short', usePositionSizing: true }
       }
     }
 
@@ -1545,7 +1937,7 @@ const breakoutStrategy = {
     indicators,
     position,
     cash: _cash,
-    portfolioValue,
+    portfolioValue: _portfolioValue,
     enableShortSelling,
   }) {
     const highest52 = indicators.highest52Week
@@ -1563,34 +1955,34 @@ const breakoutStrategy = {
     // New 52-week high - buy (or cover short)
     if (bar.high >= highest52) {
       if (hasShortPosition) {
-        return { action: 'cover', quantity: Math.abs(position.shares) }
+        return {
+          action: 'cover',
+          quantity: Math.abs(position.shares),
+          exitReason: 'breakout_52w_high',
+        }
       }
       if (noPosition) {
-        const positionSize = portfolioValue * 0.95
-        const shares = Math.floor(positionSize / bar.close)
-        if (shares > 0) {
-          return { action: 'buy', quantity: shares }
-        }
+        return { action: 'buy', usePositionSizing: true }
       }
     }
 
     // Price below 20 SMA - exit long
     if (bar.close < sma20 && hasLongPosition) {
-      return { action: 'sell', quantity: position.shares }
+      return { action: 'sell', quantity: position.shares, exitReason: 'price_below_sma20' }
     }
 
     // New 52-week low - short (if enabled)
     if (enableShortSelling && lowest52 !== null && bar.low <= lowest52 && noPosition) {
-      const positionSize = portfolioValue * 0.95
-      const shares = Math.floor(positionSize / bar.close)
-      if (shares > 0) {
-        return { action: 'short', quantity: shares }
-      }
+      return { action: 'short', usePositionSizing: true }
     }
 
     // Price above 20 SMA - exit short
     if (bar.close > sma20 && hasShortPosition) {
-      return { action: 'cover', quantity: Math.abs(position.shares) }
+      return {
+        action: 'cover',
+        quantity: Math.abs(position.shares),
+        exitReason: 'price_above_sma20',
+      }
     }
 
     return { action: 'hold' }
@@ -1613,7 +2005,7 @@ const meanReversionStrategy = {
     indicators,
     position,
     cash: _cash,
-    portfolioValue,
+    portfolioValue: _portfolioValue,
     enableShortSelling,
   }) {
     const bb = indicators.bollingerBands
@@ -1628,28 +2020,24 @@ const meanReversionStrategy = {
     // Price at lower band - buy (or cover short)
     if (bar.low <= bb.lower) {
       if (hasShortPosition) {
-        return { action: 'cover', quantity: Math.abs(position.shares) }
+        return {
+          action: 'cover',
+          quantity: Math.abs(position.shares),
+          exitReason: 'bollinger_lower_band',
+        }
       }
       if (noPosition) {
-        const positionSize = portfolioValue * 0.95
-        const shares = Math.floor(positionSize / bar.close)
-        if (shares > 0) {
-          return { action: 'buy', quantity: shares }
-        }
+        return { action: 'buy', usePositionSizing: true }
       }
     }
 
     // Price at upper band - sell (or open short)
     if (bar.high >= bb.upper) {
       if (hasLongPosition) {
-        return { action: 'sell', quantity: position.shares }
+        return { action: 'sell', quantity: position.shares, exitReason: 'bollinger_upper_band' }
       }
       if (enableShortSelling && noPosition) {
-        const positionSize = portfolioValue * 0.95
-        const shares = Math.floor(positionSize / bar.close)
-        if (shares > 0) {
-          return { action: 'short', quantity: shares }
-        }
+        return { action: 'short', usePositionSizing: true }
       }
     }
 
@@ -1673,7 +2061,7 @@ const trendFollowingStrategy = {
     indicators,
     position,
     cash: _cash,
-    portfolioValue,
+    portfolioValue: _portfolioValue,
     enableShortSelling,
   }) {
     const ema26 = indicators.ema26
@@ -1697,34 +2085,34 @@ const trendFollowingStrategy = {
     // Uptrend confirmed - buy (or cover short)
     if (isUptrend) {
       if (hasShortPosition) {
-        return { action: 'cover', quantity: Math.abs(position.shares) }
+        return {
+          action: 'cover',
+          quantity: Math.abs(position.shares),
+          exitReason: 'trend_reversal_up',
+        }
       }
       if (noPosition) {
-        const positionSize = portfolioValue * 0.95
-        const shares = Math.floor(positionSize / bar.close)
-        if (shares > 0) {
-          return { action: 'buy', quantity: shares }
-        }
+        return { action: 'buy', usePositionSizing: true }
       }
     }
 
     // Trend weakening - sell long
     if ((bar.close < ema26 || histogram < 0) && hasLongPosition) {
-      return { action: 'sell', quantity: position.shares }
+      return { action: 'sell', quantity: position.shares, exitReason: 'trend_weakening' }
     }
 
     // Downtrend confirmed - short (if enabled)
     if (enableShortSelling && isDowntrend && noPosition) {
-      const positionSize = portfolioValue * 0.95
-      const shares = Math.floor(positionSize / bar.close)
-      if (shares > 0) {
-        return { action: 'short', quantity: shares }
-      }
+      return { action: 'short', usePositionSizing: true }
     }
 
     // Trend reversing up - cover short
     if ((bar.close > ema26 || histogram > 0) && hasShortPosition) {
-      return { action: 'cover', quantity: Math.abs(position.shares) }
+      return {
+        action: 'cover',
+        quantity: Math.abs(position.shares),
+        exitReason: 'trend_reversal_up',
+      }
     }
 
     return { action: 'hold' }

@@ -1,24 +1,21 @@
-import { useState, useMemo } from 'react'
-import {
-  TrendingUp,
-  TrendingDown,
-  Info,
-  ChevronDown,
-  ChevronUp,
-  Plus,
-  RefreshCw
-} from 'lucide-react'
-import {
-  blackScholes,
-  calculateGreeks,
-  daysToYears
-} from '../../services/options/optionsPricing'
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react'
+import { TrendingUp, TrendingDown, Info, Plus, RefreshCw } from 'lucide-react'
+import { blackScholes, calculateGreeks, daysToYears } from '../../services/options/optionsPricing'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
+import SegmentedControl from '../common/SegmentedControl'
+import ExpirationPills from './ExpirationPills'
+import MobileOptionsChain from './MobileOptionsChain'
 
 /**
  * Options Chain Component
  *
- * Displays call and put options for a given underlying with
- * strike prices, premiums, and Greeks.
+ * Professional options chain with:
+ * - Calls/Puts single-view toggle (no "Both" mode)
+ * - Always-visible IV and Delta columns
+ * - Greeks tooltip on Delta hover
+ * - ATM/ITM/OTM visual indicators
+ * - Quick trade buttons
+ * - Mobile-responsive card layout
  */
 export default function OptionsChain({
   symbol,
@@ -30,29 +27,88 @@ export default function OptionsChain({
   onOptionSelect,
   volatility = 0.3,
   riskFreeRate = 0.05,
-  loading = false
+  loading = false,
 }) {
-  const [showGreeks, setShowGreeks] = useState(false)
-  const [strikeFilter, setStrikeFilter] = useState('near') // 'all', 'itm', 'otm', 'near'
+  const [strikeFilter, setStrikeFilter] = useState('near')
   const [selectedOptions, setSelectedOptions] = useState([])
+  const [chainView, setChainView] = useState('calls') // 'calls' | 'puts'
+  const [scrollState, setScrollState] = useState({ canScrollLeft: false, canScrollRight: false })
+  const tableWrapperRef = useRef(null)
+
+  const isMobile = useMediaQuery('(max-width: 768px)')
+
+  // Update scroll indicators
+  const updateScrollState = useCallback(() => {
+    const wrapper = tableWrapperRef.current
+    if (!wrapper) return
+
+    setScrollState({
+      canScrollLeft: wrapper.scrollLeft > 10,
+      canScrollRight: wrapper.scrollLeft < wrapper.scrollWidth - wrapper.clientWidth - 10,
+    })
+  }, [])
+
+  // Attach scroll listener
+  useEffect(() => {
+    const wrapper = tableWrapperRef.current
+    if (!wrapper) return
+
+    updateScrollState()
+    wrapper.addEventListener('scroll', updateScrollState, { passive: true })
+    window.addEventListener('resize', updateScrollState)
+
+    return () => {
+      wrapper.removeEventListener('scroll', updateScrollState)
+      window.removeEventListener('resize', updateScrollState)
+    }
+  }, [updateScrollState, chainData])
+
+  // View toggle options
+  const viewOptions = [
+    { value: 'calls', label: 'Calls', icon: TrendingUp },
+    { value: 'puts', label: 'Puts', icon: TrendingDown },
+  ]
+
+  // Calculate moneyness intensity (0-3 scale for CSS classes)
+  const getMoneyness = (strike, price, type) => {
+    const diff = type === 'call' ? price - strike : strike - price
+    const percent = diff / price
+    if (percent <= 0) return 0
+    if (percent < 0.05) return 1
+    if (percent < 0.1) return 2
+    return 3
+  }
 
   // Calculate theoretical prices if not provided
   const enrichedChain = useMemo(() => {
     if (!underlyingPrice || !selectedExpiration) return []
 
-    const daysToExp = Math.ceil(
-      (new Date(selectedExpiration) - new Date()) / (1000 * 60 * 60 * 24)
-    )
+    const daysToExp = Math.ceil((new Date(selectedExpiration) - new Date()) / (1000 * 60 * 60 * 24))
     const T = daysToYears(daysToExp)
 
-    // If we have chain data, use it; otherwise generate theoretical chain
     if (chainData.length > 0) {
       return chainData.map(row => ({
         ...row,
         callITM: row.strike < underlyingPrice,
         putITM: row.strike > underlyingPrice,
-        callGreeks: calculateGreeks('call', underlyingPrice, row.strike, T, riskFreeRate, row.callIV || volatility),
-        putGreeks: calculateGreeks('put', underlyingPrice, row.strike, T, riskFreeRate, row.putIV || volatility)
+        callMoneyness: getMoneyness(row.strike, underlyingPrice, 'call'),
+        putMoneyness: getMoneyness(row.strike, underlyingPrice, 'put'),
+        callGreeks: calculateGreeks(
+          'call',
+          underlyingPrice,
+          row.strike,
+          T,
+          riskFreeRate,
+          row.callIV || volatility
+        ),
+        putGreeks: calculateGreeks(
+          'put',
+          underlyingPrice,
+          row.strike,
+          T,
+          riskFreeRate,
+          row.putIV || volatility
+        ),
       }))
     }
 
@@ -61,7 +117,14 @@ export default function OptionsChain({
     return strikes.map(strike => {
       const callPrice = blackScholes('call', underlyingPrice, strike, T, riskFreeRate, volatility)
       const putPrice = blackScholes('put', underlyingPrice, strike, T, riskFreeRate, volatility)
-      const callGreeks = calculateGreeks('call', underlyingPrice, strike, T, riskFreeRate, volatility)
+      const callGreeks = calculateGreeks(
+        'call',
+        underlyingPrice,
+        strike,
+        T,
+        riskFreeRate,
+        volatility
+      )
       const putGreeks = calculateGreeks('put', underlyingPrice, strike, T, riskFreeRate, volatility)
 
       return {
@@ -74,6 +137,7 @@ export default function OptionsChain({
         callIV: volatility,
         callGreeks,
         callITM: strike < underlyingPrice,
+        callMoneyness: getMoneyness(strike, underlyingPrice, 'call'),
         putBid: Math.max(0, putPrice - 0.05),
         putAsk: putPrice + 0.05,
         putLast: putPrice,
@@ -81,29 +145,30 @@ export default function OptionsChain({
         putOpenInt: Math.floor(Math.random() * 5000),
         putIV: volatility,
         putGreeks,
-        putITM: strike > underlyingPrice
+        putITM: strike > underlyingPrice,
+        putMoneyness: getMoneyness(strike, underlyingPrice, 'put'),
       }
     })
   }, [chainData, underlyingPrice, selectedExpiration, volatility, riskFreeRate])
 
-  // Filter strikes based on selection
+  // Filter strikes based on selection (view-aware for single-view mode)
   const filteredChain = useMemo(() => {
     if (strikeFilter === 'all') return enrichedChain
 
     return enrichedChain.filter(row => {
       if (strikeFilter === 'itm') {
-        return row.callITM || row.putITM
+        return chainView === 'calls' ? row.callITM : row.putITM
       }
       if (strikeFilter === 'otm') {
-        return !row.callITM && !row.putITM
+        return chainView === 'calls' ? !row.callITM : !row.putITM
       }
       if (strikeFilter === 'near') {
         const percentAway = Math.abs(row.strike - underlyingPrice) / underlyingPrice
-        return percentAway <= 0.1 // Within 10% of current price
+        return percentAway <= 0.1
       }
       return true
     })
-  }, [enrichedChain, strikeFilter, underlyingPrice])
+  }, [enrichedChain, strikeFilter, underlyingPrice, chainView])
 
   const handleOptionClick = (type, strike, data) => {
     const option = {
@@ -113,7 +178,7 @@ export default function OptionsChain({
       greeks: type === 'call' ? data.callGreeks : data.putGreeks,
       iv: type === 'call' ? data.callIV : data.putIV,
       bid: type === 'call' ? data.callBid : data.putBid,
-      ask: type === 'call' ? data.callAsk : data.putAsk
+      ask: type === 'call' ? data.callAsk : data.putAsk,
     }
 
     setSelectedOptions(prev => {
@@ -129,15 +194,42 @@ export default function OptionsChain({
     }
   }
 
-  const formatPrice = (price) => {
+  // Quick trade action - directly add with position
+  const handleQuickTrade = (e, type, strike, data, position) => {
+    e.stopPropagation()
+    const option = {
+      type,
+      strike,
+      premium: type === 'call' ? data.callLast : data.putLast,
+      greeks: type === 'call' ? data.callGreeks : data.putGreeks,
+      iv: type === 'call' ? data.callIV : data.putIV,
+      bid: type === 'call' ? data.callBid : data.putBid,
+      ask: type === 'call' ? data.callAsk : data.putAsk,
+      position, // 'long' or 'short'
+    }
+
+    if (onOptionSelect) {
+      onOptionSelect(option)
+    }
+  }
+
+  const formatPrice = price => {
     if (price === null || price === undefined) return '-'
     return price.toFixed(2)
   }
 
-  const formatVolume = (vol) => {
+  const formatVolume = vol => {
     if (!vol) return '-'
     if (vol >= 1000) return `${(vol / 1000).toFixed(1)}K`
     return vol.toString()
+  }
+
+  // IV color class based on level
+  const getIVClass = iv => {
+    const pct = (iv || 0) * 100
+    if (pct > 50) return 'iv-high'
+    if (pct < 25) return 'iv-low'
+    return ''
   }
 
   if (!underlyingPrice) {
@@ -146,6 +238,50 @@ export default function OptionsChain({
         <Info size={24} />
         <p>Select a symbol to view options chain</p>
       </div>
+    )
+  }
+
+  // Inline Greeks tooltip for Delta cell hover
+  const GreeksTooltip = ({ greeks }) => (
+    <span className="greeks-hover-tooltip">
+      <span className="greeks-tooltip-content">
+        <span className="tooltip-row">
+          <span className="tooltip-label">Delta</span>
+          <span className="tooltip-val">{greeks?.delta?.toFixed(4) || '-'}</span>
+        </span>
+        <span className="tooltip-row">
+          <span className="tooltip-label">Gamma</span>
+          <span className="tooltip-val">{greeks?.gamma?.toFixed(4) || '-'}</span>
+        </span>
+        <span className="tooltip-row">
+          <span className="tooltip-label">Theta</span>
+          <span className="tooltip-val">{greeks?.theta?.toFixed(4) || '-'}</span>
+        </span>
+        <span className="tooltip-row">
+          <span className="tooltip-label">Vega</span>
+          <span className="tooltip-val">{greeks?.vega?.toFixed(4) || '-'}</span>
+        </span>
+      </span>
+    </span>
+  )
+
+  // Mobile view
+  if (isMobile) {
+    return (
+      <MobileOptionsChain
+        symbol={symbol}
+        underlyingPrice={underlyingPrice}
+        expirationDates={expirationDates}
+        selectedExpiration={selectedExpiration}
+        onExpirationChange={onExpirationChange}
+        chainData={filteredChain}
+        chainView={chainView}
+        onChainViewChange={setChainView}
+        onOptionSelect={handleOptionClick}
+        selectedOptions={selectedOptions}
+        loading={loading}
+        viewOptions={viewOptions}
+      />
     )
   }
 
@@ -159,28 +295,19 @@ export default function OptionsChain({
         </div>
 
         <div className="chain-controls">
-          {/* Expiration Selector */}
-          <select
-            value={selectedExpiration || ''}
-            onChange={(e) => onExpirationChange?.(e.target.value)}
-            className="expiration-select"
-          >
-            <option value="">Select Expiration</option>
-            {expirationDates.map(date => (
-              <option key={date} value={date}>
-                {new Date(date).toLocaleDateString('en-US', {
-                  month: 'short',
-                  day: 'numeric',
-                  year: 'numeric'
-                })}
-              </option>
-            ))}
-          </select>
+          {/* View Toggle - Calls/Puts */}
+          <SegmentedControl
+            options={viewOptions}
+            value={chainView}
+            onChange={setChainView}
+            size="sm"
+            ariaLabel="Option type view"
+          />
 
           {/* Strike Filter */}
           <select
             value={strikeFilter}
-            onChange={(e) => setStrikeFilter(e.target.value)}
+            onChange={e => setStrikeFilter(e.target.value)}
             className="strike-filter"
           >
             <option value="near">Near the Money</option>
@@ -189,133 +316,158 @@ export default function OptionsChain({
             <option value="otm">Out of Money</option>
           </select>
 
-          {/* Greeks Toggle */}
-          <button
-            className={`greeks-toggle ${showGreeks ? 'active' : ''}`}
-            onClick={() => setShowGreeks(!showGreeks)}
-          >
-            Greeks {showGreeks ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-          </button>
-
           {loading && <RefreshCw size={16} className="spinning" />}
         </div>
       </div>
 
+      {/* Expiration Pills */}
+      <ExpirationPills
+        dates={expirationDates}
+        selected={selectedExpiration}
+        onChange={onExpirationChange}
+        loading={loading}
+      />
+
       {/* Chain Table */}
-      <div className="chain-table-wrapper">
-        <table className="chain-table">
-          <thead>
-            <tr>
-              {/* Calls */}
-              <th className="calls-header" colSpan={showGreeks ? 9 : 5}>
-                <TrendingUp size={14} />
-                CALLS
-              </th>
-              {/* Strike */}
-              <th className="strike-header">Strike</th>
-              {/* Puts */}
-              <th className="puts-header" colSpan={showGreeks ? 9 : 5}>
-                <TrendingDown size={14} />
-                PUTS
-              </th>
-            </tr>
-            <tr className="subheader">
-              {/* Call columns */}
-              <th>Last</th>
-              <th>Bid</th>
-              <th>Ask</th>
-              <th>Vol</th>
-              <th>OI</th>
-              {showGreeks && (
-                <>
-                  <th>IV</th>
-                  <th>Δ</th>
-                  <th>Γ</th>
-                  <th>Θ</th>
-                </>
-              )}
-              {/* Strike */}
-              <th></th>
-              {/* Put columns */}
-              <th>Last</th>
-              <th>Bid</th>
-              <th>Ask</th>
-              <th>Vol</th>
-              <th>OI</th>
-              {showGreeks && (
-                <>
-                  <th>IV</th>
-                  <th>Δ</th>
-                  <th>Γ</th>
-                  <th>Θ</th>
-                </>
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {filteredChain.map(row => {
-              const isATM = Math.abs(row.strike - underlyingPrice) / underlyingPrice < 0.01
-              const callSelected = selectedOptions.some(o => o.type === 'call' && o.strike === row.strike)
-              const putSelected = selectedOptions.some(o => o.type === 'put' && o.strike === row.strike)
+      <div className="chain-table-container">
+        <div ref={tableWrapperRef} className="chain-table-wrapper">
+          <table className="chain-table">
+            <thead>
+              <tr className="chain-table-header">
+                {chainView === 'calls' && (
+                  <>
+                    <th className="action-col"></th>
+                    <th className="price-col">Last</th>
+                    <th className="price-col">Bid</th>
+                    <th className="price-col">Ask</th>
+                    <th className="volume-col">Vol</th>
+                    <th className="oi-col">OI</th>
+                    <th className="strike-col">Strike</th>
+                    <th className="iv-col">IV</th>
+                    <th className="delta-col">Delta</th>
+                  </>
+                )}
+                {chainView === 'puts' && (
+                  <>
+                    <th className="strike-col">Strike</th>
+                    <th className="iv-col">IV</th>
+                    <th className="delta-col">Delta</th>
+                    <th className="price-col">Last</th>
+                    <th className="price-col">Bid</th>
+                    <th className="price-col">Ask</th>
+                    <th className="volume-col">Vol</th>
+                    <th className="oi-col">OI</th>
+                    <th className="action-col"></th>
+                  </>
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {filteredChain.map(row => {
+                const isATM = Math.abs(row.strike - underlyingPrice) / underlyingPrice < 0.01
+                const isITM = chainView === 'calls' ? row.callITM : row.putITM
+                const moneyness = chainView === 'calls' ? row.callMoneyness : row.putMoneyness
+                const isSelected =
+                  chainView === 'calls'
+                    ? selectedOptions.some(o => o.type === 'call' && o.strike === row.strike)
+                    : selectedOptions.some(o => o.type === 'put' && o.strike === row.strike)
 
-              return (
-                <tr
-                  key={row.strike}
-                  className={`
+                return (
+                  <tr
+                    key={row.strike}
+                    className={`
+                    chain-row
                     ${isATM ? 'atm-row' : ''}
-                    ${row.callITM ? 'call-itm' : ''}
-                    ${row.putITM ? 'put-itm' : ''}
+                    ${isITM ? `itm-row itm-${moneyness} ${chainView}-itm` : 'otm-row'}
                   `}
-                >
-                  {/* Call side */}
-                  <td
-                    className={`call-cell clickable ${callSelected ? 'selected' : ''}`}
-                    onClick={() => handleOptionClick('call', row.strike, row)}
                   >
-                    {formatPrice(row.callLast)}
-                  </td>
-                  <td className="call-cell bid">{formatPrice(row.callBid)}</td>
-                  <td className="call-cell ask">{formatPrice(row.callAsk)}</td>
-                  <td className="call-cell volume">{formatVolume(row.callVolume)}</td>
-                  <td className="call-cell oi">{formatVolume(row.callOpenInt)}</td>
-                  {showGreeks && (
-                    <>
-                      <td className="call-cell iv">{((row.callIV || volatility) * 100).toFixed(1)}%</td>
-                      <td className="call-cell delta">{row.callGreeks?.delta?.toFixed(2)}</td>
-                      <td className="call-cell gamma">{row.callGreeks?.gamma?.toFixed(4)}</td>
-                      <td className="call-cell theta">{row.callGreeks?.theta?.toFixed(2)}</td>
-                    </>
-                  )}
+                    {chainView === 'calls' && (
+                      <>
+                        <td className="action-col">
+                          <button
+                            className="quick-trade-btn buy"
+                            onClick={e => handleQuickTrade(e, 'call', row.strike, row, 'long')}
+                            title="Buy Call"
+                            aria-label={`Buy ${row.strike} call`}
+                          >
+                            <Plus size={14} />
+                          </button>
+                        </td>
+                        <td
+                          className={`price-cell clickable ${isSelected ? 'selected' : ''}`}
+                          onClick={() => handleOptionClick('call', row.strike, row)}
+                        >
+                          {formatPrice(row.callLast)}
+                        </td>
+                        <td className="price-cell bid">{formatPrice(row.callBid)}</td>
+                        <td className="price-cell ask">{formatPrice(row.callAsk)}</td>
+                        <td className="volume-cell">{formatVolume(row.callVolume)}</td>
+                        <td className="oi-cell">{formatVolume(row.callOpenInt)}</td>
+                        <td className={`strike-cell ${isATM ? 'atm' : ''}`}>
+                          <span className="strike-price">{row.strike.toFixed(2)}</span>
+                          {isATM && <span className="atm-badge">ATM</span>}
+                        </td>
+                        <td className={`iv-cell ${getIVClass(row.callIV)}`}>
+                          {((row.callIV || volatility) * 100).toFixed(1)}%
+                        </td>
+                        <td className="delta-cell">
+                          <span className="delta-value">
+                            {row.callGreeks?.delta?.toFixed(2)}
+                            <GreeksTooltip greeks={row.callGreeks} />
+                          </span>
+                        </td>
+                      </>
+                    )}
 
-                  {/* Strike */}
-                  <td className={`strike-cell ${isATM ? 'atm' : ''}`}>
-                    <span className="strike-price">{row.strike.toFixed(2)}</span>
-                  </td>
+                    {chainView === 'puts' && (
+                      <>
+                        <td className={`strike-cell ${isATM ? 'atm' : ''}`}>
+                          <span className="strike-price">{row.strike.toFixed(2)}</span>
+                          {isATM && <span className="atm-badge">ATM</span>}
+                        </td>
+                        <td className={`iv-cell ${getIVClass(row.putIV)}`}>
+                          {((row.putIV || volatility) * 100).toFixed(1)}%
+                        </td>
+                        <td className="delta-cell">
+                          <span className="delta-value">
+                            {row.putGreeks?.delta?.toFixed(2)}
+                            <GreeksTooltip greeks={row.putGreeks} />
+                          </span>
+                        </td>
+                        <td
+                          className={`price-cell clickable ${isSelected ? 'selected' : ''}`}
+                          onClick={() => handleOptionClick('put', row.strike, row)}
+                        >
+                          {formatPrice(row.putLast)}
+                        </td>
+                        <td className="price-cell bid">{formatPrice(row.putBid)}</td>
+                        <td className="price-cell ask">{formatPrice(row.putAsk)}</td>
+                        <td className="volume-cell">{formatVolume(row.putVolume)}</td>
+                        <td className="oi-cell">{formatVolume(row.putOpenInt)}</td>
+                        <td className="action-col">
+                          <button
+                            className="quick-trade-btn buy"
+                            onClick={e => handleQuickTrade(e, 'put', row.strike, row, 'long')}
+                            title="Buy Put"
+                            aria-label={`Buy ${row.strike} put`}
+                          >
+                            <Plus size={14} />
+                          </button>
+                        </td>
+                      </>
+                    )}
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
 
-                  {/* Put side */}
-                  <td
-                    className={`put-cell clickable ${putSelected ? 'selected' : ''}`}
-                    onClick={() => handleOptionClick('put', row.strike, row)}
-                  >
-                    {formatPrice(row.putLast)}
-                  </td>
-                  <td className="put-cell bid">{formatPrice(row.putBid)}</td>
-                  <td className="put-cell ask">{formatPrice(row.putAsk)}</td>
-                  <td className="put-cell volume">{formatVolume(row.putVolume)}</td>
-                  <td className="put-cell oi">{formatVolume(row.putOpenInt)}</td>
-                  {showGreeks && (
-                    <>
-                      <td className="put-cell iv">{((row.putIV || volatility) * 100).toFixed(1)}%</td>
-                      <td className="put-cell delta">{row.putGreeks?.delta?.toFixed(2)}</td>
-                      <td className="put-cell gamma">{row.putGreeks?.gamma?.toFixed(4)}</td>
-                      <td className="put-cell theta">{row.putGreeks?.theta?.toFixed(2)}</td>
-                    </>
-                  )}
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
+        {/* Scroll fade indicators */}
+        {scrollState.canScrollLeft && <div className="chain-scroll-fade chain-scroll-fade--left" />}
+        {scrollState.canScrollRight && (
+          <div className="chain-scroll-fade chain-scroll-fade--right" />
+        )}
       </div>
 
       {/* Selected Options Summary */}
@@ -333,9 +485,11 @@ export default function OptionsChain({
                 <span className="opt-premium">${opt.premium.toFixed(2)}</span>
                 <button
                   className="remove-btn"
-                  onClick={() => setSelectedOptions(prev =>
-                    prev.filter(o => !(o.type === opt.type && o.strike === opt.strike))
-                  )}
+                  onClick={() =>
+                    setSelectedOptions(prev =>
+                      prev.filter(o => !(o.type === opt.type && o.strike === opt.strike))
+                    )
+                  }
                 >
                   ×
                 </button>
@@ -348,16 +502,16 @@ export default function OptionsChain({
       {/* Legend */}
       <div className="chain-legend">
         <span className="legend-item itm">
-          <span className="legend-dot call"></span>
-          Call ITM
-        </span>
-        <span className="legend-item itm">
-          <span className="legend-dot put"></span>
-          Put ITM
+          <span className={`legend-dot ${chainView === 'calls' ? 'call' : 'put'}`}></span>
+          {chainView === 'calls' ? 'Call' : 'Put'} ITM
         </span>
         <span className="legend-item atm">
           <span className="legend-dot atm"></span>
           At the Money
+        </span>
+        <span className="legend-item otm">
+          <span className="legend-dot otm"></span>
+          OTM
         </span>
       </div>
     </div>

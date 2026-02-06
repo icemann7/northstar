@@ -5,17 +5,16 @@ import {
   List,
   Newspaper,
   FlaskConical,
-  PlayCircle,
   Users,
-  Bell,
-  Star,
+  AlertTriangle,
   ChevronLeft,
   ChevronRight,
-  BookOpen,
   TrendingUp,
   User,
-  Sparkles
+  Sparkles,
 } from 'lucide-react'
+import NorthstarLogo from '../common/NorthstarLogo'
+import NorthstarWordmark from '../common/NorthstarWordmark'
 
 const navItems = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, path: '/dashboard' },
@@ -23,11 +22,9 @@ const navItems = [
   { id: 'watchlists', label: 'Watchlists', icon: List, path: '/watchlists' },
   { id: 'news', label: 'News', icon: Newspaper, path: '/news' },
   { id: 'backtest', label: 'Backtest', icon: FlaskConical, path: '/backtest' },
-  { id: 'research', label: 'Research', icon: BookOpen, path: '/research' },
   { id: 'options', label: 'Options', icon: TrendingUp, path: '/options' },
-  { id: 'paper-trading', label: 'Paper Trading', icon: PlayCircle, path: '/paper-trading' },
   { id: 'social', label: 'Social Strategies', icon: Users, path: '/social' },
-  { id: 'notifications', label: 'Notifications', icon: Bell, path: '/notifications' },
+  { id: 'alerts', label: 'Alerts', icon: AlertTriangle, path: '/alerts' },
   { id: 'profile', label: 'Profile', icon: User, path: '/profile' },
 ]
 
@@ -42,13 +39,10 @@ function Sidebar() {
   useEffect(() => {
     localStorage.setItem('sidebar-collapsed', collapsed ? 'true' : 'false')
     // Update CSS variable for layout
-    document.documentElement.style.setProperty(
-      '--sidebar-width',
-      collapsed ? '64px' : '240px'
-    )
+    document.documentElement.style.setProperty('--sidebar-width', collapsed ? '64px' : '240px')
   }, [collapsed])
 
-  const handleNavClick = (item) => {
+  const handleNavClick = item => {
     navigate(item.path)
   }
 
@@ -61,19 +55,19 @@ function Sidebar() {
       <div className="sidebar-header">
         <div className="sidebar-logo">
           <div className="sidebar-logo-icon">
-            <Star size={18} color="#fff" />
+            <NorthstarLogo size={18} variant="white" />
           </div>
           {!collapsed && (
-            <div>
-              <div className="sidebar-logo-text">.northstar</div>
-              <div className="sidebar-logo-subtitle">Trading Platform</div>
+            <div className="sidebar-logo-label">
+              <NorthstarWordmark height={16} />
+              <div className="sidebar-logo-subtitle">Trading Terminal</div>
             </div>
           )}
         </div>
       </div>
 
       <nav className="sidebar-nav" aria-label="Main navigation">
-        {navItems.map((item) => {
+        {navItems.map(item => {
           const Icon = item.icon
           const isActive = location.pathname === item.path
 
@@ -87,12 +81,8 @@ function Sidebar() {
               aria-current={isActive ? 'page' : undefined}
             >
               <Icon className="nav-item-icon" size={20} aria-hidden="true" />
-              {!collapsed && (
-                <span className="nav-item-label">{item.label}</span>
-              )}
-              {item.badge && !collapsed && (
-                <span className="nav-item-badge">{item.badge}</span>
-              )}
+              {!collapsed && <span className="nav-item-label">{item.label}</span>}
+              {item.badge && !collapsed && <span className="nav-item-badge">{item.badge}</span>}
             </button>
           )
         })}
@@ -106,7 +96,11 @@ function Sidebar() {
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           aria-expanded={!collapsed}
         >
-          {collapsed ? <ChevronRight size={16} aria-hidden="true" /> : <ChevronLeft size={16} aria-hidden="true" />}
+          {collapsed ? (
+            <ChevronRight size={16} aria-hidden="true" />
+          ) : (
+            <ChevronLeft size={16} aria-hidden="true" />
+          )}
           {!collapsed && <span>Collapse</span>}
         </button>
       </div>

@@ -4,9 +4,10 @@ import { BrowserRouter } from 'react-router-dom'
 import { AuthProvider } from './contexts/AuthContext'
 import { WatchlistProvider } from './contexts/WatchlistContext'
 import { StrategyProvider } from './contexts/StrategyContext'
-import { PortfolioProvider } from './contexts/PortfolioContext'
 import { CopyTradingProvider } from './contexts/CopyTradingContext'
 import { NotificationProvider } from './contexts/NotificationContext'
+import { SubscriptionProvider } from './contexts/SubscriptionContext'
+import { OnboardingProvider } from './contexts/OnboardingContext'
 import ErrorBoundary from './components/ErrorBoundary'
 import App from './App.jsx'
 import './styles/index.css'
@@ -23,11 +24,13 @@ ReactDOM.createRoot(document.getElementById('root')).render(
           <NotificationProvider>
             <WatchlistProvider>
               <StrategyProvider>
-                <PortfolioProvider>
-                  <CopyTradingProvider>
-                    <App />
-                  </CopyTradingProvider>
-                </PortfolioProvider>
+                <CopyTradingProvider>
+                  <SubscriptionProvider>
+                    <OnboardingProvider>
+                      <App />
+                    </OnboardingProvider>
+                  </SubscriptionProvider>
+                </CopyTradingProvider>
               </StrategyProvider>
             </WatchlistProvider>
           </NotificationProvider>

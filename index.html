@@ -33,10 +33,34 @@
     <link rel="apple-touch-startup-image" href="/splash/splash-1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3)" />
     <link rel="apple-touch-startup-image" href="/splash/splash-1536x2048.png" media="(min-device-width: 768px) and (max-device-width: 1024px) and (-webkit-min-device-pixel-ratio: 2)" />
 
+    <!-- Content Security Policy -->
+    <meta http-equiv="Content-Security-Policy" content="
+      default-src 'self';
+      script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://js.stripe.com blob:;
+      style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+      font-src 'self' https://fonts.gstatic.com;
+      img-src 'self' data: blob: https:;
+      connect-src 'self'
+        https://*.supabase.co wss://*.supabase.co
+        https://data.alpaca.markets https://paper-api.alpaca.markets https://api.alpaca.markets
+        wss://paper-api.alpaca.markets wss://api.alpaca.markets
+        https://api.binance.com https://api.binance.us https://testnet.binance.vision
+        wss://stream.binance.com:9443 wss://stream.binance.us:9443 wss://testnet.binance.vision
+        https://api.coinbase.com wss://advanced-trade-ws.coinbase.com
+        https://localhost:5000 wss://localhost:5000
+        https://cdn.jsdelivr.net https://files.pythonhosted.org
+        https://app.posthog.com https://*.ingest.sentry.io
+        https://api.stripe.com;
+      worker-src 'self' blob:;
+      frame-src 'self' https://js.stripe.com;
+      object-src 'none';
+      base-uri 'self';
+    ">
+
     <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin="anonymous">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
 
     <!-- Safe Area Insets CSS Variables -->
     <style>

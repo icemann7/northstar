@@ -17,6 +17,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { StrategyBrowser, Leaderboard, CopyTradingModal } from '../components/Social'
 import { discoverStrategies } from '../services/social/strategySharing'
 import { getActiveCopies, getCopyHistory, COPY_MODE } from '../services/social/copyTrading'
+import { formatCompact } from '../utils/formatters'
 
 function Social() {
   const { isAuthenticated, isConfigured } = useAuth()
@@ -468,10 +469,7 @@ function Social() {
  * Enhanced Strategy Card with more details
  */
 function StrategyCardEnhanced({ strategy, onCopy }) {
-  const formatNumber = num => {
-    if (num >= 1000) return (num / 1000).toFixed(1) + 'K'
-    return num?.toString() || '0'
-  }
+  const formatNumber = num => formatCompact(num || 0, 1)
 
   return (
     <div className="strategy-card-enhanced">

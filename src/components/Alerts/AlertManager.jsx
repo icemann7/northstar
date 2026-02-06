@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import {
-  Bell,
-  BellOff,
+  AlertTriangle,
   Plus,
   Trash2,
   Edit2,
@@ -233,7 +232,7 @@ export default function AlertManager({ symbol: initialSymbol, onClose }) {
       case ALERT_TYPES.VOLUME_SPIKE:
         return <Volume2 size={14} className="text-info" />
       default:
-        return <Bell size={14} />
+        return <AlertTriangle size={14} />
     }
   }
 
@@ -263,7 +262,7 @@ export default function AlertManager({ symbol: initialSymbol, onClose }) {
     <div className="alert-manager">
       <div className="alert-manager-header">
         <div className="alert-manager-title">
-          <Bell size={20} />
+          <AlertTriangle size={20} />
           <h2>Price Alerts</h2>
           <span className="alert-count">{stats.active || 0} active</span>
         </div>
@@ -622,7 +621,7 @@ export default function AlertManager({ symbol: initialSymbol, onClose }) {
         <div className="alert-list">
           {filteredAlerts.length === 0 ? (
             <div className="empty-state">
-              <BellOff size={32} />
+              <AlertTriangle size={32} className="text-muted" />
               <p>No {activeTab} alerts</p>
               {activeTab === 'active' && (
                 <button className="btn btn-primary btn-sm" onClick={() => setShowCreateForm(true)}>
@@ -659,7 +658,7 @@ export default function AlertManager({ symbol: initialSymbol, onClose }) {
                       title="Disable"
                       aria-label="Disable alert"
                     >
-                      <BellOff size={14} aria-hidden="true" />
+                      <AlertTriangle size={14} className="text-muted" aria-hidden="true" />
                     </button>
                   )}
                   {(alert.status === ALERT_STATUS.DISABLED ||
@@ -670,7 +669,7 @@ export default function AlertManager({ symbol: initialSymbol, onClose }) {
                       title="Enable"
                       aria-label="Enable alert"
                     >
-                      <Bell size={14} aria-hidden="true" />
+                      <AlertTriangle size={14} aria-hidden="true" />
                     </button>
                   )}
                   <button

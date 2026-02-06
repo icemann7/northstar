@@ -7,7 +7,13 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { useAuth } from '../contexts/AuthContext'
-import { getProfile, updateProfile, uploadAvatar, clearProfileCache, getInitials } from '../services/supabase/profiles'
+import {
+  getProfile,
+  updateProfile,
+  uploadAvatar,
+  clearProfileCache,
+  getInitials,
+} from '../services/supabase/profiles'
 
 /**
  * Hook to access and manage the current user's profile
@@ -55,44 +61,50 @@ export function useUser() {
    * @param {object} updates - Fields to update
    * @returns {Promise<object>}
    */
-  const update = useCallback(async (updates) => {
-    if (!user) {
-      throw new Error('Must be logged in to update profile')
-    }
+  const update = useCallback(
+    async updates => {
+      if (!user) {
+        throw new Error('Must be logged in to update profile')
+      }
 
-    setError(null)
-    try {
-      const updated = await updateProfile(user.id, updates)
-      setProfile(updated)
-      return updated
-    } catch (err) {
-      setError(err.message)
-      throw err
-    }
-  }, [user])
+      setError(null)
+      try {
+        const updated = await updateProfile(user.id, updates)
+        setProfile(updated)
+        return updated
+      } catch (err) {
+        setError(err.message)
+        throw err
+      }
+    },
+    [user]
+  )
 
   /**
    * Upload a new avatar
    * @param {File} file
    * @returns {Promise<string>} New avatar URL
    */
-  const setAvatar = useCallback(async (file) => {
-    if (!user) {
-      throw new Error('Must be logged in to upload avatar')
-    }
+  const setAvatar = useCallback(
+    async file => {
+      if (!user) {
+        throw new Error('Must be logged in to upload avatar')
+      }
 
-    setError(null)
-    try {
-      const url = await uploadAvatar(user.id, file)
-      // Profile is updated by uploadAvatar, refresh local state
-      const updated = await getProfile(user.id)
-      setProfile(updated)
-      return url
-    } catch (err) {
-      setError(err.message)
-      throw err
-    }
-  }, [user])
+      setError(null)
+      try {
+        const url = await uploadAvatar(user.id, file)
+        // Profile is updated by uploadAvatar, refresh local state
+        const updated = await getProfile(user.id)
+        setProfile(updated)
+        return url
+      } catch (err) {
+        setError(err.message)
+        throw err
+      }
+    },
+    [user]
+  )
 
   /**
    * Refresh the profile from the server
@@ -114,7 +126,16 @@ export function useUser() {
   }, [user])
 
   // Computed values
-  const displayName = profile?.display_name || user?.email?.split('@')[0] || 'User'
+  // Prefer profile display_name, but if it's just the email prefix (from a bad trigger),
+  // fall back to user_metadata.display_name which has the real name from signup
+  const emailPrefix = user?.email?.split('@')[0]
+  const profileName = profile?.display_name
+  const metadataName = user?.user_metadata?.display_name || user?.user_metadata?.full_name
+  const displayName =
+    (profileName && profileName !== emailPrefix ? profileName : metadataName) ||
+    profileName ||
+    emailPrefix ||
+    'User'
   const initials = getInitials(displayName)
   const avatarUrl = profile?.avatar_url || null
 
@@ -128,6 +149,7 @@ export function useUser() {
     displayName,
     initials,
     avatarUrl,
+    bio: profile?.bio || null,
     email: user?.email || null,
     userId: user?.id || null,
     plan: profile?.plan || 'free',
@@ -140,6 +162,6 @@ export function useUser() {
 
     // Status
     isConfigured,
-    hasProfile: !!profile
+    hasProfile: !!profile,
   }
 }

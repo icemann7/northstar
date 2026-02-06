@@ -10,11 +10,13 @@ import {
   Trash2,
   Wifi,
   WifiOff,
+  Star,
 } from 'lucide-react'
 import Card from '../components/common/Card'
 import OptionsChain from '../components/Options/OptionsChain'
 import GreeksDisplay, { GreeksSummary } from '../components/Options/GreeksDisplay'
 import PnLDiagram from '../components/Options/PnLDiagram'
+import MiniPnLDiagram from '../components/Options/MiniPnLDiagram'
 import {
   blackScholes,
   calculateGreeks,
@@ -24,6 +26,117 @@ import {
   OPTION_STRATEGIES,
 } from '../services/options/optionsPricing'
 import { optionsDataService } from '../services/options/optionsDataService'
+
+// Strategy complexity mapping (1-3 stars)
+const STRATEGY_COMPLEXITY = {
+  LONG_CALL: 1,
+  LONG_PUT: 1,
+  COVERED_CALL: 2,
+  PROTECTIVE_PUT: 2,
+  BULL_CALL_SPREAD: 2,
+  BEAR_PUT_SPREAD: 2,
+  LONG_STRADDLE: 2,
+  LONG_STRANGLE: 2,
+  IRON_CONDOR: 3,
+  BUTTERFLY: 3,
+}
+
+/**
+ * Generate demo legs for strategy preview
+ * Uses a reference price of 100 for consistent visualization
+ */
+function generateDemoLegs(strategyKey, strategy) {
+  const basePrice = 100
+  const premiumBase = 3
+
+  // Generate legs based on strategy template
+  if (strategy.legs) {
+    try {
+      // Different strike offsets for different strategies
+      switch (strategyKey) {
+        case 'LONG_CALL':
+          return strategy.legs(basePrice, premiumBase)
+        case 'LONG_PUT':
+          return strategy.legs(basePrice, premiumBase)
+        case 'COVERED_CALL':
+          return strategy.legs(basePrice + 5, premiumBase, basePrice)
+        case 'PROTECTIVE_PUT':
+          return strategy.legs(basePrice - 5, premiumBase, basePrice)
+        case 'BULL_CALL_SPREAD':
+          return strategy.legs(basePrice - 2, basePrice + 5, premiumBase + 1, premiumBase - 1)
+        case 'BEAR_PUT_SPREAD':
+          return strategy.legs(basePrice + 2, basePrice - 5, premiumBase + 1, premiumBase - 1)
+        case 'LONG_STRADDLE':
+          return strategy.legs(basePrice, premiumBase, premiumBase)
+        case 'LONG_STRANGLE':
+          return strategy.legs(basePrice - 5, basePrice + 5, premiumBase - 1, premiumBase - 1)
+        case 'IRON_CONDOR':
+          return strategy.legs(basePrice - 10, basePrice - 5, basePrice + 5, basePrice + 10, {
+            putLow: 0.5,
+            putHigh: 1.5,
+            callLow: 1.5,
+            callHigh: 0.5,
+          })
+        case 'BUTTERFLY':
+          return strategy.legs(basePrice - 5, basePrice, basePrice + 5, { low: 3, mid: 2, high: 1 })
+        default:
+          return strategy.legs(basePrice, premiumBase)
+      }
+    } catch {
+      return []
+    }
+  }
+  return []
+}
+
+/**
+ * Calculate preview metrics for a strategy card using demo legs
+ * @param {string} strategyKey - Key from OPTION_STRATEGIES
+ * @param {Object} strategy - Strategy definition
+ * @returns {Object} { maxProfit, maxLoss, breakeven }
+ */
+function calculateStrategyMetrics(strategyKey, strategy) {
+  const demoLegs = generateDemoLegs(strategyKey, strategy)
+  if (!demoLegs.length) {
+    return { maxProfit: 'N/A', maxLoss: 'N/A', breakeven: 'N/A' }
+  }
+
+  const basePrice = 100
+  try {
+    const analysis = analyzePosition(demoLegs, basePrice, 30, 0.3, 0.05)
+
+    // Format max profit
+    let maxProfit = 'N/A'
+    if (analysis.maxProfit === 'Unlimited' || analysis.maxProfit === Infinity) {
+      maxProfit = 'Unlimited'
+    } else if (typeof analysis.maxProfit === 'number' && !isNaN(analysis.maxProfit)) {
+      maxProfit = `$${analysis.maxProfit.toFixed(0)}`
+    }
+
+    // Format max loss
+    let maxLoss = 'N/A'
+    if (analysis.maxLoss === 'Unlimited' || analysis.maxLoss === -Infinity) {
+      maxLoss = 'Unlimited'
+    } else if (typeof analysis.maxLoss === 'number' && !isNaN(analysis.maxLoss)) {
+      maxLoss = `$${Math.abs(analysis.maxLoss).toFixed(0)}`
+    }
+
+    // Format breakeven(s)
+    let breakeven = 'N/A'
+    if (analysis.breakevens && analysis.breakevens.length > 0) {
+      const validBreakevens = analysis.breakevens.filter(b => typeof b === 'number' && !isNaN(b))
+      if (validBreakevens.length === 1) {
+        breakeven = `$${validBreakevens[0].toFixed(2)}`
+      } else if (validBreakevens.length > 1) {
+        breakeven = validBreakevens.map(b => `$${b.toFixed(0)}`).join(', ')
+      }
+    }
+
+    return { maxProfit, maxLoss, breakeven }
+  } catch {
+    return { maxProfit: 'N/A', maxLoss: 'N/A', breakeven: 'N/A' }
+  }
+}
 
 /**
  * Options Analysis Page
@@ -50,6 +163,11 @@ export default function OptionsAnalysis() {
   // Position builder state
   const [positionLegs, setPositionLegs] = useState([])
   const [activeTab, setActiveTab] = useState('chain') // chain, calculator, strategies
+
+  // Strategy filter state
+  const [outlookFilter, setOutlookFilter] = useState('all')
+  const [complexityFilter, setComplexityFilter] = useState('all')
+  const [strategySearch, setStrategySearch] = useState('')
 
   // Calculator state
   const [calcParams, setCalcParams] = useState({
@@ -368,6 +486,50 @@ export default function OptionsAnalysis() {
     return analyzePosition(positionLegs, underlyingPrice, daysToExp, 0.3, 0.05)
   }, [positionLegs, underlyingPrice, selectedExpiration])
 
+  // Filter strategies based on outlook, complexity, and search
+  const filteredStrategies = useMemo(() => {
+    const searchLower = strategySearch.toLowerCase().trim()
+
+    return Object.entries(OPTION_STRATEGIES).filter(([key, strategy]) => {
+      // Search filter
+      if (searchLower) {
+        const nameMatch = strategy.name.toLowerCase().includes(searchLower)
+        const descMatch = strategy.description.toLowerCase().includes(searchLower)
+        const outlookMatch = strategy.outlook.toLowerCase().includes(searchLower)
+        if (!nameMatch && !descMatch && !outlookMatch) return false
+      }
+
+      // Outlook filter
+      if (outlookFilter !== 'all') {
+        const outlook = strategy.outlook
+        // Handle 'neutral-bullish' matching both 'neutral' and 'bullish' filters
+        if (outlookFilter === 'neutral' && outlook !== 'neutral' && outlook !== 'neutral-bullish') {
+          return false
+        }
+        if (outlookFilter === 'bullish' && outlook !== 'bullish' && outlook !== 'neutral-bullish') {
+          return false
+        }
+        if (
+          outlookFilter !== 'neutral' &&
+          outlookFilter !== 'bullish' &&
+          outlook !== outlookFilter
+        ) {
+          return false
+        }
+      }
+
+      // Complexity filter
+      if (complexityFilter !== 'all') {
+        const complexity = STRATEGY_COMPLEXITY[key] || 1
+        if (complexityFilter === 'beginner' && complexity !== 1) return false
+        if (complexityFilter === 'intermediate' && complexity !== 2) return false
+        if (complexityFilter === 'advanced' && complexity !== 3) return false
+      }
+
+      return true
+    })
+  }, [outlookFilter, complexityFilter, strategySearch])
+
   return (
     <div className="options-page">
       {/* Header */}
@@ -606,22 +768,161 @@ export default function OptionsAnalysis() {
               <div className="strategies-layout">
                 <div className="strategy-templates">
                   <h3>Strategy Templates</h3>
-                  <div className="template-grid">
-                    {Object.entries(OPTION_STRATEGIES).map(([key, strategy]) => (
-                      <button
-                        key={key}
-                        className="template-card"
-                        onClick={() => addStrategy(key)}
-                        disabled={!underlyingPrice}
+
+                  {/* Strategy Filter Bar */}
+                  <div className="strategy-filter-bar">
+                    {/* Search Input */}
+                    <div className="strategy-search-wrapper">
+                      <Search size={14} className="search-icon" />
+                      <input
+                        type="text"
+                        placeholder="Search strategies..."
+                        value={strategySearch}
+                        onChange={e => setStrategySearch(e.target.value)}
+                        className="strategy-search-input"
+                      />
+                      {strategySearch && (
+                        <button
+                          className="search-clear-btn"
+                          onClick={() => setStrategySearch('')}
+                          aria-label="Clear search"
+                        >
+                          ×
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Outlook Filter */}
+                    <div className="filter-group">
+                      <label>Outlook:</label>
+                      <div
+                        className="filter-pills"
+                        role="group"
+                        aria-label="Filter by market outlook"
                       >
-                        <span className={`outlook-badge ${strategy.outlook}`}>
-                          {strategy.outlook}
-                        </span>
-                        <h4>{strategy.name}</h4>
-                        <p>{strategy.description}</p>
-                        <span className="risk-profile">{strategy.riskProfile} risk</span>
-                      </button>
-                    ))}
+                        {['all', 'bullish', 'bearish', 'neutral', 'volatile'].map(outlook => (
+                          <button
+                            key={outlook}
+                            className={`filter-pill ${outlookFilter === outlook ? `active ${outlook}` : ''}`}
+                            onClick={() => setOutlookFilter(outlook)}
+                            aria-pressed={outlookFilter === outlook}
+                          >
+                            {outlook === 'all'
+                              ? 'All'
+                              : outlook.charAt(0).toUpperCase() + outlook.slice(1)}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Complexity Filter */}
+                    <div className="filter-group">
+                      <label>Level:</label>
+                      <div className="filter-pills" role="group" aria-label="Filter by complexity">
+                        {[
+                          { value: 'all', label: 'All' },
+                          { value: 'beginner', label: '⭐ Beginner' },
+                          { value: 'intermediate', label: '⭐⭐ Intermediate' },
+                          { value: 'advanced', label: '⭐⭐⭐ Advanced' },
+                        ].map(level => (
+                          <button
+                            key={level.value}
+                            className={`filter-pill ${complexityFilter === level.value ? 'active' : ''}`}
+                            onClick={() => setComplexityFilter(level.value)}
+                            aria-pressed={complexityFilter === level.value}
+                          >
+                            {level.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="template-grid">
+                    {filteredStrategies.map(([key, strategy]) => {
+                      const complexity = STRATEGY_COMPLEXITY[key] || 1
+                      const demoLegs = generateDemoLegs(key, strategy)
+                      const metrics = calculateStrategyMetrics(key, strategy)
+
+                      return (
+                        <button
+                          key={key}
+                          className="template-card"
+                          onClick={() => addStrategy(key)}
+                          disabled={!underlyingPrice}
+                        >
+                          {/* Complexity Stars */}
+                          <div className="complexity-indicator">
+                            {[1, 2, 3].map(i => (
+                              <Star
+                                key={i}
+                                size={12}
+                                className={`star ${i <= complexity ? 'filled' : 'empty'}`}
+                                fill={i <= complexity ? 'currentColor' : 'none'}
+                              />
+                            ))}
+                          </div>
+
+                          {/* Outlook Badge */}
+                          <span className={`outlook-badge ${strategy.outlook}`}>
+                            {strategy.outlook}
+                          </span>
+
+                          {/* Strategy Name */}
+                          <h4>{strategy.name}</h4>
+
+                          {/* Mini P&L Preview */}
+                          <div className="mini-pnl-container">
+                            <MiniPnLDiagram
+                              legs={demoLegs}
+                              currentPrice={100}
+                              width={180}
+                              height={70}
+                            />
+                          </div>
+
+                          {/* Metrics Grid */}
+                          <div className="card-metrics-grid">
+                            <div className="card-metric">
+                              <span className="card-metric-label">Max Profit</span>
+                              <span className="card-metric-value profit">{metrics.maxProfit}</span>
+                            </div>
+                            <div className="card-metric">
+                              <span className="card-metric-label">Max Loss</span>
+                              <span className="card-metric-value loss">{metrics.maxLoss}</span>
+                            </div>
+                            <div className="card-metric">
+                              <span className="card-metric-label">Breakeven</span>
+                              <span className="card-metric-value breakeven">
+                                {metrics.breakeven}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Description & Risk */}
+                          <p>{strategy.description}</p>
+                          <span className="risk-profile">{strategy.riskProfile} risk</span>
+                        </button>
+                      )
+                    })}
+
+                    {/* Empty state when no strategies match filters */}
+                    {filteredStrategies.length === 0 && (
+                      <div className="strategies-empty-state">
+                        <Search size={32} />
+                        <p>No strategies match your filters</p>
+                        <button
+                          className="btn btn-secondary"
+                          onClick={() => {
+                            setStrategySearch('')
+                            setOutlookFilter('all')
+                            setComplexityFilter('all')
+                          }}
+                        >
+                          Clear Filters
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

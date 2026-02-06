@@ -2,6 +2,22 @@ import { useState, useMemo, useCallback, useRef } from 'react'
 import { AlertTriangle, TrendingUp, TrendingDown, Info } from 'lucide-react'
 
 /**
+ * Resolve a CSS variable to its computed value
+ * @param {string} cssVar - CSS variable like 'var(--text-secondary)' or '--text-secondary'
+ * @param {string} fallback - Fallback value if variable is not found
+ * @returns {string} The resolved color value
+ */
+function resolveCssVar(cssVar, fallback = '#888888') {
+  if (typeof window === 'undefined' || !document?.documentElement) {
+    return fallback
+  }
+  const style = getComputedStyle(document.documentElement)
+  const varName = cssVar.replace(/^var\(/, '').replace(/\)$/, '')
+  const value = style.getPropertyValue(varName).trim()
+  return value || fallback
+}
+
+/**
  * Monte Carlo Fan Chart Component
  * Displays percentile bands from Monte Carlo simulations with risk metrics
  */
@@ -9,10 +25,25 @@ export default function MonteCarloFanChart({
   monteCarloResults,
   originalEquityCurve,
   initialCapital = 10000,
-  height = 300
+  height = 300,
 }) {
   const [hoveredIndex, setHoveredIndex] = useState(null)
   const svgRef = useRef(null)
+
+  // Resolve CSS variables to actual color values for SVG rendering
+  const chartColors = useMemo(
+    () => ({
+      borderSubtle: resolveCssVar('--border-subtle', '#374151'),
+      accentPrimary: resolveCssVar('--accent-primary', '#58a6ff'),
+      accentGreen: resolveCssVar('--accent-green', '#3fb950'),
+      accentRed: resolveCssVar('--accent-red', '#f85149'),
+      accentOrange: resolveCssVar('--accent-orange', '#d29922'),
+      accentYellow: resolveCssVar('--accent-yellow', '#d29922'),
+      textMuted: resolveCssVar('--text-muted', '#6e7681'),
+      bgPrimary: resolveCssVar('--bg-primary', '#0d1117'),
+    }),
+    []
+  )
 
   // Calculate percentile bands at each time point
   const percentileBands = useMemo(() => {
@@ -32,7 +63,7 @@ export default function MonteCarloFanChart({
       p75: [],
       p95: [],
       min: [],
-      max: []
+      max: [],
     }
 
     // For each time point, calculate percentiles across all simulations
@@ -86,7 +117,7 @@ export default function MonteCarloFanChart({
     const allValues = [
       ...percentileBands.min,
       ...percentileBands.max,
-      ...(downsampledOriginal || [])
+      ...(downsampledOriginal || []),
     ]
 
     const minY = Math.min(...allValues) * 0.95
@@ -96,63 +127,83 @@ export default function MonteCarloFanChart({
       minY,
       maxY,
       minX: 0,
-      maxX: percentileBands.p50.length - 1
+      maxX: percentileBands.p50.length - 1,
     }
   }, [percentileBands, downsampledOriginal, initialCapital])
 
   // Convert data coordinates to SVG coordinates
-  const toSvgX = useCallback((index) => {
-    const width = 560
-    const padding = 40
-    if (chartBounds.maxX === chartBounds.minX) return padding
-    return padding + ((index - chartBounds.minX) / (chartBounds.maxX - chartBounds.minX)) * (width - padding - 20)
-  }, [chartBounds])
+  const toSvgX = useCallback(
+    index => {
+      const width = 560
+      const padding = 40
+      if (chartBounds.maxX === chartBounds.minX) return padding
+      return (
+        padding +
+        ((index - chartBounds.minX) / (chartBounds.maxX - chartBounds.minX)) *
+          (width - padding - 20)
+      )
+    },
+    [chartBounds]
+  )
 
-  const toSvgY = useCallback((value) => {
-    const svgHeight = height - 40
-    const padding = 20
-    if (chartBounds.maxY === chartBounds.minY) return svgHeight / 2
-    return padding + ((chartBounds.maxY - value) / (chartBounds.maxY - chartBounds.minY)) * (svgHeight - 2 * padding)
-  }, [chartBounds, height])
+  const toSvgY = useCallback(
+    value => {
+      const svgHeight = height - 40
+      const padding = 20
+      if (chartBounds.maxY === chartBounds.minY) return svgHeight / 2
+      return (
+        padding +
+        ((chartBounds.maxY - value) / (chartBounds.maxY - chartBounds.minY)) *
+          (svgHeight - 2 * padding)
+      )
+    },
+    [chartBounds, height]
+  )
 
   // Generate path for a data series
-  const generatePath = useCallback((data) => {
-    if (!data || data.length === 0) return ''
-    return data.map((value, i) =>
-      `${i === 0 ? 'M' : 'L'} ${toSvgX(i)} ${toSvgY(value)}`
-    ).join(' ')
-  }, [toSvgX, toSvgY])
+  const generatePath = useCallback(
+    data => {
+      if (!data || data.length === 0) return ''
+      return data
+        .map((value, i) => `${i === 0 ? 'M' : 'L'} ${toSvgX(i)} ${toSvgY(value)}`)
+        .join(' ')
+    },
+    [toSvgX, toSvgY]
+  )
 
   // Generate area path between two series
-  const generateAreaPath = useCallback((upper, lower) => {
-    if (!upper || !lower || upper.length === 0) return ''
+  const generateAreaPath = useCallback(
+    (upper, lower) => {
+      if (!upper || !lower || upper.length === 0) return ''
 
-    let path = `M ${toSvgX(0)} ${toSvgY(upper[0])}`
+      let path = `M ${toSvgX(0)} ${toSvgY(upper[0])}`
 
-    // Top edge
-    for (let i = 1; i < upper.length; i++) {
-      path += ` L ${toSvgX(i)} ${toSvgY(upper[i])}`
-    }
+      // Top edge
+      for (let i = 1; i < upper.length; i++) {
+        path += ` L ${toSvgX(i)} ${toSvgY(upper[i])}`
+      }
 
-    // Bottom edge (reverse)
-    for (let i = lower.length - 1; i >= 0; i--) {
-      path += ` L ${toSvgX(i)} ${toSvgY(lower[i])}`
-    }
+      // Bottom edge (reverse)
+      for (let i = lower.length - 1; i >= 0; i--) {
+        path += ` L ${toSvgX(i)} ${toSvgY(lower[i])}`
+      }
 
-    path += ' Z'
-    return path
-  }, [toSvgX, toSvgY])
+      path += ' Z'
+      return path
+    },
+    [toSvgX, toSvgY]
+  )
 
   // Mouse handlers
-  const handleMouseMove = (e) => {
+  const handleMouseMove = e => {
     if (!svgRef.current || !percentileBands) return
     const rect = svgRef.current.getBoundingClientRect()
     const mouseX = e.clientX - rect.left
     const normalizedX = (mouseX - 40) / (rect.width - 60)
-    const dataIndex = Math.max(0, Math.min(
-      Math.floor(normalizedX * percentileBands.p50.length),
-      percentileBands.p50.length - 1
-    ))
+    const dataIndex = Math.max(
+      0,
+      Math.min(Math.floor(normalizedX * percentileBands.p50.length), percentileBands.p50.length - 1)
+    )
     setHoveredIndex(dataIndex)
   }
 
@@ -171,14 +222,22 @@ export default function MonteCarloFanChart({
       p50: percentileBands.p50[hoveredIndex],
       p75: percentileBands.p75[hoveredIndex],
       p95: percentileBands.p95[hoveredIndex],
-      original: downsampledOriginal[hoveredIndex]
+      original: downsampledOriginal[hoveredIndex],
     }
   }, [hoveredIndex, percentileBands, downsampledOriginal, toSvgX])
 
   // Risk of Ruin gauge
   const riskOfRuin = monteCarloResults?.riskOfRuin || 0
-  const riskLevel = riskOfRuin > 20 ? 'high' : riskOfRuin > 10 ? 'moderate' : riskOfRuin > 5 ? 'low' : 'minimal'
-  const riskColor = riskOfRuin > 20 ? 'var(--accent-red)' : riskOfRuin > 10 ? 'var(--accent-orange)' : riskOfRuin > 5 ? 'var(--accent-yellow)' : 'var(--accent-green)'
+  const riskLevel =
+    riskOfRuin > 20 ? 'high' : riskOfRuin > 10 ? 'moderate' : riskOfRuin > 5 ? 'low' : 'minimal'
+  const riskColor =
+    riskOfRuin > 20
+      ? chartColors.accentRed
+      : riskOfRuin > 10
+        ? chartColors.accentOrange
+        : riskOfRuin > 5
+          ? chartColors.accentYellow
+          : chartColors.accentGreen
 
   if (!monteCarloResults || !percentileBands) {
     return (
@@ -201,7 +260,8 @@ export default function MonteCarloFanChart({
           <span>Monte Carlo Projection</span>
           <span className={`median-return ${isPositive ? 'positive' : 'negative'}`}>
             {isPositive ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
-            Median: {isPositive ? '+' : ''}{medianReturn.toFixed(2)}%
+            Median: {isPositive ? '+' : ''}
+            {medianReturn.toFixed(2)}%
           </span>
         </div>
         <div className="simulation-count">
@@ -223,13 +283,19 @@ export default function MonteCarloFanChart({
             className="gauge-fill"
             style={{
               width: `${Math.min(riskOfRuin, 100)}%`,
-              background: riskColor
+              background: riskColor,
             }}
           />
           <div className="gauge-markers">
-            <span className="marker" style={{ left: '5%' }}>5%</span>
-            <span className="marker" style={{ left: '10%' }}>10%</span>
-            <span className="marker" style={{ left: '20%' }}>20%</span>
+            <span className="marker" style={{ left: '5%' }}>
+              5%
+            </span>
+            <span className="marker" style={{ left: '10%' }}>
+              10%
+            </span>
+            <span className="marker" style={{ left: '20%' }}>
+              20%
+            </span>
           </div>
         </div>
         <div className="risk-label" style={{ color: riskColor }}>
@@ -254,7 +320,7 @@ export default function MonteCarloFanChart({
               y1={20 + pct * (height - 60)}
               x2="580"
               y2={20 + pct * (height - 60)}
-              stroke="var(--border-subtle)"
+              stroke={chartColors.borderSubtle}
               strokeDasharray="2,4"
             />
           ))}
@@ -278,7 +344,7 @@ export default function MonteCarloFanChart({
         <path
           d={generatePath(percentileBands.p50)}
           fill="none"
-          stroke="var(--accent-primary)"
+          stroke={chartColors.accentPrimary}
           strokeWidth="2"
           className="median-line"
         />
@@ -288,7 +354,7 @@ export default function MonteCarloFanChart({
           <path
             d={generatePath(downsampledOriginal)}
             fill="none"
-            stroke={isPositive ? 'var(--accent-green)' : 'var(--accent-red)'}
+            stroke={isPositive ? chartColors.accentGreen : chartColors.accentRed}
             strokeWidth="2.5"
             strokeDasharray="none"
             className="original-line"
@@ -303,23 +369,48 @@ export default function MonteCarloFanChart({
               y1="20"
               x2={tooltipData.x}
               y2={height - 20}
-              stroke="var(--text-muted)"
+              stroke={chartColors.textMuted}
               strokeDasharray="2,2"
               strokeOpacity="0.5"
             />
             {/* Points at each percentile */}
-            <circle cx={tooltipData.x} cy={toSvgY(tooltipData.p95)} r="3" fill="rgba(102, 126, 234, 0.4)" />
-            <circle cx={tooltipData.x} cy={toSvgY(tooltipData.p75)} r="3" fill="rgba(102, 126, 234, 0.6)" />
-            <circle cx={tooltipData.x} cy={toSvgY(tooltipData.p50)} r="4" fill="var(--accent-primary)" />
-            <circle cx={tooltipData.x} cy={toSvgY(tooltipData.p25)} r="3" fill="rgba(102, 126, 234, 0.6)" />
-            <circle cx={tooltipData.x} cy={toSvgY(tooltipData.p5)} r="3" fill="rgba(102, 126, 234, 0.4)" />
+            <circle
+              cx={tooltipData.x}
+              cy={toSvgY(tooltipData.p95)}
+              r="3"
+              fill="rgba(102, 126, 234, 0.4)"
+            />
+            <circle
+              cx={tooltipData.x}
+              cy={toSvgY(tooltipData.p75)}
+              r="3"
+              fill="rgba(102, 126, 234, 0.6)"
+            />
+            <circle
+              cx={tooltipData.x}
+              cy={toSvgY(tooltipData.p50)}
+              r="4"
+              fill={chartColors.accentPrimary}
+            />
+            <circle
+              cx={tooltipData.x}
+              cy={toSvgY(tooltipData.p25)}
+              r="3"
+              fill="rgba(102, 126, 234, 0.6)"
+            />
+            <circle
+              cx={tooltipData.x}
+              cy={toSvgY(tooltipData.p5)}
+              r="3"
+              fill="rgba(102, 126, 234, 0.4)"
+            />
             {tooltipData.original && (
               <circle
                 cx={tooltipData.x}
                 cy={toSvgY(tooltipData.original)}
                 r="5"
-                fill={isPositive ? 'var(--accent-green)' : 'var(--accent-red)'}
-                stroke="var(--bg-primary)"
+                fill={isPositive ? chartColors.accentGreen : chartColors.accentRed}
+                stroke={chartColors.bgPrimary}
                 strokeWidth="2"
               />
             )}
@@ -328,24 +419,30 @@ export default function MonteCarloFanChart({
 
         {/* Y-axis labels */}
         <g className="y-axis">
-          {[chartBounds.maxY, (chartBounds.maxY + chartBounds.minY) / 2, chartBounds.minY].map((val, i) => (
-            <text
-              key={i}
-              x="35"
-              y={20 + i * ((height - 60) / 2)}
-              fill="var(--text-muted)"
-              fontSize="10"
-              textAnchor="end"
-              dominantBaseline="middle"
-            >
-              ${(val / 1000).toFixed(1)}k
-            </text>
-          ))}
+          {[chartBounds.maxY, (chartBounds.maxY + chartBounds.minY) / 2, chartBounds.minY].map(
+            (val, i) => (
+              <text
+                key={i}
+                x="35"
+                y={20 + i * ((height - 60) / 2)}
+                fill={chartColors.textMuted}
+                fontSize="10"
+                textAnchor="end"
+                dominantBaseline="middle"
+              >
+                ${(val / 1000).toFixed(1)}k
+              </text>
+            )
+          )}
         </g>
 
         {/* X-axis labels */}
-        <text x="40" y={height - 5} fill="var(--text-muted)" fontSize="10">Start</text>
-        <text x="560" y={height - 5} fill="var(--text-muted)" fontSize="10" textAnchor="end">End</text>
+        <text x="40" y={height - 5} fill={chartColors.textMuted} fontSize="10">
+          Start
+        </text>
+        <text x="560" y={height - 5} fill={chartColors.textMuted} fontSize="10" textAnchor="end">
+          End
+        </text>
       </svg>
 
       {/* Tooltip */}
@@ -356,28 +453,41 @@ export default function MonteCarloFanChart({
         >
           <div className="tooltip-row">
             <span className="label">95th %ile</span>
-            <span className="value">${tooltipData.p95?.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
+            <span className="value">
+              ${tooltipData.p95?.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+            </span>
           </div>
           <div className="tooltip-row">
             <span className="label">75th %ile</span>
-            <span className="value">${tooltipData.p75?.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
+            <span className="value">
+              ${tooltipData.p75?.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+            </span>
           </div>
           <div className="tooltip-row highlight">
             <span className="label">Median</span>
-            <span className="value">${tooltipData.p50?.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
+            <span className="value">
+              ${tooltipData.p50?.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+            </span>
           </div>
           <div className="tooltip-row">
             <span className="label">25th %ile</span>
-            <span className="value">${tooltipData.p25?.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
+            <span className="value">
+              ${tooltipData.p25?.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+            </span>
           </div>
           <div className="tooltip-row">
             <span className="label">5th %ile</span>
-            <span className="value">${tooltipData.p5?.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
+            <span className="value">
+              ${tooltipData.p5?.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+            </span>
           </div>
           {tooltipData.original && (
             <div className="tooltip-row original">
               <span className="label">Actual</span>
-              <span className="value" style={{ color: isPositive ? 'var(--accent-green)' : 'var(--accent-red)' }}>
+              <span
+                className="value"
+                style={{ color: isPositive ? 'var(--accent-green)' : 'var(--accent-red)' }}
+              >
                 ${tooltipData.original?.toLocaleString(undefined, { maximumFractionDigits: 0 })}
               </span>
             </div>
@@ -396,11 +506,21 @@ export default function MonteCarloFanChart({
           25th-75th %ile
         </span>
         <span className="legend-item">
-          <span className="legend-color" style={{ background: 'var(--accent-primary)', width: '16px', height: '2px' }}></span>
+          <span
+            className="legend-color"
+            style={{ background: 'var(--accent-primary)', width: '16px', height: '2px' }}
+          ></span>
           Median
         </span>
         <span className="legend-item">
-          <span className="legend-color" style={{ background: isPositive ? 'var(--accent-green)' : 'var(--accent-red)', width: '16px', height: '3px' }}></span>
+          <span
+            className="legend-color"
+            style={{
+              background: isPositive ? 'var(--accent-green)' : 'var(--accent-red)',
+              width: '16px',
+              height: '3px',
+            }}
+          ></span>
           Actual Result
         </span>
       </div>

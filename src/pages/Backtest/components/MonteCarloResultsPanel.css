@@ -1,0 +1,480 @@
+.monte-carlo-panel {
+  background: var(--bg-secondary, #1a1a2e);
+  border: 1px solid var(--border-color, #2d2d44);
+  border-radius: 12px;
+  margin-top: 20px;
+  overflow: hidden;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 16px 20px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border-color, #2d2d44);
+  color: var(--text-primary, #fff);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.panel-header:hover {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.panel-header svg:first-child {
+  color: #8b5cf6;
+}
+
+.panel-header h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.panel-header.error {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.panel-header .error-text {
+  font-size: 13px;
+  color: var(--text-tertiary, #6b6b7b);
+  margin-left: auto;
+}
+
+.simulation-count {
+  font-size: 12px;
+  padding: 3px 10px;
+  background: rgba(139, 92, 246, 0.15);
+  border-radius: 12px;
+  color: #8b5cf6;
+  margin-left: auto;
+}
+
+.panel-header svg:last-child {
+  margin-left: 8px;
+  color: var(--text-tertiary, #6b6b7b);
+}
+
+.panel-content {
+  padding: 20px;
+}
+
+/* Summary Cards */
+.mc-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.summary-card {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 8px;
+  transition: transform 0.2s;
+}
+
+.summary-card:hover {
+  transform: translateY(-2px);
+}
+
+.summary-card.positive {
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.2);
+}
+
+.summary-card.low {
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.2);
+}
+
+.summary-card.moderate {
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.2);
+}
+
+.summary-card.high {
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+.summary-card.excellent {
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.2);
+}
+
+.summary-card.good {
+  background: rgba(59, 130, 246, 0.1);
+  border: 1px solid rgba(59, 130, 246, 0.2);
+}
+
+.summary-card.poor {
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+.card-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.summary-card.positive .card-icon {
+  color: #10b981;
+}
+
+.summary-card.low .card-icon {
+  color: #10b981;
+}
+
+.summary-card.moderate .card-icon {
+  color: #f59e0b;
+}
+
+.summary-card.high .card-icon {
+  color: #ef4444;
+}
+
+.summary-card.excellent .card-icon {
+  color: #10b981;
+}
+
+.summary-card.good .card-icon {
+  color: #3b82f6;
+}
+
+.summary-card.poor .card-icon {
+  color: #ef4444;
+}
+
+.card-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.card-label {
+  font-size: 11px;
+  color: var(--text-tertiary, #6b6b7b);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.card-value {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-primary, #fff);
+}
+
+.card-detail {
+  font-size: 11px;
+  color: var(--text-secondary, #a0a0b0);
+}
+
+/* Histogram Section */
+.histogram-section {
+  margin-bottom: 20px;
+}
+
+.histogram-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-color, #2d2d44);
+  border-radius: 6px;
+  color: var(--text-secondary, #a0a0b0);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.histogram-toggle:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-primary, #fff);
+}
+
+.histogram-toggle svg:last-child {
+  margin-left: auto;
+}
+
+.histogram-container {
+  margin-top: 12px;
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 8px;
+}
+
+.histogram {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 120px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-color, #2d2d44);
+}
+
+.histogram-bar {
+  flex: 1;
+  min-height: 4px;
+  border-radius: 2px 2px 0 0;
+  transition: opacity 0.2s;
+  position: relative;
+}
+
+.histogram-bar.positive {
+  background: rgba(16, 185, 129, 0.6);
+}
+
+.histogram-bar.negative {
+  background: rgba(239, 68, 68, 0.6);
+}
+
+.histogram-bar.original {
+  background: #8b5cf6 !important;
+}
+
+.histogram-bar:hover {
+  opacity: 0.8;
+}
+
+.original-marker {
+  position: absolute;
+  top: -24px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 10px;
+  color: #8b5cf6;
+  white-space: nowrap;
+  padding: 2px 6px;
+  background: rgba(139, 92, 246, 0.2);
+  border-radius: 4px;
+}
+
+.histogram-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--text-tertiary, #6b6b7b);
+}
+
+/* Percentile Section */
+.percentile-section {
+  margin-bottom: 20px;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary, #a0a0b0);
+}
+
+.percentile-table {
+  border: 1px solid var(--border-color, #2d2d44);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.percentile-table .table-header {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 12px;
+  padding: 10px 16px;
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-tertiary, #6b6b7b);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.percentile-table .table-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 12px;
+  padding: 10px 16px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--border-color, #2d2d44);
+}
+
+.percentile-table .table-row:last-child {
+  border-bottom: none;
+}
+
+.percentile-table .table-row.pessimistic {
+  background: rgba(239, 68, 68, 0.05);
+}
+
+.percentile-table .table-row.optimistic {
+  background: rgba(16, 185, 129, 0.05);
+}
+
+.percentile-table .table-row.median {
+  background: rgba(59, 130, 246, 0.05);
+}
+
+.percentile-table .table-row.original {
+  background: rgba(139, 92, 246, 0.1);
+  border-top: 2px solid #8b5cf6;
+}
+
+.percentile-label {
+  color: var(--text-secondary, #a0a0b0);
+  font-weight: 500;
+}
+
+.table-row .positive {
+  color: #10b981;
+}
+
+.table-row .negative {
+  color: #ef4444;
+}
+
+.table-row .highlight {
+  font-weight: 600;
+  color: #8b5cf6;
+}
+
+.table-row .highlight.positive {
+  color: #10b981;
+}
+
+.table-row .highlight.negative {
+  color: #ef4444;
+}
+
+/* Confidence Intervals */
+.confidence-section {
+  margin-bottom: 20px;
+}
+
+.confidence-intervals {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.confidence-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.confidence-level {
+  width: 40px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary, #a0a0b0);
+}
+
+.confidence-range {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.range-lower,
+.range-upper {
+  font-size: 12px;
+  color: var(--text-primary, #fff);
+  min-width: 80px;
+}
+
+.range-lower {
+  text-align: right;
+}
+
+.range-bar {
+  flex: 1;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.range-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ef4444 0%, #f59e0b 25%, #10b981 50%, #3b82f6 75%, #8b5cf6 100%);
+  border-radius: 4px;
+}
+
+/* Interpretation Section */
+.interpretation-section {
+  background: rgba(139, 92, 246, 0.08);
+  border: 1px solid rgba(139, 92, 246, 0.2);
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.interpretation-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #8b5cf6;
+  margin-bottom: 12px;
+}
+
+.interpretation-list {
+  margin: 0;
+  padding-left: 20px;
+  list-style: disc;
+}
+
+.interpretation-list li {
+  font-size: 13px;
+  line-height: 1.6;
+  margin-bottom: 8px;
+}
+
+.interpretation-list li:last-child {
+  margin-bottom: 0;
+}
+
+.interpretation-list li.positive {
+  color: #10b981;
+}
+
+.interpretation-list li.neutral {
+  color: var(--text-secondary, #a0a0b0);
+}
+
+.interpretation-list li.negative {
+  color: #ef4444;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .mc-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .percentile-table .table-header,
+  .percentile-table .table-row {
+    grid-template-columns: 1.5fr 1fr 1fr 1fr;
+    gap: 8px;
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+}

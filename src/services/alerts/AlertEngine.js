@@ -10,6 +10,7 @@ import {
   playTestSound as playAudioTestSound,
 } from '../../utils/audio'
 import { createLogger } from '../../utils/logger'
+import { notifyAlertTriggered } from '../notifications/notificationService'
 
 const log = createLogger('AlertEngine')
 
@@ -517,6 +518,18 @@ export class AlertEngine extends EventEmitter {
       timestamp: triggerRecord.triggeredAt,
       data: triggerRecord,
     })
+
+    // Persist to NotificationService so the Notifications page can display it
+    try {
+      notifyAlertTriggered({
+        symbol: alert.symbol,
+        alertType: alert.type.includes('above') ? 'above' : 'below',
+        targetPrice: alert.targetValue,
+        currentPrice: triggerRecord.currentValue,
+      })
+    } catch (_err) {
+      log.warn('Failed to persist alert notification:', _err)
+    }
 
     // Browser notification
     if (

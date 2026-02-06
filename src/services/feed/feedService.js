@@ -212,48 +212,122 @@ export async function generatePersonalizedFeed(options = {}) {
 // NOTE: createBalancedFeed is now imported from ../../utils/feedBalancer
 
 /**
- * Like/unlike a post
+ * Like/unlike a post (toggle)
  * @param {string} postId - Post ID
- * @returns {Promise<Object>} Updated like status
+ * @returns {Promise<Object>} { liked: boolean }
  */
-export async function togglePostLike(_postId) {
-  await requireAuthAndSupabaseAsync('like posts')
-  // TODO: Implement when Supabase schema is ready
-  throw new Error('togglePostLike not yet implemented')
+export async function togglePostLike(postId) {
+  const { user, supabase } = await requireAuthAndSupabaseAsync('like posts')
+
+  // Check if already liked
+  const { data: existing } = await supabase
+    .from('post_likes')
+    .select('id')
+    .eq('user_id', user.id)
+    .eq('post_id', postId)
+    .maybeSingle()
+
+  if (existing) {
+    // Unlike: delete the like row, decrement counter
+    await supabase.from('post_likes').delete().eq('id', existing.id)
+    await supabase.rpc('decrement_post_likes', { p_post_id: postId })
+    return { liked: false }
+  } else {
+    // Like: insert a like row, increment counter
+    await supabase.from('post_likes').insert({ user_id: user.id, post_id: postId })
+    await supabase.rpc('increment_post_likes', { p_post_id: postId })
+    return { liked: true }
+  }
 }
 
 /**
  * Vote on a poll
  * @param {string} pollId - Poll ID
- * @param {number} optionIndex - Index of the option to vote for
- * @returns {Promise<Object>} Updated poll with vote
+ * @param {number} optionIndex - Index of the option to vote for (0-based)
+ * @returns {Promise<Object>} { voted: boolean, optionIndex: number }
  */
-export async function votePoll(_pollId, _optionIndex) {
-  await requireAuthAndSupabaseAsync('vote on polls')
-  // TODO: Implement when Supabase schema is ready
-  throw new Error('votePoll not yet implemented')
+export async function votePoll(pollId, optionIndex) {
+  const { user, supabase } = await requireAuthAndSupabaseAsync('vote on polls')
+
+  // Insert vote record (UNIQUE constraint prevents double-voting)
+  const { error: voteError } = await supabase
+    .from('poll_votes')
+    .insert({ user_id: user.id, poll_id: pollId, option_idx: optionIndex })
+
+  if (voteError) throw voteError
+
+  // Atomically increment the vote counter via RPC
+  await supabase.rpc('cast_poll_vote', { p_poll_id: pollId, p_option_idx: optionIndex })
+
+  return { voted: true, optionIndex }
 }
 
 /**
  * Create a new post
- * @param {string} content - Post content
- * @returns {Promise<Object>} Created post
+ * @param {string} content - Post content (max 500 chars)
+ * @returns {Promise<Object>} Created post shaped for FeedPost component
  */
-export async function createPost(_content) {
-  await requireAuthAndSupabaseAsync('create posts')
-  // TODO: Implement when Supabase schema is ready
-  throw new Error('createPost not yet implemented')
+export async function createPost(content) {
+  const { user, supabase } = await requireAuthAndSupabaseAsync('create posts')
+
+  const { data, error } = await supabase
+    .from('posts')
+    .insert({ user_id: user.id, content: content.trim() })
+    .select()
+    .single()
+
+  if (error) throw error
+
+  // Return shape expected by FeedPost component + CreatePostModal
+  return {
+    id: data.id,
+    content: data.content,
+    username: user.user_metadata?.full_name || user.email?.split('@')[0] || 'You',
+    avatar: user.user_metadata?.avatar_url || null,
+    likesCount: 0,
+    repliesCount: 0,
+    isLiked: false,
+    createdAt: data.created_at,
+  }
 }
 
 /**
  * Create a new poll
- * @param {string} question - Poll question
- * @param {Array<string>} options - Poll options
+ * @param {string} question - Poll question (max 200 chars)
+ * @param {Array<string>} options - Poll options (2-6 items)
  * @param {number} duration - Poll duration in milliseconds (default: 24 hours)
- * @returns {Promise<Object>} Created poll
+ * @returns {Promise<Object>} Created poll shaped for FeedPoll component
  */
-export async function createPoll(question, options, _duration = 86400000) {
-  await requireAuthAndSupabaseAsync('create polls')
-  // TODO: Implement when Supabase schema is ready
-  throw new Error('createPoll not yet implemented')
+export async function createPoll(question, options, duration = 86400000) {
+  const { user, supabase } = await requireAuthAndSupabaseAsync('create polls')
+
+  const endsAt = new Date(Date.now() + duration).toISOString()
+  const initialVotes = options.map(() => 0)
+
+  const { data, error } = await supabase
+    .from('polls')
+    .insert({
+      user_id: user.id,
+      question: question.trim(),
+      options,
+      votes: initialVotes,
+      total_votes: 0,
+      expires_at: endsAt,
+    })
+    .select()
+    .single()
+
+  if (error) throw error
+
+  // Return shape expected by FeedPoll component
+  return {
+    id: data.id,
+    question: data.question,
+    options: data.options,
+    votes: data.votes,
+    totalVotes: 0,
+    userVote: null,
+    endsAt: data.expires_at,
+    createdAt: data.created_at,
+  }
 }

@@ -12,6 +12,8 @@
  * - Minimum Variance
  */
 
+import { standardDeviation, correlation as rawCorrelation } from './mathUtils'
+
 // ============================================================================
 // Configuration
 // ============================================================================
@@ -25,20 +27,15 @@ const CONVERGENCE_THRESHOLD = 1e-8
 // ============================================================================
 
 /**
- * Calculate annualized volatility from returns
+ * Calculate annualized volatility from returns.
+ * Delegates to the canonical standardDeviation from mathUtils and annualizes.
  *
  * @param {number[]} returns - Array of daily returns
  * @returns {number} Annualized volatility
  */
 export function calculateVolatility(returns) {
   if (!returns || returns.length < 2) return 0
-
-  const mean = returns.reduce((a, b) => a + b, 0) / returns.length
-  const squaredDiffs = returns.map(r => Math.pow(r - mean, 2))
-  const variance = squaredDiffs.reduce((a, b) => a + b, 0) / returns.length
-  const dailyVol = Math.sqrt(variance)
-
-  return dailyVol * Math.sqrt(TRADING_DAYS_PER_YEAR)
+  return standardDeviation(returns) * Math.sqrt(TRADING_DAYS_PER_YEAR)
 }
 
 /**
@@ -49,7 +46,9 @@ export function calculateVolatility(returns) {
  */
 export function calculateCorrelationMatrix(returnSeries) {
   const n = returnSeries.length
-  const correlationMatrix = Array(n).fill(null).map(() => Array(n).fill(0))
+  const correlationMatrix = Array(n)
+    .fill(null)
+    .map(() => Array(n).fill(0))
 
   for (let i = 0; i < n; i++) {
     for (let j = 0; j < n; j++) {
@@ -66,36 +65,15 @@ export function calculateCorrelationMatrix(returnSeries) {
 }
 
 /**
- * Calculate correlation between two return series
+ * Calculate correlation between two return series.
+ * Delegates to the canonical correlation from mathUtils.
  *
  * @param {number[]} returns1 - First return series
  * @param {number[]} returns2 - Second return series
  * @returns {number} Correlation coefficient
  */
 export function calculateCorrelation(returns1, returns2) {
-  if (!returns1 || !returns2 || returns1.length !== returns2.length) return 0
-  if (returns1.length < 2) return 0
-
-  const n = returns1.length
-  const mean1 = returns1.reduce((a, b) => a + b, 0) / n
-  const mean2 = returns2.reduce((a, b) => a + b, 0) / n
-
-  let covariance = 0
-  let variance1 = 0
-  let variance2 = 0
-
-  for (let i = 0; i < n; i++) {
-    const diff1 = returns1[i] - mean1
-    const diff2 = returns2[i] - mean2
-    covariance += diff1 * diff2
-    variance1 += diff1 * diff1
-    variance2 += diff2 * diff2
-  }
-
-  const denominator = Math.sqrt(variance1 * variance2)
-  if (denominator === 0) return 0
-
-  return covariance / denominator
+  return rawCorrelation(returns1, returns2)
 }
 
 /**
@@ -106,11 +84,11 @@ export function calculateCorrelation(returns1, returns2) {
  */
 export function calculateCovarianceMatrix(returnSeries) {
   const n = returnSeries.length
-  const means = returnSeries.map(
-    returns => returns.reduce((a, b) => a + b, 0) / returns.length
-  )
+  const means = returnSeries.map(returns => returns.reduce((a, b) => a + b, 0) / returns.length)
 
-  const covarianceMatrix = Array(n).fill(null).map(() => Array(n).fill(0))
+  const covarianceMatrix = Array(n)
+    .fill(null)
+    .map(() => Array(n).fill(0))
 
   for (let i = 0; i < n; i++) {
     for (let j = 0; j < n; j++) {
@@ -237,7 +215,7 @@ export function inverseVolatilityWeights(returnSeries) {
     return {
       weights: Array(returnSeries.length).fill(1 / returnSeries.length),
       error: 'One or more assets have zero volatility',
-      volatilities
+      volatilities,
     }
   }
 
@@ -248,7 +226,7 @@ export function inverseVolatilityWeights(returnSeries) {
   return {
     weights,
     volatilities,
-    method: 'inverse_volatility'
+    method: 'inverse_volatility',
   }
 }
 
@@ -261,10 +239,8 @@ export function inverseVolatilityWeights(returnSeries) {
  * @returns {Object} Allocation result with weights
  */
 export function equalRiskContributionWeights(returnSeries, options = {}) {
-  const {
-    maxIterations = DEFAULT_ITERATIONS,
-    convergenceThreshold = CONVERGENCE_THRESHOLD
-  } = options
+  const { maxIterations = DEFAULT_ITERATIONS, convergenceThreshold = CONVERGENCE_THRESHOLD } =
+    options
 
   if (!returnSeries || returnSeries.length === 0) {
     return { weights: [], error: 'No return data provided' }
@@ -311,7 +287,7 @@ export function equalRiskContributionWeights(returnSeries, options = {}) {
     weights,
     riskContributions: finalRiskContributions,
     portfolioVolatility: portfolioVol,
-    method: 'equal_risk_contribution'
+    method: 'equal_risk_contribution',
   }
 }
 
@@ -325,10 +301,8 @@ export function equalRiskContributionWeights(returnSeries, options = {}) {
  * @returns {Object} Allocation result with weights
  */
 export function riskBudgetWeights(returnSeries, riskBudgets, options = {}) {
-  const {
-    maxIterations = DEFAULT_ITERATIONS,
-    convergenceThreshold = CONVERGENCE_THRESHOLD
-  } = options
+  const { maxIterations = DEFAULT_ITERATIONS, convergenceThreshold = CONVERGENCE_THRESHOLD } =
+    options
 
   if (!returnSeries || returnSeries.length === 0) {
     return { weights: [], error: 'No return data provided' }
@@ -382,7 +356,7 @@ export function riskBudgetWeights(returnSeries, riskBudgets, options = {}) {
     targetRiskBudgets: normalizedBudgets,
     actualRiskContributions: finalRiskContributions,
     portfolioVolatility: portfolioVol,
-    method: 'risk_budget'
+    method: 'risk_budget',
   }
 }
 
@@ -448,7 +422,7 @@ export function maximumDiversificationWeights(returnSeries, options = {}) {
     diversificationRatio: Number(diversificationRatio.toFixed(3)),
     portfolioVolatility: finalPortfolioVol,
     assetVolatilities: volatilities,
-    method: 'maximum_diversification'
+    method: 'maximum_diversification',
   }
 }
 
@@ -496,7 +470,7 @@ export function minimumVarianceWeights(returnSeries, options = {}) {
       weights,
       portfolioVolatility: portfolioVol,
       method: 'minimum_variance',
-      allowShort: true
+      allowShort: true,
     }
   }
 
@@ -523,7 +497,7 @@ export function minimumVarianceWeights(returnSeries, options = {}) {
     weights,
     portfolioVolatility: portfolioVol,
     method: 'minimum_variance',
-    allowShort: false
+    allowShort: false,
   }
 }
 
@@ -543,9 +517,10 @@ export function runRiskParityAnalysis(returnSeries, assetNames = []) {
     return { error: 'No return data provided' }
   }
 
-  const names = assetNames.length === returnSeries.length
-    ? assetNames
-    : returnSeries.map((_, i) => `Asset ${i + 1}`)
+  const names =
+    assetNames.length === returnSeries.length
+      ? assetNames
+      : returnSeries.map((_, i) => `Asset ${i + 1}`)
 
   const volatilities = returnSeries.map(calculateVolatility)
   const correlationMatrix = calculateCorrelationMatrix(returnSeries)
@@ -566,34 +541,33 @@ export function runRiskParityAnalysis(returnSeries, assetNames = []) {
     portfolioVolatility: result.portfolioVolatility
       ? Number((result.portfolioVolatility * 100).toFixed(2))
       : calculatePortfolioVolatility(result.weights, calculateCovarianceMatrix(returnSeries)) * 100,
-    riskContributions: result.riskContributions || calculatePercentageRiskContributions(
-      result.weights,
-      calculateCovarianceMatrix(returnSeries)
-    ).map(rc => Number(rc.toFixed(2)))
+    riskContributions:
+      result.riskContributions ||
+      calculatePercentageRiskContributions(
+        result.weights,
+        calculateCovarianceMatrix(returnSeries)
+      ).map(rc => Number(rc.toFixed(2))),
   })
 
   return {
     assetNames: names,
     assetVolatilities: volatilities.map(v => Number((v * 100).toFixed(2))),
-    correlationMatrix: correlationMatrix.map(row =>
-      row.map(val => Number(val.toFixed(3)))
-    ),
+    correlationMatrix: correlationMatrix.map(row => row.map(val => Number(val.toFixed(3)))),
     allocations: {
       inverseVolatility: formatAllocation(inverseVol, 'Inverse Volatility'),
       equalRiskContribution: formatAllocation(erc, 'Equal Risk Contribution'),
       maximumDiversification: formatAllocation(maxDiv, 'Maximum Diversification'),
-      minimumVariance: formatAllocation(minVar, 'Minimum Variance')
+      minimumVariance: formatAllocation(minVar, 'Minimum Variance'),
     },
     comparison: {
       methods: ['Inverse Vol', 'ERC', 'Max Div', 'Min Var'],
-      portfolioVolatilities: [
-        inverseVol, erc, maxDiv, minVar
-      ].map(r => {
-        const vol = r.portfolioVolatility ||
+      portfolioVolatilities: [inverseVol, erc, maxDiv, minVar].map(r => {
+        const vol =
+          r.portfolioVolatility ||
           calculatePortfolioVolatility(r.weights, calculateCovarianceMatrix(returnSeries))
         return Number((vol * 100).toFixed(2))
-      })
-    }
+      }),
+    },
   }
 }
 
@@ -604,7 +578,9 @@ function invertMatrix(matrix) {
   const n = matrix.length
   const augmented = matrix.map((row, i) => [
     ...row.map(v => v),
-    ...Array(n).fill(0).map((_, j) => (i === j ? 1 : 0))
+    ...Array(n)
+      .fill(0)
+      .map((_, j) => (i === j ? 1 : 0)),
   ])
 
   for (let i = 0; i < n; i++) {
@@ -615,7 +591,7 @@ function invertMatrix(matrix) {
       }
     }
 
-    [augmented[i], augmented[maxRow]] = [augmented[maxRow], augmented[i]]
+    ;[augmented[i], augmented[maxRow]] = [augmented[maxRow], augmented[i]]
 
     if (Math.abs(augmented[i][i]) < 1e-10) {
       return null

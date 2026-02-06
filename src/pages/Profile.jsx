@@ -8,7 +8,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  User,
+  User as _User,
   Code,
   Heart,
   Copy,
@@ -21,7 +21,9 @@ import {
   Clock,
 } from 'lucide-react'
 import Card from '../components/common/Card'
+import NorthstarLogo from '../components/common/NorthstarLogo'
 import { useAuth } from '../contexts/AuthContext'
+import { useUser } from '../hooks/useUser'
 import { useStrategies } from '../contexts/StrategyContext'
 import { formatRelativeTime } from '../utils/formatters'
 import { getLikedStrategies, getCopiedStrategies } from '../services/social/strategyEngagement'
@@ -29,6 +31,7 @@ import { getLikedStrategies, getCopiedStrategies } from '../services/social/stra
 function Profile() {
   const navigate = useNavigate()
   const { user, isAuthenticated } = useAuth()
+  const { displayName, avatarUrl, bio } = useUser()
   const {
     userStrategies,
     loading: strategiesLoading,
@@ -247,14 +250,16 @@ function Profile() {
       <div className="page-header">
         <div className="profile-header">
           <div className="profile-avatar">
-            {user?.email?.[0]?.toUpperCase() || <User size={32} />}
+            {avatarUrl ? (
+              <img src={avatarUrl} alt={displayName} className="profile-avatar-img" />
+            ) : (
+              <NorthstarLogo size={32} variant="white" />
+            )}
           </div>
           <div className="profile-info">
-            <h1 className="page-title">
-              {user?.user_metadata?.display_name || user?.email || 'Guest User'}
-            </h1>
+            <h1 className="page-title">{displayName}</h1>
             <p className="page-subtitle">
-              {isAuthenticated ? user?.email : 'Sign in to sync your data across devices'}
+              {isAuthenticated ? bio || 'No bio yet' : 'Sign in to sync your data across devices'}
             </p>
           </div>
         </div>

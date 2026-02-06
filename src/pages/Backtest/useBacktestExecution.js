@@ -29,7 +29,8 @@ import {
   checkFactorDataAvailability,
 } from '../../services/backtest/factorDataLoader'
 import { saveStrategyPerformance } from '../../services/storage/hybridStorage'
-import { STRATEGIES } from './constants'
+import { STRATEGIES, getStrategyParameters } from './constants'
+import { searchStocks, searchCrypto } from '../../services/marketLookup'
 
 /**
  * Build configuration object for backtest
@@ -74,16 +75,23 @@ function buildBacktestConfig(state, customStrategies, setProgress) {
     startDate,
     endDate,
     initialCapital: parseFloat(capital) || 10000,
-    commission: parseFloat(commission) || 0.001,
+    commission: commission !== '' ? parseFloat(commission) : 0.001,
     strategyId: strategy.startsWith('custom_') ? null : strategy,
     customStrategy: strategy.startsWith('custom_')
       ? customStrategies.find(cs => `custom_${cs.id}` === strategy)
       : null,
+    // Load saved strategy parameters from localStorage (set via BacktestConfig UI)
+    strategyParams: strategy.startsWith('custom_') ? null : getStrategyParameters(strategy),
     assetType: assetClass,
-    slippageModel: transactionCostModel,
-    slippagePercent: parseFloat(slippagePercent) || 0,
+    // Slippage config as expected by engine.js
+    slippage: {
+      model: transactionCostModel === 'none' ? 'none' : 'percentage',
+      percent: parseFloat(slippagePercent) / 100 || 0, // Convert from UI percent to decimal
+      bidAskSpreadBps: parseFloat(bidAskSpread) || 10,
+      marketImpactCoeff: parseFloat(marketImpactCoeff) || 0.1,
+    },
     transactionCosts: {
-      commission: parseFloat(commission) || 0.001,
+      commission: commission !== '' ? parseFloat(commission) : 0.001,
       bidAskSpreadBps: parseFloat(bidAskSpread) || 10,
       marketImpactCoeff: parseFloat(marketImpactCoeff) || 0.1,
       enablePartialFills,
@@ -91,7 +99,7 @@ function buildBacktestConfig(state, customStrategies, setProgress) {
     },
     positionSizing: positionSizingMethod,
     positionSizingParams: {
-      percent: parseFloat(positionSizingPercent) / 100 || 0.95,
+      percentage: parseFloat(positionSizingPercent) || 95, // Keep as 0-100 range for positionSizing.js
       riskPercent: parseFloat(riskPerTrade) || 2,
       stopLossPercent: enableStopLoss ? parseFloat(stopLossPercent) : 5,
     },
@@ -171,9 +179,47 @@ function transformResults(backtestResults, selectedSymbols, capital) {
       pnl: trade.pnl || 0,
       pnlPercent: trade.pnlPercent || 0,
       slippage: trade.slippage || 0,
+      slippagePct: trade.slippagePct || 0,
       exitReason: trade.exitReason || null,
+      commission: trade.commission || 0,
+      entryCommission: trade.entryCommission || 0,
     })),
   }
+}
+
+/**
+ * Validate that symbols exist before running backtest
+ * Returns { valid: string[], invalid: string[] }
+ *
+ * Note: searchStocks() creates synthetic placeholder results for unknown symbols
+ * with name="Symbol lookup". We filter these out to detect truly invalid symbols.
+ */
+async function validateSymbolsBeforeRun(symbols, assetClass) {
+  const searchFn = assetClass === 'crypto' ? searchCrypto : searchStocks
+  const valid = []
+  const invalid = []
+
+  for (const symbol of symbols) {
+    try {
+      const results = await searchFn(symbol)
+      // Check if exact symbol exists AND it's not a synthetic placeholder
+      // Synthetic placeholders have name="Symbol lookup" (see marketLookup.js:71)
+      const found = results.some(
+        r => r.symbol?.toUpperCase() === symbol.toUpperCase() && r.name !== 'Symbol lookup' // Filter out synthetic results
+      )
+      if (found) {
+        valid.push(symbol)
+      } else {
+        invalid.push(symbol)
+      }
+    } catch {
+      // If search fails, mark symbol as invalid to show proper error message
+      // Don't let invalid symbols slip through to cause "Network connection failed"
+      invalid.push(symbol)
+    }
+  }
+
+  return { valid, invalid }
 }
 
 /**
@@ -187,6 +233,7 @@ export function useBacktestExecution(state, actions, customStrategies) {
       startDate,
       endDate,
       strategy,
+      assetClass,
       enableWalkForward,
       inSampleRatio,
       enableBenchmark,
@@ -203,12 +250,30 @@ export function useBacktestExecution(state, actions, customStrategies) {
 
     if (selectedSymbols.length === 0) return
 
+    // Validate symbols before running backtest
+    actions.setIsRunning(true)
+    actions.setProgress({ message: 'Validating symbols...', progress: 0 })
+
+    const { invalid } = await validateSymbolsBeforeRun(selectedSymbols, assetClass)
+    if (invalid.length > 0) {
+      actions.setError(`Invalid symbols: ${invalid.join(', ')}. Please remove them and try again.`)
+      actions.setIsRunning(false)
+      return
+    }
+
+    // Validate minimum date range (20 trading days ≈ 28 calendar days)
+    const daysDiff = Math.floor((new Date(endDate) - new Date(startDate)) / (1000 * 60 * 60 * 24))
+    if (daysDiff < 20) {
+      actions.setError(
+        'Backtest requires at least 20 trading days of data. Please extend your date range.'
+      )
+      actions.setIsRunning(false)
+      return
+    }
+
     // Create abort controller for cancellation support
     const abortController = new AbortController()
     actions.setAbortController(abortController)
-
-    // Reset state
-    actions.setIsRunning(true)
     actions.setError(null)
     actions.setResults(null)
     actions.setRawResults(null)
@@ -297,6 +362,9 @@ export function useBacktestExecution(state, actions, customStrategies) {
       // Transform and set results
       const transformedResults = transformResults(backtestResults, selectedSymbols, capital)
       actions.setResults(transformedResults)
+
+      // Capture current config for dirty state tracking
+      actions.captureRunConfig()
 
       // Set default price chart symbol
       if (selectedSymbols.length > 0 && !selectedPriceChartSymbol) {
@@ -451,12 +519,13 @@ export function useBacktestExecution(state, actions, customStrategies) {
             const delta = state.blackLittermanDelta || 2.5
             const tau = state.blackLittermanTau || 0.05
 
-            const blResults = runBlackLitterman(returnSeriesArray, selectedSymbols, views, {
+            const blResults = runBlackLitterman({
+              returns: returnSeriesArray,
+              assets: selectedSymbols,
+              views,
               delta,
               tau,
-              riskFreeRate: 0.05,
-              minWeight: 0,
-              maxWeight: 1,
+              constraints: { longOnly: true, maxWeight: 1 },
             })
 
             if (blResults && !blResults.error) {
@@ -617,31 +686,32 @@ export function useBacktestExecution(state, actions, customStrategies) {
       actions.setAbortController(null)
       actions.setProgress({ message: '', progress: 0 })
     }
-  }, [state, actions, customStrategies])
+  }, [
+    state.selectedSymbols,
+    state.capital,
+    state.startDate,
+    state.endDate,
+    state.strategy,
+    state.assetClass,
+    state.enableWalkForward,
+    state.inSampleRatio,
+    state.enableBenchmark,
+    state.benchmark,
+    state.enableMonteCarlo,
+    state.monteCarloSimulations,
+    state.enableOptimization,
+    state.paramRanges,
+    state.optimizationObjective,
+    state.enableComparison,
+    state.comparisonStrategies,
+    state.selectedPriceChartSymbol,
+    actions,
+    customStrategies,
+  ])
 
   const handleReset = useCallback(() => {
-    actions.setResults(null)
-    actions.setRawResults(null)
-    actions.setError(null)
-    actions.setValidationResults(null)
-    actions.setBenchmarkResults(null)
-    actions.setMonteCarloResults(null)
-    actions.setOptimizationResults(null)
-    actions.setExtendedMetrics(null)
-    actions.setRegimeAnalysis(null)
-    actions.setDataQuality(null)
-    actions.setPortfolioAnalysis(null)
-    actions.setRollingMetrics(null)
-    actions.setFactorAnalysis(null)
-    actions.setRiskParityAnalysis(null)
-    actions.setSelectedSymbols(
-      state.assetClass === 'stocks' ? ['AAPL', 'MSFT'] : ['bitcoin', 'ethereum']
-    )
-    actions.setStrategy('rsi_momentum')
-    actions.setStartDate('2023-01-01')
-    actions.setEndDate('2024-01-01')
-    actions.setCapital('10000')
-  }, [state.assetClass, actions])
+    actions.resetState()
+  }, [actions])
 
   return {
     handleRunBacktest,

@@ -44,12 +44,6 @@ test.describe('Navigation', () => {
     await expect(page.locator('.page-title')).toContainText('Backtest')
   })
 
-  test('should navigate to Paper Trading', async ({ page }) => {
-    await page.click('text=Paper Trading')
-    await expect(page).toHaveURL(/.*paper-trading/)
-    await expect(page.locator('.page-title')).toContainText('Paper Trading')
-  })
-
   test('should navigate to Social Strategies', async ({ page }) => {
     await page.click('text=Social Strategies')
     await expect(page).toHaveURL(/.*social/)

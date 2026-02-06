@@ -5,6 +5,7 @@
 
 import { fetchHistoricalData } from '../historicalData'
 import { dailyReturns, totalReturn, sharpeRatio, maxDrawdown, cagr } from './metrics'
+import { correlation as rawCorrelation, standardDeviation } from './mathUtils'
 
 /**
  * Available benchmark definitions
@@ -16,28 +17,28 @@ export const BENCHMARKS = {
     name: 'S&P 500 ETF',
     description: 'Tracks the S&P 500 index',
     assetType: 'stock',
-    defaultFor: 'stock'
+    defaultFor: 'stock',
   },
   QQQ: {
     id: 'QQQ',
     symbol: 'QQQ',
     name: 'Nasdaq 100 ETF',
     description: 'Tracks the Nasdaq 100 index',
-    assetType: 'stock'
+    assetType: 'stock',
   },
   DIA: {
     id: 'DIA',
     symbol: 'DIA',
     name: 'Dow Jones ETF',
     description: 'Tracks the Dow Jones Industrial Average',
-    assetType: 'stock'
+    assetType: 'stock',
   },
   IWM: {
     id: 'IWM',
     symbol: 'IWM',
     name: 'Russell 2000 ETF',
     description: 'Tracks the Russell 2000 small-cap index',
-    assetType: 'stock'
+    assetType: 'stock',
   },
   BTC: {
     id: 'BTC',
@@ -45,15 +46,15 @@ export const BENCHMARKS = {
     name: 'Bitcoin',
     description: 'Bitcoin cryptocurrency',
     assetType: 'crypto',
-    defaultFor: 'crypto'
+    defaultFor: 'crypto',
   },
   ETH: {
     id: 'ETH',
     symbol: 'ethereum',
     name: 'Ethereum',
     description: 'Ethereum cryptocurrency',
-    assetType: 'crypto'
-  }
+    assetType: 'crypto',
+  },
 }
 
 /**
@@ -91,12 +92,9 @@ export async function fetchBenchmarkData(benchmarkId, startDate, endDate) {
     throw new Error(`Unknown benchmark: ${benchmarkId}`)
   }
 
-  const data = await fetchHistoricalData(
-    benchmark.symbol,
-    startDate,
-    endDate,
-    { assetType: benchmark.assetType }
-  )
+  const data = await fetchHistoricalData(benchmark.symbol, startDate, endDate, {
+    assetType: benchmark.assetType,
+  })
 
   if (!data || !data.data || data.data.length === 0) {
     throw new Error(`No data available for benchmark ${benchmarkId}`)
@@ -105,7 +103,7 @@ export async function fetchBenchmarkData(benchmarkId, startDate, endDate) {
   return {
     benchmark,
     data: data.data,
-    symbol: benchmark.symbol
+    symbol: benchmark.symbol,
   }
 }
 
@@ -121,7 +119,7 @@ export function calculateBenchmarkEquity(data, initialCapital) {
     return {
       equityCurve: [],
       equityWithDates: [],
-      metrics: null
+      metrics: null,
     }
   }
 
@@ -131,7 +129,7 @@ export function calculateBenchmarkEquity(data, initialCapital) {
   const equityCurve = data.map(bar => shares * bar.close)
   const equityWithDates = data.map(bar => ({
     date: bar.date,
-    value: shares * bar.close
+    value: shares * bar.close,
   }))
 
   const finalValue = equityCurve[equityCurve.length - 1]
@@ -147,8 +145,8 @@ export function calculateBenchmarkEquity(data, initialCapital) {
       sharpeRatio: sharpeRatio(equityCurve),
       maxDrawdown: -maxDD,
       finalValue,
-      tradingDays
-    }
+      tradingDays,
+    },
   }
 }
 
@@ -209,8 +207,11 @@ export function compareStrategyToBenchmark(strategyResults, benchmarkData) {
 
     // Outperformance indicators
     outperformedReturn: excessReturn > 0,
-    outperformedRisk: Math.abs(strategyResults.metrics?.maxDrawdown || 0) < Math.abs(benchmarkData.metrics?.maxDrawdown || 0),
-    outperformedSharpe: (strategyResults.metrics?.sharpeRatio || 0) > (benchmarkData.metrics?.sharpeRatio || 0)
+    outperformedRisk:
+      Math.abs(strategyResults.metrics?.maxDrawdown || 0) <
+      Math.abs(benchmarkData.metrics?.maxDrawdown || 0),
+    outperformedSharpe:
+      (strategyResults.metrics?.sharpeRatio || 0) > (benchmarkData.metrics?.sharpeRatio || 0),
   }
 }
 
@@ -257,31 +258,11 @@ function calculateAlpha(strategyReturns, benchmarkReturns, riskFreeRate = 0.05) 
 }
 
 /**
- * Calculate Correlation
+ * Delegates to canonical correlation from mathUtils, rounded to 2 decimals.
  */
 function calculateCorrelation(returns1, returns2) {
-  if (returns1.length < 2) return 0
-
-  const n = returns1.length
-  const mean1 = returns1.reduce((a, b) => a + b, 0) / n
-  const mean2 = returns2.reduce((a, b) => a + b, 0) / n
-
-  let covariance = 0
-  let variance1 = 0
-  let variance2 = 0
-
-  for (let i = 0; i < n; i++) {
-    const diff1 = returns1[i] - mean1
-    const diff2 = returns2[i] - mean2
-    covariance += diff1 * diff2
-    variance1 += diff1 * diff1
-    variance2 += diff2 * diff2
-  }
-
-  const denominator = Math.sqrt(variance1 * variance2)
-  if (denominator === 0) return 0
-
-  return Number((covariance / denominator).toFixed(2))
+  const raw = rawCorrelation(returns1, returns2)
+  return raw === 0 ? 0 : Number(raw.toFixed(2))
 }
 
 /**
@@ -299,17 +280,13 @@ function calculateInformationRatio(strategyReturns, benchmarkReturns) {
 }
 
 /**
- * Calculate Tracking Error
+ * Calculate Tracking Error using canonical standardDeviation from mathUtils.
  */
 function calculateTrackingError(strategyReturns, benchmarkReturns) {
   if (strategyReturns.length < 2) return 0
 
   const excessReturns = strategyReturns.map((r, i) => r - benchmarkReturns[i])
-  const mean = excessReturns.reduce((a, b) => a + b, 0) / excessReturns.length
-  const squaredDiffs = excessReturns.map(r => Math.pow(r - mean, 2))
-  const variance = squaredDiffs.reduce((a, b) => a + b, 0) / excessReturns.length
-
-  return Number((Math.sqrt(variance) * Math.sqrt(252) * 100).toFixed(2))
+  return Number((standardDeviation(excessReturns) * Math.sqrt(252) * 100).toFixed(2))
 }
 
 /**
@@ -339,6 +316,6 @@ export async function runBenchmarkComparison(strategyResults, benchmarkId, initi
     benchmarkEquity: benchmarkEquity.equityCurve,
     benchmarkEquityWithDates: benchmarkEquity.equityWithDates,
     benchmarkMetrics: benchmarkEquity.metrics,
-    comparison
+    comparison,
   }
 }

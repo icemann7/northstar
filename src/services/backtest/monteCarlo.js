@@ -4,6 +4,7 @@
  */
 
 import { maxDrawdown } from './metrics'
+import { standardDeviation as calculateStdDev } from './mathUtils'
 
 /**
  * Shuffle array using Fisher-Yates algorithm
@@ -230,15 +231,7 @@ function calculateRiskOfRuin(results) {
   return (ruinCount / results.length) * 100
 }
 
-/**
- * Calculate standard deviation
- */
-function calculateStdDev(values) {
-  if (values.length < 2) return 0
-  const mean = values.reduce((a, b) => a + b, 0) / values.length
-  const squaredDiffs = values.map(v => Math.pow(v - mean, 2))
-  return Math.sqrt(squaredDiffs.reduce((a, b) => a + b, 0) / values.length)
-}
+// calculateStdDev is now imported from ./mathUtils (aliased from standardDeviation)
 
 /**
  * Calculate percentile of a value in a sorted array
@@ -288,11 +281,25 @@ function downsampleCurve(curve, maxPoints) {
  * @returns {Object[]} Histogram data { binStart, binEnd, count, percentage }
  */
 export function generateHistogram(values, bins = 20) {
-  if (values.length === 0) return []
+  if (!values || values.length === 0) return []
 
   const sortedValues = [...values].sort((a, b) => a - b)
   const min = sortedValues[0]
   const max = sortedValues[sortedValues.length - 1]
+
+  // Guard against division by zero when all values are identical
+  if (max === min) {
+    return [
+      {
+        binStart: min,
+        binEnd: min,
+        binMid: min,
+        count: values.length,
+        percentage: 100,
+      },
+    ]
+  }
+
   const binWidth = (max - min) / bins
 
   const histogram = []

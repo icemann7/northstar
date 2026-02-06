@@ -11,6 +11,7 @@ import {
   LEADERBOARD_CATEGORY,
   getPerformanceBadge,
 } from '../../services/social/leaderboard'
+import { formatCompact } from '../../utils/formatters'
 
 /**
  * Time period options
@@ -206,14 +207,14 @@ function PodiumCard({ trader, rank, categoryValue, onClick, onCopy }) {
 
       <div className="podium-value">
         {prefix}
-        {format ? formatNumber(value) : value?.toFixed(1)}
+        {format ? formatCompact(value || 0, 1) : value?.toFixed(1)}
         {suffix}
       </div>
 
       <div className="podium-stats">
         <span>
           <Users size={12} />
-          {formatNumber(trader.total_followers)}
+          {formatCompact(trader.total_followers || 0, 1)}
         </span>
         <span>
           <Star size={12} />
@@ -274,13 +275,13 @@ function LeaderboardRow({ trader, categoryValue, onClick, onCopy }) {
 
       <div className="row-value">
         {prefix}
-        {format ? formatNumber(value) : value?.toFixed(1)}
+        {format ? formatCompact(value || 0, 1) : value?.toFixed(1)}
         {suffix}
       </div>
 
       <div className="row-stats">
         <span>
-          <Users size={12} /> {formatNumber(trader.total_followers)}
+          <Users size={12} /> {formatCompact(trader.total_followers || 0, 1)}
         </span>
       </div>
 
@@ -297,11 +298,4 @@ function LeaderboardRow({ trader, categoryValue, onClick, onCopy }) {
   )
 }
 
-/**
- * Helper function to format numbers
- */
-function formatNumber(num) {
-  if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M'
-  if (num >= 1000) return (num / 1000).toFixed(1) + 'K'
-  return num?.toString() || '0'
-}
+// formatNumber removed -- now using formatCompact from utils/formatters

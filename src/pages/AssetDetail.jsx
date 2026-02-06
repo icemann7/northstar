@@ -7,8 +7,7 @@ import {
   Star,
   StarOff,
   Play,
-  FileText,
-  Bell,
+  AlertTriangle,
   RefreshCcw,
   ExternalLink,
   BarChart3,
@@ -460,7 +459,7 @@ function AssetDetail() {
             className="btn btn-secondary"
             onClick={() => navigate(`/notifications?symbol=${symbol}`)}
           >
-            <Bell size={16} />
+            <AlertTriangle size={16} />
             Alert
           </button>
           <button
@@ -595,19 +594,9 @@ function AssetDetail() {
                 </button>
                 <button
                   className="quick-action-btn"
-                  onClick={() => navigate(`/paper-trading?symbol=${symbol}`)}
-                >
-                  <FileText size={18} />
-                  <div className="quick-action-info">
-                    <span className="quick-action-title">Paper Trade</span>
-                    <span className="quick-action-desc">Practice trading without risk</span>
-                  </div>
-                </button>
-                <button
-                  className="quick-action-btn"
                   onClick={() => navigate(`/notifications?symbol=${symbol}`)}
                 >
-                  <Bell size={18} />
+                  <AlertTriangle size={18} />
                   <div className="quick-action-info">
                     <span className="quick-action-title">Set Price Alert</span>
                     <span className="quick-action-desc">Get notified on price moves</span>

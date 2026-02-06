@@ -11,6 +11,9 @@ import {
   Type,
   Trash2,
   MousePointer,
+  ChevronDown,
+  X,
+  Activity,
 } from 'lucide-react'
 
 // Alias TrendingUp as TrendLine for annotation tool
@@ -24,6 +27,95 @@ const ANNOTATION_TOOLS = {
   TEXT: 'text',
 }
 
+// Available indicators configuration
+const OVERLAY_INDICATORS = {
+  sma50: { label: 'SMA 50', color: '#2196f3', type: 'overlay' },
+  sma200: { label: 'SMA 200', color: '#ff9800', type: 'overlay' },
+  bollingerBands: { label: 'Bollinger Bands', color: '#9c27b0', type: 'overlay' },
+}
+
+const OSCILLATOR_INDICATORS = {
+  rsi: {
+    label: 'RSI (14)',
+    color: '#8b5cf6',
+    type: 'oscillator',
+    dataKey: 'rsi14',
+    min: 0,
+    max: 100,
+    referenceLines: [
+      { price: 70, color: '#ef4444', label: 'Overbought' },
+      { price: 50, color: '#6b7280', label: '' },
+      { price: 30, color: '#22c55e', label: 'Oversold' },
+    ],
+  },
+  macd: {
+    label: 'MACD',
+    color: '#3b82f6',
+    type: 'oscillator',
+    dataKey: 'macd',
+    autoScale: true,
+    series: [
+      { key: 'macd', label: 'MACD', color: '#3b82f6', type: 'line' },
+      { key: 'signal', label: 'Signal', color: '#f97316', type: 'line' },
+      { key: 'histogram', label: 'Histogram', color: '#22c55e', type: 'histogram' },
+    ],
+  },
+  stochastic: {
+    label: 'Stochastic',
+    color: '#ec4899',
+    type: 'oscillator',
+    dataKey: 'stochK',
+    min: 0,
+    max: 100,
+    series: [
+      { key: 'stochK', label: '%K', color: '#ec4899', type: 'line' },
+      { key: 'stochD', label: '%D', color: '#f97316', type: 'line' },
+    ],
+    referenceLines: [
+      { price: 80, color: '#ef4444', label: 'Overbought' },
+      { price: 20, color: '#22c55e', label: 'Oversold' },
+    ],
+  },
+  williamsR: {
+    label: 'Williams %R',
+    color: '#14b8a6',
+    type: 'oscillator',
+    dataKey: 'williamsR14',
+    min: -100,
+    max: 0,
+    referenceLines: [
+      { price: -20, color: '#ef4444', label: 'Overbought' },
+      { price: -80, color: '#22c55e', label: 'Oversold' },
+    ],
+  },
+  cci: {
+    label: 'CCI (20)',
+    color: '#a855f7',
+    type: 'oscillator',
+    dataKey: 'cci20',
+    autoScale: true,
+    referenceLines: [
+      { price: 100, color: '#ef4444', label: 'Overbought' },
+      { price: 0, color: '#6b7280', label: '' },
+      { price: -100, color: '#22c55e', label: 'Oversold' },
+    ],
+  },
+  adx: {
+    label: 'ADX (14)',
+    color: '#f59e0b',
+    type: 'oscillator',
+    dataKey: 'adx14',
+    min: 0,
+    max: 100,
+    series: [
+      { key: 'adx14', label: 'ADX', color: '#f59e0b', type: 'line' },
+      { key: 'plusDI14', label: '+DI', color: '#22c55e', type: 'line' },
+      { key: 'minusDI14', label: '-DI', color: '#ef4444', type: 'line' },
+    ],
+    referenceLines: [{ price: 25, color: '#6b7280', label: 'Trend' }],
+  },
+}
+
 // Chart timeframe options
 const CHART_TIMEFRAMES = [
   { value: '1W', label: '1W', days: 7 },
@@ -33,6 +125,20 @@ const CHART_TIMEFRAMES = [
   { value: '1Y', label: '1Y', days: 365 },
   { value: 'ALL', label: 'ALL', days: null },
 ]
+
+/**
+ * Resolve a CSS variable to its computed value
+ * @param {string} cssVar - CSS variable like 'var(--text-secondary)' or '--text-secondary'
+ * @param {string} fallback - Fallback value if variable is not found
+ * @returns {string} The resolved color value
+ */
+function resolveCssVar(cssVar, fallback = '#888888') {
+  const style = getComputedStyle(document.documentElement)
+  // Handle both 'var(--name)' and '--name' formats
+  const varName = cssVar.replace(/^var\(/, '').replace(/\)$/, '')
+  const value = style.getPropertyValue(varName).trim()
+  return value || fallback
+}
 
 /**
  * Get chart colors from CSS variables (supports colorblind mode)
@@ -50,6 +156,20 @@ function getChartColors() {
 }
 
 /**
+ * Get chart layout colors from CSS variables
+ * These are used for chart UI elements (text, grid, borders)
+ */
+function getChartLayoutColors() {
+  return {
+    textColor: resolveCssVar('--text-secondary', '#9ca3af'),
+    gridColor: resolveCssVar('--border-subtle', '#374151'),
+    crosshairColor: resolveCssVar('--text-muted', '#6b7280'),
+    labelBgColor: resolveCssVar('--bg-tertiary', '#1f2937'),
+    borderColor: resolveCssVar('--border-subtle', '#374151'),
+  }
+}
+
+/**
  * Interactive Candlestick Chart Component
  * Uses TradingView Lightweight Charts for professional OHLC visualization
  * with trade markers and crosshair sync capability
@@ -63,6 +183,7 @@ export default function CandlestickChart({
   showTradeMarkers = true,
   onCrosshairMove = null,
   syncedTime = null,
+  indicators = null, // Indicator data for overlays: { dates, sma50, sma200, rsi14, ... }
 }) {
   const chartContainerRef = useRef(null)
   const chartRef = useRef(null)
@@ -72,8 +193,22 @@ export default function CandlestickChart({
   const _buyMarkersRef = useRef(null)
   const _sellMarkersRef = useRef(null)
   const priceLinesRef = useRef([])
+  const indicatorSeriesRef = useRef({}) // Refs for indicator line series
+  // Oscillator panel refs - dynamic based on active oscillators
+  const oscillatorPanelsRef = useRef({}) // { indicatorId: { container, chart, series } }
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [hoveredData, setHoveredData] = useState(null)
+  const [hoveredOscillatorData, setHoveredOscillatorData] = useState({}) // { indicatorId: value }
+  // Overlay indicator visibility state (on main chart)
+  const [visibleOverlays, setVisibleOverlays] = useState({
+    sma50: true,
+    sma200: true,
+    bollingerBands: false,
+  })
+  // Active oscillator panels (shown below main chart)
+  const [activeOscillators, setActiveOscillators] = useState([]) // Array of indicator IDs
+  // Indicator menu dropdown state
+  const [showIndicatorMenu, setShowIndicatorMenu] = useState(false)
 
   // Annotation state
   const [activeTool, setActiveTool] = useState(ANNOTATION_TOOLS.NONE)
@@ -193,36 +328,39 @@ export default function CandlestickChart({
       chartRef.current = null
     }
 
-    // Create chart
+    // Get layout colors from CSS variables (resolved to actual values)
+    const layoutColors = getChartLayoutColors()
+
+    // Create chart with resolved color values (not CSS variables)
     const chart = createChart(chartContainerRef.current, {
       width: chartContainerRef.current.clientWidth,
       height: height,
       layout: {
         background: { type: 'solid', color: 'transparent' },
-        textColor: 'var(--text-secondary)',
+        textColor: layoutColors.textColor,
         fontSize: 12,
       },
       grid: {
-        vertLines: { color: 'var(--border-subtle)', style: 1 },
-        horzLines: { color: 'var(--border-subtle)', style: 1 },
+        vertLines: { color: layoutColors.gridColor, style: 1 },
+        horzLines: { color: layoutColors.gridColor, style: 1 },
       },
       crosshair: {
         mode: CrosshairMode.Normal,
         vertLine: {
-          color: 'var(--text-muted)',
+          color: layoutColors.crosshairColor,
           width: 1,
           style: 2,
-          labelBackgroundColor: 'var(--bg-tertiary)',
+          labelBackgroundColor: layoutColors.labelBgColor,
         },
         horzLine: {
-          color: 'var(--text-muted)',
+          color: layoutColors.crosshairColor,
           width: 1,
           style: 2,
-          labelBackgroundColor: 'var(--bg-tertiary)',
+          labelBackgroundColor: layoutColors.labelBgColor,
         },
       },
       rightPriceScale: {
-        borderColor: 'var(--border-subtle)',
+        borderColor: layoutColors.borderColor,
         scaleMargins: {
           top: 0.1,
           bottom: showVolume ? 0.25 : 0.1,
@@ -237,7 +375,7 @@ export default function CandlestickChart({
         },
       },
       timeScale: {
-        borderColor: 'var(--border-subtle)',
+        borderColor: layoutColors.borderColor,
         timeVisible: true,
         secondsVisible: false,
       },
@@ -307,6 +445,89 @@ export default function CandlestickChart({
       candlestickSeries.setMarkers(allMarkers)
     }
 
+    // Add indicator overlay series
+    if (indicators && indicators.dates) {
+      const indicatorColors = {
+        sma50: '#2196f3', // Blue
+        sma200: '#ff9800', // Orange
+        bollingerUpper: 'rgba(156, 39, 176, 0.5)', // Purple (transparent)
+        bollingerMiddle: '#9c27b0', // Purple
+        bollingerLower: 'rgba(156, 39, 176, 0.5)', // Purple (transparent)
+      }
+
+      // SMA 50 line
+      if (visibleOverlays.sma50 && indicators.sma50) {
+        const sma50Series = chart.addLineSeries({
+          color: indicatorColors.sma50,
+          lineWidth: 1,
+          title: 'SMA 50',
+          crosshairMarkerVisible: false,
+          priceLineVisible: false,
+          lastValueVisible: false,
+        })
+        const sma50Data = indicators.dates
+          .map((date, i) => ({ time: date, value: indicators.sma50[i] }))
+          .filter(d => d.value !== null && d.value !== undefined)
+          .sort((a, b) => a.time.localeCompare(b.time))
+        sma50Series.setData(sma50Data)
+        indicatorSeriesRef.current.sma50 = sma50Series
+      }
+
+      // SMA 200 line
+      if (visibleOverlays.sma200 && indicators.sma200) {
+        const sma200Series = chart.addLineSeries({
+          color: indicatorColors.sma200,
+          lineWidth: 1,
+          title: 'SMA 200',
+          crosshairMarkerVisible: false,
+          priceLineVisible: false,
+          lastValueVisible: false,
+        })
+        const sma200Data = indicators.dates
+          .map((date, i) => ({ time: date, value: indicators.sma200[i] }))
+          .filter(d => d.value !== null && d.value !== undefined)
+          .sort((a, b) => a.time.localeCompare(b.time))
+        sma200Series.setData(sma200Data)
+        indicatorSeriesRef.current.sma200 = sma200Series
+      }
+
+      // Bollinger Bands
+      if (visibleOverlays.bollingerBands && indicators.bollingerUpper) {
+        // Upper band
+        const bbUpperSeries = chart.addLineSeries({
+          color: indicatorColors.bollingerUpper,
+          lineWidth: 1,
+          lineStyle: 2, // Dashed
+          crosshairMarkerVisible: false,
+          priceLineVisible: false,
+          lastValueVisible: false,
+        })
+        const bbUpperData = indicators.dates
+          .map((date, i) => ({ time: date, value: indicators.bollingerUpper[i] }))
+          .filter(d => d.value !== null && d.value !== undefined)
+          .sort((a, b) => a.time.localeCompare(b.time))
+        bbUpperSeries.setData(bbUpperData)
+
+        // Lower band
+        const bbLowerSeries = chart.addLineSeries({
+          color: indicatorColors.bollingerLower,
+          lineWidth: 1,
+          lineStyle: 2,
+          crosshairMarkerVisible: false,
+          priceLineVisible: false,
+          lastValueVisible: false,
+        })
+        const bbLowerData = indicators.dates
+          .map((date, i) => ({ time: date, value: indicators.bollingerLower[i] }))
+          .filter(d => d.value !== null && d.value !== undefined)
+          .sort((a, b) => a.time.localeCompare(b.time))
+        bbLowerSeries.setData(bbLowerData)
+
+        indicatorSeriesRef.current.bollingerUpper = bbUpperSeries
+        indicatorSeriesRef.current.bollingerLower = bbLowerSeries
+      }
+    }
+
     // Handle crosshair move for sync
     chart.subscribeCrosshairMove(param => {
       if (param.time && onCrosshairMove) {
@@ -361,6 +582,8 @@ export default function CandlestickChart({
     formatVolumeData,
     createTradeMarkers,
     onCrosshairMove,
+    indicators,
+    visibleOverlays,
   ])
 
   // Handle synced time from external source
@@ -369,6 +592,223 @@ export default function CandlestickChart({
       chartRef.current.timeScale().scrollToPosition(-1, false)
     }
   }, [syncedTime])
+
+  // Oscillator panels initialization and management
+  useEffect(() => {
+    // Clean up removed oscillators
+    Object.keys(oscillatorPanelsRef.current).forEach(id => {
+      if (!activeOscillators.includes(id)) {
+        const panel = oscillatorPanelsRef.current[id]
+        if (panel?.chart) {
+          panel.chart.remove()
+        }
+        delete oscillatorPanelsRef.current[id]
+      }
+    })
+
+    // Skip if no indicators data
+    if (!indicators?.dates) return
+
+    const layoutColors = getChartLayoutColors()
+
+    // Create/update charts for each active oscillator
+    activeOscillators.forEach(indicatorId => {
+      const config = OSCILLATOR_INDICATORS[indicatorId]
+      if (!config) return
+
+      const panel = oscillatorPanelsRef.current[indicatorId]
+      const container = panel?.container
+
+      // Skip if container not ready or chart already exists
+      if (!container) return
+      if (panel?.chart) return
+
+      // Create the oscillator chart
+      const chart = createChart(container, {
+        width: container.clientWidth,
+        height: 120,
+        layout: {
+          background: { type: 'solid', color: 'transparent' },
+          textColor: layoutColors.textColor,
+        },
+        grid: {
+          vertLines: { color: layoutColors.gridColor, style: 1 },
+          horzLines: { color: layoutColors.gridColor, style: 1 },
+        },
+        rightPriceScale: {
+          autoScale: config.autoScale !== false,
+          scaleMargins: { top: 0.05, bottom: 0.05 },
+        },
+        timeScale: {
+          visible: false,
+          borderVisible: false,
+        },
+        crosshair: {
+          mode: CrosshairMode.Normal,
+          vertLine: { color: layoutColors.crosshairColor, width: 1, style: 0 },
+          horzLine: { color: layoutColors.crosshairColor, width: 1, style: 0 },
+        },
+        handleScroll: false,
+        handleScale: false,
+      })
+
+      const seriesRefs = {}
+
+      // Handle multi-series oscillators (MACD, Stochastic, ADX)
+      if (config.series) {
+        config.series.forEach(seriesConfig => {
+          const data = indicators[seriesConfig.key]
+          if (!data) return
+
+          let series
+          if (seriesConfig.type === 'histogram') {
+            series = chart.addHistogramSeries({
+              color: seriesConfig.color,
+              priceFormat: { type: 'price', precision: 4, minMove: 0.0001 },
+              priceLineVisible: false,
+              lastValueVisible: false,
+            })
+          } else {
+            series = chart.addLineSeries({
+              color: seriesConfig.color,
+              lineWidth: 2,
+              crosshairMarkerVisible: true,
+              priceLineVisible: false,
+              lastValueVisible: seriesConfig.key === config.series[0].key,
+            })
+          }
+
+          const formattedData = indicators.dates
+            .map((date, i) => {
+              const value = data[i]
+              if (seriesConfig.type === 'histogram') {
+                return {
+                  time: date,
+                  value: value,
+                  color: value >= 0 ? '#22c55e' : '#ef4444',
+                }
+              }
+              return { time: date, value: value }
+            })
+            .filter(d => d.value !== null && d.value !== undefined)
+            .sort((a, b) => a.time.localeCompare(b.time))
+
+          series.setData(formattedData)
+          seriesRefs[seriesConfig.key] = series
+        })
+      } else {
+        // Single series oscillator (RSI, Williams %R, CCI)
+        const data = indicators[config.dataKey]
+        if (!data) return
+
+        const series = chart.addLineSeries({
+          color: config.color,
+          lineWidth: 2,
+          crosshairMarkerVisible: true,
+          priceLineVisible: false,
+          lastValueVisible: true,
+        })
+
+        // Set fixed scale if specified
+        if (config.min !== undefined && config.max !== undefined) {
+          series.applyOptions({
+            autoscaleInfoProvider: () => ({
+              priceRange: {
+                minValue: config.min,
+                maxValue: config.max,
+              },
+            }),
+          })
+        }
+
+        const formattedData = indicators.dates
+          .map((date, i) => ({ time: date, value: data[i] }))
+          .filter(d => d.value !== null && d.value !== undefined)
+          .sort((a, b) => a.time.localeCompare(b.time))
+
+        series.setData(formattedData)
+        seriesRefs.main = series
+      }
+
+      // Add reference lines
+      if (config.referenceLines) {
+        const primarySeries = seriesRefs.main || Object.values(seriesRefs)[0]
+        if (primarySeries) {
+          config.referenceLines.forEach(refLine => {
+            primarySeries.createPriceLine({
+              price: refLine.price,
+              color: refLine.color,
+              lineWidth: 1,
+              lineStyle: 2,
+              axisLabelVisible: !!refLine.label,
+              title: refLine.label || '',
+            })
+          })
+        }
+      }
+
+      // Subscribe to crosshair for hover data
+      const primarySeries = seriesRefs.main || Object.values(seriesRefs)[0]
+      chart.subscribeCrosshairMove(param => {
+        if (param.point && param.seriesData && primarySeries) {
+          const value = param.seriesData.get(primarySeries)
+          if (value !== undefined) {
+            setHoveredOscillatorData(prev => ({
+              ...prev,
+              [indicatorId]: value.value,
+            }))
+          }
+        } else {
+          setHoveredOscillatorData(prev => ({
+            ...prev,
+            [indicatorId]: null,
+          }))
+        }
+      })
+
+      // Sync time scale with main chart
+      if (chartRef.current) {
+        const mainTimeScale = chartRef.current.timeScale()
+        const oscTimeScale = chart.timeScale()
+
+        const syncTimeScales = () => {
+          const visibleRange = mainTimeScale.getVisibleLogicalRange()
+          if (visibleRange) {
+            oscTimeScale.setVisibleLogicalRange(visibleRange)
+          }
+        }
+
+        mainTimeScale.subscribeVisibleLogicalRangeChange(syncTimeScales)
+        syncTimeScales()
+      }
+
+      chart.timeScale().fitContent()
+
+      // Store refs
+      oscillatorPanelsRef.current[indicatorId] = {
+        container,
+        chart,
+        series: seriesRefs,
+      }
+    })
+
+    // Handle resize for all oscillator charts
+    const handleResize = () => {
+      Object.values(oscillatorPanelsRef.current).forEach(panel => {
+        if (panel?.container && panel?.chart) {
+          panel.chart.applyOptions({
+            width: panel.container.clientWidth,
+          })
+        }
+      })
+    }
+
+    window.addEventListener('resize', handleResize)
+
+    return () => {
+      window.removeEventListener('resize', handleResize)
+    }
+  }, [activeOscillators, indicators, filteredData])
 
   // Zoom controls
   const handleZoomIn = () => {
@@ -586,6 +1026,97 @@ export default function CandlestickChart({
           ))}
         </div>
 
+        {/* Indicator Controls */}
+        {indicators && (
+          <div className="indicator-controls">
+            {/* Overlay Indicator Toggles */}
+            <div className="indicator-toggles">
+              {Object.entries(OVERLAY_INDICATORS).map(([id, config]) => (
+                <button
+                  key={id}
+                  className={`indicator-toggle ${visibleOverlays[id] ? 'active' : ''}`}
+                  onClick={() => setVisibleOverlays(prev => ({ ...prev, [id]: !prev[id] }))}
+                  title={`Toggle ${config.label}`}
+                  style={{ '--indicator-color': config.color }}
+                >
+                  {config.label.replace(' ', '').substring(0, 6)}
+                </button>
+              ))}
+            </div>
+
+            {/* Indicator Menu Dropdown */}
+            <div className="indicator-menu-wrapper">
+              <button
+                className="indicator-menu-trigger"
+                onClick={() => setShowIndicatorMenu(!showIndicatorMenu)}
+                title="Add Indicators"
+              >
+                <Activity size={14} />
+                Indicators
+                <ChevronDown size={14} className={showIndicatorMenu ? 'rotated' : ''} />
+              </button>
+
+              {showIndicatorMenu && (
+                <div className="indicator-menu-dropdown">
+                  <div className="indicator-menu-section">
+                    <div className="indicator-menu-title">Oscillators</div>
+                    {Object.entries(OSCILLATOR_INDICATORS).map(([id, config]) => {
+                      const isActive = activeOscillators.includes(id)
+                      return (
+                        <button
+                          key={id}
+                          className={`indicator-menu-item ${isActive ? 'active' : ''}`}
+                          onClick={() => {
+                            if (isActive) {
+                              setActiveOscillators(prev => prev.filter(i => i !== id))
+                            } else {
+                              setActiveOscillators(prev => [...prev, id])
+                            }
+                          }}
+                          style={{ '--indicator-color': config.color }}
+                        >
+                          <span
+                            className="indicator-color-dot"
+                            style={{ backgroundColor: config.color }}
+                          />
+                          {config.label}
+                          {isActive && <span className="indicator-check">✓</span>}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Active Oscillator Pills */}
+            {activeOscillators.length > 0 && (
+              <div className="active-oscillators">
+                {activeOscillators.map(id => {
+                  const config = OSCILLATOR_INDICATORS[id]
+                  return (
+                    <span
+                      key={id}
+                      className="oscillator-pill"
+                      style={{ '--indicator-color': config.color }}
+                    >
+                      {config.label}
+                      <button
+                        className="oscillator-remove"
+                        onClick={() => setActiveOscillators(prev => prev.filter(i => i !== id))}
+                        title={`Remove ${config.label}`}
+                        aria-label={`Remove ${config.label}`}
+                      >
+                        <X size={12} />
+                      </button>
+                    </span>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* OHLC Display on Hover */}
         {hoveredData && (
           <div className="ohlc-display">
@@ -718,6 +1249,64 @@ export default function CandlestickChart({
           )}
         </div>
       </div>
+
+      {/* Oscillator Panels */}
+      {activeOscillators.map(indicatorId => {
+        const config = OSCILLATOR_INDICATORS[indicatorId]
+        if (!config) return null
+
+        // Check if indicator data exists
+        const hasData = config.series
+          ? config.series.some(s => indicators?.[s.key])
+          : indicators?.[config.dataKey]
+
+        if (!hasData) return null
+
+        const hoveredValue = hoveredOscillatorData[indicatorId]
+
+        return (
+          <div key={indicatorId} className="oscillator-panel">
+            <div className="oscillator-header">
+              <span className="oscillator-title" style={{ color: config.color }}>
+                {config.label}
+              </span>
+              {hoveredValue !== null && hoveredValue !== undefined && (
+                <span
+                  className={`oscillator-value ${
+                    config.referenceLines
+                      ? hoveredValue >= (config.referenceLines[0]?.price || 70)
+                        ? 'overbought'
+                        : hoveredValue <=
+                            (config.referenceLines[config.referenceLines.length - 1]?.price || 30)
+                          ? 'oversold'
+                          : ''
+                      : ''
+                  }`}
+                >
+                  {typeof hoveredValue === 'number' ? hoveredValue.toFixed(2) : '--'}
+                </span>
+              )}
+              <button
+                className="oscillator-close"
+                onClick={() => setActiveOscillators(prev => prev.filter(i => i !== indicatorId))}
+                title={`Close ${config.label}`}
+                aria-label={`Close ${config.label}`}
+              >
+                <X size={14} />
+              </button>
+            </div>
+            <div
+              ref={el => {
+                if (!oscillatorPanelsRef.current[indicatorId]) {
+                  oscillatorPanelsRef.current[indicatorId] = {}
+                }
+                oscillatorPanelsRef.current[indicatorId].container = el
+              }}
+              className="oscillator-chart-container"
+            />
+          </div>
+        )
+      })}
 
       {/* Period Stats */}
       {summaryStats && (

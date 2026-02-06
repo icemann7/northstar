@@ -4,7 +4,7 @@
  */
 
 import { useState, useEffect } from 'react'
-import { TrendingUp, TrendingDown, ExternalLink, Bell, Plus } from 'lucide-react'
+import { TrendingUp, TrendingDown, ExternalLink, AlertTriangle, Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { fetchQuote } from '../../services/marketLookup'
 import { formatCurrency, formatPercent } from '../../utils/formatters'
@@ -51,7 +51,7 @@ export function FeedChart({ chart }) {
 
     return points.map((p, i) => ({
       x: (i / (points.length - 1)) * 100,
-      y: 100 - ((p - min) / range) * 80 - 10
+      y: 100 - ((p - min) / range) * 80 - 10,
     }))
   }
 
@@ -81,12 +81,8 @@ export function FeedChart({ chart }) {
     <div className="feed-chart">
       <div className="feed-chart-header">
         <div className="feed-chart-symbol">
-          <Link to={`/asset/${symbol.toLowerCase()}`}>
-            {symbol.toUpperCase()}
-          </Link>
-          {quote.name && (
-            <span className="feed-chart-name">{quote.name}</span>
-          )}
+          <Link to={`/asset/${symbol.toLowerCase()}`}>{symbol.toUpperCase()}</Link>
+          {quote.name && <span className="feed-chart-name">{quote.name}</span>}
         </div>
 
         <div className={`feed-chart-change ${isPositive ? 'positive' : 'negative'}`}>
@@ -95,9 +91,7 @@ export function FeedChart({ chart }) {
         </div>
       </div>
 
-      <div className="feed-chart-price">
-        {formatCurrency(quote.price)}
-      </div>
+      <div className="feed-chart-price">{formatCurrency(quote.price)}</div>
 
       <div className="feed-chart-sparkline">
         <svg viewBox="0 0 100 100" preserveAspectRatio="none">
@@ -118,7 +112,7 @@ export function FeedChart({ chart }) {
           View
         </Link>
         <Link to={`/alerts?symbol=${symbol}`} className="feed-chart-action">
-          <Bell size={12} />
+          <AlertTriangle size={12} />
           Alert
         </Link>
         <Link to={`/watchlists?add=${symbol}`} className="feed-chart-action">

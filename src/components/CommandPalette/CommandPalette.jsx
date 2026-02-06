@@ -7,9 +7,8 @@ import {
   Home,
   Newspaper,
   Play,
-  FileText,
   Users,
-  Bell,
+  AlertTriangle,
   ArrowRight,
   X,
 } from 'lucide-react'
@@ -28,15 +27,8 @@ const navigationItems = [
   },
   { id: 'news', name: 'News', icon: Newspaper, path: '/news', category: 'Navigation' },
   { id: 'backtest', name: 'Backtest', icon: Play, path: '/backtest', category: 'Navigation' },
-  {
-    id: 'paper-trading',
-    name: 'Paper Trading',
-    icon: FileText,
-    path: '/paper-trading',
-    category: 'Navigation',
-  },
   { id: 'social', name: 'Social Strategies', icon: Users, path: '/social', category: 'Navigation' },
-  { id: 'alerts', name: 'Alerts', icon: Bell, path: '/notifications', category: 'Navigation' },
+  { id: 'alerts', name: 'Alerts', icon: AlertTriangle, path: '/alerts', category: 'Navigation' },
 ]
 
 // Quick action commands
@@ -51,15 +43,8 @@ const quickActions = [
   {
     id: 'create-alert',
     name: 'Create Price Alert',
-    icon: Bell,
-    path: '/notifications',
-    category: 'Actions',
-  },
-  {
-    id: 'paper-trade',
-    name: 'Start Paper Trading',
-    icon: FileText,
-    path: '/paper-trading',
+    icon: AlertTriangle,
+    path: '/alerts',
     category: 'Actions',
   },
 ]
@@ -198,7 +183,6 @@ function CommandPalette({ isOpen, onClose }) {
         e.preventDefault()
         handleSelect(allResults[selectedIndex])
       }
-      // eslint-disable-next-line react-hooks/exhaustive-deps -- handleSelect uses navigate which is stable from useNavigate
     },
     [allResults, selectedIndex, onClose]
   )

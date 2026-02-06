@@ -3,6 +3,8 @@
  * Provides portfolio-level calculations for multi-asset backtesting
  */
 
+import { standardDeviation, correlation as rawCorrelation, covariance } from './mathUtils'
+
 /**
  * Calculate correlation matrix for multiple assets
  * @param {Object} symbolReturns - Object mapping symbol -> array of returns
@@ -27,37 +29,14 @@ export function calculateCorrelationMatrix(symbolReturns) {
 }
 
 /**
- * Calculate Pearson correlation coefficient
- * @param {number[]} x - First array of values
- * @param {number[]} y - Second array of values
- * @returns {number} Correlation coefficient (-1 to 1)
+ * Wrapper around canonical correlation that aligns arrays and rounds to 4 decimals.
+ * Preserves the original pearsonCorrelation contract for this module.
  */
 function pearsonCorrelation(x, y) {
   if (!x || !y || x.length < 2 || y.length < 2) return 0
-
   const n = Math.min(x.length, y.length)
-  const xSlice = x.slice(0, n)
-  const ySlice = y.slice(0, n)
-
-  const xMean = xSlice.reduce((a, b) => a + b, 0) / n
-  const yMean = ySlice.reduce((a, b) => a + b, 0) / n
-
-  let numerator = 0
-  let xDenominator = 0
-  let yDenominator = 0
-
-  for (let i = 0; i < n; i++) {
-    const xDiff = xSlice[i] - xMean
-    const yDiff = ySlice[i] - yMean
-    numerator += xDiff * yDiff
-    xDenominator += xDiff * xDiff
-    yDenominator += yDiff * yDiff
-  }
-
-  const denominator = Math.sqrt(xDenominator * yDenominator)
-  if (denominator === 0) return 0
-
-  return Number((numerator / denominator).toFixed(4))
+  const raw = rawCorrelation(x.slice(0, n), y.slice(0, n))
+  return raw === 0 ? 0 : Number(raw.toFixed(4))
 }
 
 /**
@@ -79,29 +58,7 @@ export function calculateCovarianceMatrix(symbolReturns) {
   return matrix
 }
 
-/**
- * Calculate covariance between two series
- * @param {number[]} x - First array
- * @param {number[]} y - Second array
- * @returns {number} Covariance
- */
-function covariance(x, y) {
-  if (!x || !y || x.length < 2 || y.length < 2) return 0
-
-  const n = Math.min(x.length, y.length)
-  const xSlice = x.slice(0, n)
-  const ySlice = y.slice(0, n)
-
-  const xMean = xSlice.reduce((a, b) => a + b, 0) / n
-  const yMean = ySlice.reduce((a, b) => a + b, 0) / n
-
-  let sum = 0
-  for (let i = 0; i < n; i++) {
-    sum += (xSlice[i] - xMean) * (ySlice[i] - yMean)
-  }
-
-  return sum / (n - 1)
-}
+// covariance is now imported from ./mathUtils
 
 /**
  * Calculate portfolio volatility given weights and covariance matrix
@@ -260,18 +217,7 @@ export function calculatePortfolioSharpe(portfolioEquity, riskFreeRate = 0.05) {
   return Number(annualizedSharpe.toFixed(2))
 }
 
-/**
- * Calculate standard deviation
- * @param {number[]} values - Array of values
- * @returns {number} Standard deviation
- */
-function standardDeviation(values) {
-  if (!values || values.length < 2) return 0
-  const mean = values.reduce((a, b) => a + b, 0) / values.length
-  const squaredDiffs = values.map(v => Math.pow(v - mean, 2))
-  const avgSquaredDiff = squaredDiffs.reduce((a, b) => a + b, 0) / values.length
-  return Math.sqrt(avgSquaredDiff)
-}
+// standardDeviation is now imported from ./mathUtils
 
 /**
  * Calculate beta of each asset to the portfolio

@@ -396,3 +396,313 @@ export async function runRollingValidation(config, options = {}) {
         : [],
   }
 }
+
+// ============================================================================
+// Results Validation - Sanity checks for backtest results
+// ============================================================================
+
+/**
+ * Minimum trades for statistical significance per strategy type
+ */
+const EXPECTED_TRADE_RANGES = {
+  rsi_momentum: {
+    min: 1,
+    typical: 5,
+    message: 'RSI 30/70 generates few signals on typical stocks',
+  },
+  rsi_aggressive: {
+    min: 3,
+    typical: 15,
+    message: 'RSI 20/80 should generate more frequent signals',
+  },
+  ma_crossover: { min: 1, typical: 3, message: 'MA 50/200 only signals on major trend changes' },
+  ma_crossover_fast: {
+    min: 3,
+    typical: 15,
+    message: 'MA 20/50 should generate more frequent signals',
+  },
+  breakout: { min: 1, typical: 10, message: 'Breakout frequency varies by market conditions' },
+  mean_reversion: {
+    min: 5,
+    typical: 25,
+    message: 'Mean reversion typically generates 10-30 trades/year',
+  },
+  trend_following: { min: 3, typical: 10, message: 'Trend following signals on confirmed trends' },
+}
+
+/**
+ * Validate backtest results and return warnings
+ * @param {Object} results - Backtest results object
+ * @param {Object} config - Backtest configuration
+ * @returns {Object} Validation result with warnings and errors
+ */
+export function validateBacktestResults(results, config = {}) {
+  const warnings = []
+  const errors = []
+  const suggestions = []
+
+  if (!results) {
+    errors.push({
+      type: 'NO_RESULTS',
+      message: 'No backtest results available.',
+      severity: 'error',
+    })
+    return { warnings, errors, suggestions, isValid: false }
+  }
+
+  const {
+    totalTrades = 0,
+    winRate = 0,
+    profitFactor = 0,
+    sharpeRatio = 0,
+    totalReturn = 0,
+    maxDrawdown = 0,
+  } = results
+
+  const { strategyId, yearsInTest = 1 } = config
+
+  // === Trade Count Validation ===
+
+  // Zero trades is always a problem
+  if (totalTrades === 0) {
+    errors.push({
+      type: 'NO_TRADES',
+      message:
+        'No trades were generated. Check strategy parameters, date range, or symbol selection.',
+      severity: 'error',
+    })
+    suggestions.push(
+      'Try extending the date range or using a more active strategy like Mean Reversion.'
+    )
+  }
+
+  // Low trade count based on strategy type
+  if (totalTrades > 0 && strategyId && EXPECTED_TRADE_RANGES[strategyId]) {
+    const expected = EXPECTED_TRADE_RANGES[strategyId]
+    const expectedMinTotal = expected.min * yearsInTest
+    const expectedTypicalTotal = expected.typical * yearsInTest
+
+    if (totalTrades < expectedMinTotal) {
+      warnings.push({
+        type: 'LOW_TRADE_COUNT',
+        message: `Only ${totalTrades} trade${totalTrades > 1 ? 's' : ''} generated. ${expected.message}`,
+        severity: 'warning',
+      })
+
+      if (strategyId === 'rsi_momentum') {
+        suggestions.push(
+          'Consider using RSI Aggressive (20/80 thresholds) for more frequent signals.'
+        )
+      } else if (strategyId === 'ma_crossover') {
+        suggestions.push('Consider using MA Crossover Fast (20/50) for more frequent signals.')
+      }
+    } else if (totalTrades < expectedTypicalTotal / 2) {
+      warnings.push({
+        type: 'BELOW_TYPICAL_TRADES',
+        message: `Trade count (${totalTrades}) is below typical for this strategy. Results may vary.`,
+        severity: 'info',
+      })
+    }
+  }
+
+  // === Statistical Significance ===
+
+  // Win rate with very few trades
+  if (winRate === 100 && totalTrades < 10) {
+    warnings.push({
+      type: 'INSUFFICIENT_SAMPLE',
+      message: `100% win rate with only ${totalTrades} trade${totalTrades > 1 ? 's' : ''} is not statistically significant.`,
+      severity: 'warning',
+    })
+    suggestions.push('Extend the date range to capture more trades for reliable statistics.')
+  }
+
+  // Win rate of 0% with few trades
+  if (winRate === 0 && totalTrades > 0 && totalTrades < 10) {
+    warnings.push({
+      type: 'ALL_LOSING_TRADES',
+      message: `All ${totalTrades} trade${totalTrades > 1 ? 's' : ''} were losing. Sample size is too small to draw conclusions.`,
+      severity: 'warning',
+    })
+  }
+
+  // === Metric Reasonableness ===
+
+  // Suspicious Profit Factor
+  if (profitFactor > 10 && totalTrades < 20) {
+    warnings.push({
+      type: 'SUSPICIOUS_PROFIT_FACTOR',
+      message: `Profit Factor of ${profitFactor > 100 ? '∞' : profitFactor.toFixed(2)} with only ${totalTrades} trades suggests insufficient data.`,
+      severity: 'warning',
+    })
+  }
+
+  // Infinite Profit Factor (no losing trades) - this is handled in UI as "N/A"
+  if (profitFactor === Infinity) {
+    warnings.push({
+      type: 'NO_LOSING_TRADES',
+      message:
+        'No losing trades means Profit Factor is undefined. More trades needed for meaningful analysis.',
+      severity: 'info',
+    })
+  }
+
+  // Very high Sharpe Ratio with few trades
+  if (sharpeRatio > 3 && totalTrades < 20) {
+    warnings.push({
+      type: 'SUSPICIOUS_SHARPE',
+      message: `Sharpe Ratio of ${sharpeRatio.toFixed(2)} with few trades may indicate overfitting or lucky timing.`,
+      severity: 'warning',
+    })
+  }
+
+  // Negative Sharpe with positive returns (this should be rare if math is correct)
+  if (sharpeRatio < 0 && totalReturn > 5) {
+    warnings.push({
+      type: 'SHARPE_RETURN_MISMATCH',
+      message: `Negative Sharpe (${sharpeRatio.toFixed(2)}) despite ${totalReturn.toFixed(1)}% return indicates high volatility.`,
+      severity: 'info',
+    })
+  }
+
+  // === Risk Warnings ===
+
+  // Severe drawdown
+  if (Math.abs(maxDrawdown) > 50) {
+    warnings.push({
+      type: 'SEVERE_DRAWDOWN',
+      message: `Maximum drawdown of ${maxDrawdown.toFixed(1)}% is severe. Consider adding risk management (stop-loss).`,
+      severity: 'warning',
+    })
+    suggestions.push('Enable stop-loss in Advanced Settings to limit potential losses.')
+  }
+
+  // High volatility indicator (very negative Sharpe)
+  if (sharpeRatio < -0.5) {
+    warnings.push({
+      type: 'HIGH_VOLATILITY',
+      message: `Sharpe Ratio of ${sharpeRatio.toFixed(2)} indicates high risk-adjusted losses.`,
+      severity: 'warning',
+    })
+  }
+
+  return {
+    warnings,
+    errors,
+    suggestions,
+    isValid: errors.length === 0,
+    hasWarnings: warnings.length > 0,
+    summary: generateValidationSummary(errors, warnings, suggestions),
+  }
+}
+
+/**
+ * Generate a human-readable summary of validation results
+ */
+function generateValidationSummary(errors, warnings, _suggestions) {
+  if (errors.length > 0) {
+    return {
+      status: 'error',
+      title: 'Results Invalid',
+      message: errors[0].message,
+    }
+  }
+
+  if (warnings.filter(w => w.severity === 'warning').length > 0) {
+    return {
+      status: 'warning',
+      title: 'Results May Be Unreliable',
+      message: 'Some metrics may not be statistically significant. See warnings below.',
+    }
+  }
+
+  if (warnings.length > 0) {
+    return {
+      status: 'info',
+      title: 'Results Available',
+      message: 'Review the information notices for context.',
+    }
+  }
+
+  return {
+    status: 'success',
+    title: 'Results Valid',
+    message: 'Backtest completed successfully with sufficient data for analysis.',
+  }
+}
+
+/**
+ * Calculate data quality metrics from OHLCV data
+ * @param {Object} ohlcvData - OHLCV data by symbol
+ * @param {string} startDate - Backtest start date
+ * @param {string} endDate - Backtest end date
+ * @returns {Object} Data quality metrics
+ */
+export function calculateDataQuality(ohlcvData, startDate, endDate) {
+  if (!ohlcvData || Object.keys(ohlcvData).length === 0) {
+    return null
+  }
+
+  const symbols = Object.keys(ohlcvData)
+  let totalBars = 0
+  const gaps = []
+
+  // Calculate trading days expected (roughly 252 per year)
+  const start = new Date(startDate)
+  const end = new Date(endDate)
+  const daysDiff = (end - start) / (1000 * 60 * 60 * 24)
+  const expectedBars = Math.round((daysDiff / 365) * 252) * symbols.length
+
+  // Count actual bars and detect gaps
+  for (const symbol of symbols) {
+    const data = ohlcvData[symbol]
+    if (!data || !Array.isArray(data)) continue
+
+    totalBars += data.length
+
+    // Check for gaps (more than 5 calendar days between bars)
+    for (let i = 1; i < data.length; i++) {
+      const prevDate = new Date(data[i - 1].date)
+      const currDate = new Date(data[i].date)
+      const dayGap = (currDate - prevDate) / (1000 * 60 * 60 * 24)
+
+      if (dayGap > 5) {
+        // More than 5 days (accounting for weekends)
+        gaps.push({
+          symbol,
+          start: data[i - 1].date,
+          end: data[i].date,
+          days: Math.round(dayGap),
+          description: `${symbol}: ${Math.round(dayGap)} day gap (${data[i - 1].date} to ${data[i].date})`,
+        })
+      }
+    }
+  }
+
+  // Get actual date range from data
+  let actualStartDate = startDate
+  let actualEndDate = endDate
+
+  for (const symbol of symbols) {
+    const data = ohlcvData[symbol]
+    if (data && data.length > 0) {
+      if (!actualStartDate || data[0].date < actualStartDate) {
+        actualStartDate = data[0].date
+      }
+      if (!actualEndDate || data[data.length - 1].date > actualEndDate) {
+        actualEndDate = data[data.length - 1].date
+      }
+    }
+  }
+
+  return {
+    totalBars,
+    expectedBars: Math.max(expectedBars, 1),
+    startDate: actualStartDate,
+    endDate: actualEndDate,
+    gaps: gaps.slice(0, 5), // Limit to first 5 gaps
+    dataSource: 'Yahoo Finance',
+    symbols,
+    lastUpdated: new Date().toLocaleString(),
+  }
+}

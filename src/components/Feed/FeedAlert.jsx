@@ -4,7 +4,7 @@
  */
 
 import { useState, useEffect } from 'react'
-import { Bell, TrendingUp, TrendingDown, Plus, Check } from 'lucide-react'
+import { AlertTriangle, TrendingUp, TrendingDown, Plus, Check } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { fetchQuote } from '../../services/marketLookup'
 import { formatCurrency } from '../../utils/formatters'
@@ -12,9 +12,10 @@ import { formatCurrency } from '../../utils/formatters'
 export function FeedAlert({ alert, onCreateAlert }) {
   const { symbol: rawSymbol, presets, reason } = alert
   // Normalize symbol - handle object or string input
-  const symbol = typeof rawSymbol === 'string'
-    ? rawSymbol
-    : rawSymbol?.symbol || rawSymbol?.ticker || rawSymbol?.id || 'UNKNOWN'
+  const symbol =
+    typeof rawSymbol === 'string'
+      ? rawSymbol
+      : rawSymbol?.symbol || rawSymbol?.ticker || rawSymbol?.id || 'UNKNOWN'
 
   const [price, setPrice] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -36,7 +37,7 @@ export function FeedAlert({ alert, onCreateAlert }) {
     loadPrice()
   }, [symbol])
 
-  const handleCreateAlert = (preset) => {
+  const handleCreateAlert = preset => {
     if (!price) return
 
     const isNegative = preset.startsWith('-')
@@ -53,7 +54,7 @@ export function FeedAlert({ alert, onCreateAlert }) {
         symbol,
         targetPrice,
         alertType,
-        condition: isNegative ? 'below' : 'above'
+        condition: isNegative ? 'below' : 'above',
       })
     }
 
@@ -61,7 +62,7 @@ export function FeedAlert({ alert, onCreateAlert }) {
     setTimeout(() => setCreatedAlert(null), 3000)
   }
 
-  const getPresetColor = (preset) => {
+  const getPresetColor = preset => {
     return preset.startsWith('-') ? 'red' : 'green'
   }
 
@@ -69,7 +70,7 @@ export function FeedAlert({ alert, onCreateAlert }) {
     <div className="feed-alert">
       <div className="feed-alert-header">
         <div className="feed-alert-icon">
-          <Bell size={16} />
+          <AlertTriangle size={16} />
         </div>
         <div className="feed-alert-info">
           <span className="feed-alert-badge">Alert Suggestion</span>
@@ -93,7 +94,10 @@ export function FeedAlert({ alert, onCreateAlert }) {
       {createdAlert ? (
         <div className="feed-alert-created">
           <Check size={16} />
-          <span>Alert created: {symbol} {createdAlert.alertType === 'PRICE_ABOVE' ? 'above' : 'below'} {formatCurrency(createdAlert.targetPrice)}</span>
+          <span>
+            Alert created: {symbol} {createdAlert.alertType === 'PRICE_ABOVE' ? 'above' : 'below'}{' '}
+            {formatCurrency(createdAlert.targetPrice)}
+          </span>
         </div>
       ) : (
         <div className="feed-alert-presets">
@@ -104,11 +108,7 @@ export function FeedAlert({ alert, onCreateAlert }) {
               onClick={() => handleCreateAlert(preset)}
               disabled={!price || loading}
             >
-              {preset.startsWith('-') ? (
-                <TrendingDown size={12} />
-              ) : (
-                <TrendingUp size={12} />
-              )}
+              {preset.startsWith('-') ? <TrendingDown size={12} /> : <TrendingUp size={12} />}
               {preset}
             </button>
           ))}

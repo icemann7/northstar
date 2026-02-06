@@ -16,7 +16,7 @@ export function CreatePostModal({ onClose, onSubmit }) {
 
     setSubmitting(true)
     try {
-      const post = await createPost(content, 'current-user')
+      const post = await createPost(content)
       onSubmit({
         ...post,
         username: 'You',

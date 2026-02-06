@@ -1,13 +1,15 @@
 import { useState, useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Zap, Bell, Command } from 'lucide-react'
+import { Bell, Command } from 'lucide-react'
 import UserProfile from './UserProfile'
 import CommandPalette from '../CommandPalette/CommandPalette'
+import { useNotifications } from '../../contexts/NotificationContext'
 
 function Header() {
   const location = useLocation()
   const navigate = useNavigate()
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false)
+  const { unreadCount } = useNotifications()
 
   // Get current page name from path
   const getPageName = () => {
@@ -37,7 +39,7 @@ function Header() {
 
   // Handle keyboard shortcut
   useEffect(() => {
-    const handleKeyDown = (e) => {
+    const handleKeyDown = e => {
       // ⌘K or Ctrl+K to open command palette
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault()
@@ -56,7 +58,7 @@ function Header() {
       <header className="header">
         <div className="header-left">
           <div className="header-breadcrumb">
-            <span className="header-breadcrumb-item">northstar</span>
+            <span className="header-breadcrumb-item header-breadcrumb-brand">NORTHSTAR</span>
             <span className="header-breadcrumb-separator">/</span>
             <span className="header-breadcrumb-current">{getPageName()}</span>
           </div>
@@ -68,41 +70,33 @@ function Header() {
             <span className="market-status-text">
               {marketOpen ? 'Markets Open' : 'Markets Closed'}
             </span>
-            <span className="market-status-hours">
-              · EST 9:30 AM - 4:00 PM
-            </span>
+            <span className="market-status-hours">· EST 9:30 AM - 4:00 PM</span>
           </div>
 
-          <button
-            className="header-button"
-            onClick={() => setIsCommandPaletteOpen(true)}
-          >
+          <button className="header-button" onClick={() => setIsCommandPaletteOpen(true)}>
             <Command size={14} />
             <span>Search</span>
-            <kbd style={{
-              marginLeft: '8px',
-              padding: '2px 6px',
-              background: 'var(--bg-primary)',
-              borderRadius: '4px',
-              fontSize: '11px'
-            }}>⌘K</kbd>
-          </button>
-
-          <button
-            className="header-button primary"
-            onClick={() => navigate('/paper-trading')}
-          >
-            <Zap size={14} />
-            <span>Quick Trade</span>
+            <kbd
+              style={{
+                marginLeft: '8px',
+                padding: '2px 6px',
+                background: 'var(--bg-primary)',
+                borderRadius: '4px',
+                fontSize: '11px',
+              }}
+            >
+              ⌘K
+            </kbd>
           </button>
 
           <button
             className="header-notification"
             aria-label="Notifications"
             title="View notifications"
+            onClick={() => navigate('/notifications')}
           >
             <Bell size={20} />
-            <div className="header-notification-badge" />
+            {unreadCount > 0 && <div className="header-notification-badge" />}
           </button>
 
           <UserProfile />

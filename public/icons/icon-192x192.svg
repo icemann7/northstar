@@ -1,11 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
   <defs>
-    <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#00d4ff;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#7c3aed;stop-opacity:1" />
+    <linearGradient id="ns-app-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00d4ff"/>
+      <stop offset="100%" stop-color="#7c3aed"/>
     </linearGradient>
   </defs>
   <rect width="192" height="192" rx="32" fill="#0d1117"/>
-  <circle cx="96" cy="96" r="60" fill="url(#grad)"/>
-  <polygon points="96,56 106,86 138,86 112,106 122,138 96,118 70,138 80,106 54,86 86,86" fill="#fff"/>
+  <circle cx="96" cy="96" r="60" fill="url(#ns-app-grad)"/>
+  <path
+    d="M96 42 L108 66 L114 84 L138 96 L114 108 L108 126 L96 150 L84 126 L78 108 L54 96 L78 84 L84 66 Z
+       M96 78 L84 96 L108 96 Z"
+    fill="#ffffff"
+    fill-rule="evenodd"/>
 </svg>

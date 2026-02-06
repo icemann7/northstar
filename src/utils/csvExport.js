@@ -32,7 +32,10 @@ function toCSV(data, headers, headerLabels = {}) {
           }
           // Handle numbers
           if (typeof value === 'number') {
-            return isNaN(value) ? '' : value
+            if (isNaN(value)) return ''
+            if (value === Infinity) return 'N/A (No Losses)'
+            if (value === -Infinity) return 'N/A'
+            return value
           }
           return value
         })
@@ -464,13 +467,124 @@ function formatPercentPdf(num) {
 }
 
 /**
+ * Generate executive summary insights based on results
+ */
+function generateExecutiveSummary(metrics, validationWarnings = [], benchmarkData = null) {
+  const insights = []
+
+  // Performance insight
+  const totalReturn = metrics.totalReturn || 0
+  if (totalReturn > 50) {
+    insights.push({
+      type: 'positive',
+      text: `Exceptional returns of ${totalReturn.toFixed(1)}% achieved during the test period.`,
+    })
+  } else if (totalReturn > 20) {
+    insights.push({
+      type: 'positive',
+      text: `Solid returns of ${totalReturn.toFixed(1)}% generated over the backtest period.`,
+    })
+  } else if (totalReturn > 0) {
+    insights.push({
+      type: 'neutral',
+      text: `Modest positive returns of ${totalReturn.toFixed(1)}% during the period.`,
+    })
+  } else {
+    insights.push({
+      type: 'negative',
+      text: `Strategy produced negative returns of ${totalReturn.toFixed(1)}%.`,
+    })
+  }
+
+  // Risk-adjusted insight
+  const sharpe = metrics.sharpeRatio || 0
+  if (sharpe > 2) {
+    insights.push({
+      type: 'positive',
+      text: `Excellent risk-adjusted performance with Sharpe ratio of ${sharpe.toFixed(2)}.`,
+    })
+  } else if (sharpe > 1) {
+    insights.push({
+      type: 'positive',
+      text: `Good risk-adjusted returns (Sharpe: ${sharpe.toFixed(2)}).`,
+    })
+  } else if (sharpe > 0) {
+    insights.push({
+      type: 'neutral',
+      text: `Moderate risk-adjusted returns (Sharpe: ${sharpe.toFixed(2)}).`,
+    })
+  } else {
+    insights.push({
+      type: 'negative',
+      text: `Poor risk-adjusted returns (Sharpe: ${sharpe.toFixed(2)}).`,
+    })
+  }
+
+  // Drawdown insight
+  const maxDD = Math.abs(metrics.maxDrawdown || 0)
+  if (maxDD < 10) {
+    insights.push({
+      type: 'positive',
+      text: `Low maximum drawdown of ${maxDD.toFixed(1)}% indicates good risk control.`,
+    })
+  } else if (maxDD < 20) {
+    insights.push({ type: 'neutral', text: `Moderate drawdown of ${maxDD.toFixed(1)}% observed.` })
+  } else {
+    insights.push({
+      type: 'negative',
+      text: `High drawdown of ${maxDD.toFixed(1)}% may indicate elevated risk.`,
+    })
+  }
+
+  // Trade count insight
+  const totalTrades = metrics.totalTrades || 0
+  if (totalTrades < 5) {
+    insights.push({
+      type: 'negative',
+      text: `Low sample size (${totalTrades} trades) - results may not be statistically significant.`,
+    })
+  } else if (totalTrades > 50) {
+    insights.push({
+      type: 'positive',
+      text: `Good sample size with ${totalTrades} trades provides statistical confidence.`,
+    })
+  }
+
+  // Benchmark comparison
+  if (benchmarkData && benchmarkData.alpha !== undefined) {
+    const alpha = benchmarkData.alpha
+    if (alpha > 0) {
+      insights.push({
+        type: 'positive',
+        text: `Generated ${alpha.toFixed(2)}% alpha vs benchmark.`,
+      })
+    } else {
+      insights.push({
+        type: 'negative',
+        text: `Underperformed benchmark by ${Math.abs(alpha).toFixed(2)}%.`,
+      })
+    }
+  }
+
+  // Validation warnings
+  if (validationWarnings && validationWarnings.length > 0) {
+    insights.push({
+      type: 'negative',
+      text: `${validationWarnings.length} validation warning(s) detected.`,
+    })
+  }
+
+  return insights
+}
+
+/**
  * Export complete backtest report as PDF
  *
  * @param {Object} results - Complete backtest results
  * @param {Object} options - Export options
  * @param {string} filename - Optional filename
  */
-export async function exportPDFReport(results, _options = {}, filename = 'backtest_report.pdf') {
+export async function exportPDFReport(results, options = {}, filename = 'backtest_report.pdf') {
   if (!results) {
     console.warn('No results to export')
     return
@@ -488,6 +602,12 @@ export async function exportPDFReport(results, _options = {}, filename = 'backte
   const pageWidth = doc.internal.pageSize.getWidth()
   const margin = 15
   let yPos = 20
+
+  const metrics = results.metrics || results
+  const validationWarnings = options.validationWarnings || results.validationWarnings || []
+  const benchmarkData = options.benchmarkData || results.benchmarkComparison || null
+  const monteCarloResults = options.monteCarloResults || results.monteCarloResults || null
+  const walkForwardResults = options.walkForwardResults || results.walkForwardResults || null
 
   // =========== HEADER ===========
   doc.setFontSize(22)
@@ -539,6 +659,39 @@ export async function exportPDFReport(results, _options = {}, filename = 'backte
 
   yPos += 8
 
+  // =========== EXECUTIVE SUMMARY ===========
+  const executiveInsights = generateExecutiveSummary(metrics, validationWarnings, benchmarkData)
+  if (executiveInsights.length > 0) {
+    doc.setFontSize(14)
+    doc.setFont('helvetica', 'bold')
+    doc.setTextColor(30, 41, 59)
+    doc.text('Executive Summary', margin, yPos)
+
+    yPos += 8
+
+    executiveInsights.forEach(insight => {
+      // Set color based on insight type
+      if (insight.type === 'positive') {
+        doc.setTextColor(16, 185, 129) // Green
+      } else if (insight.type === 'negative') {
+        doc.setTextColor(239, 68, 68) // Red
+      } else {
+        doc.setTextColor(71, 85, 105) // Gray
+      }
+
+      doc.setFontSize(10)
+      doc.setFont('helvetica', 'normal')
+
+      // Add bullet point
+      doc.text('•', margin, yPos)
+      doc.text(insight.text, margin + 5, yPos)
+      yPos += 6
+    })
+
+    yPos += 6
+    doc.setTextColor(71, 85, 105) // Reset color
+  }
+
   // =========== PERFORMANCE SUMMARY ===========
   doc.setFontSize(14)
   doc.setFont('helvetica', 'bold')
@@ -546,8 +699,6 @@ export async function exportPDFReport(results, _options = {}, filename = 'backte
   doc.text('Performance Summary', margin, yPos)
 
   yPos += 8
-
-  const metrics = results.metrics || results
 
   // Create metrics table
   const performanceData = [
@@ -690,7 +841,243 @@ export async function exportPDFReport(results, _options = {}, filename = 'backte
     margin: { left: margin, right: margin },
   })
 
-  yPos = doc.lastAutoTable.finalY + 15
+  yPos = doc.lastAutoTable.finalY + 10
+
+  // =========== VALIDATION WARNINGS ===========
+  if (validationWarnings && validationWarnings.length > 0) {
+    // Check if we need a new page
+    if (yPos > 220) {
+      doc.addPage()
+      yPos = 20
+    }
+
+    doc.setFontSize(14)
+    doc.setFont('helvetica', 'bold')
+    doc.setTextColor(245, 158, 11) // Amber
+    doc.text('Validation Warnings', margin, yPos)
+
+    yPos += 8
+
+    const warningData = validationWarnings.map(w => [
+      w.type || 'Warning',
+      w.message || w.toString(),
+      w.severity || 'info',
+    ])
+
+    autoTable(doc, {
+      startY: yPos,
+      head: [['Type', 'Message', 'Severity']],
+      body: warningData,
+      theme: 'striped',
+      headStyles: {
+        fillColor: [245, 158, 11],
+        textColor: 0,
+        fontStyle: 'bold',
+        fontSize: 9,
+      },
+      styles: {
+        fontSize: 8,
+        cellPadding: 2,
+      },
+      columnStyles: {
+        0: { cellWidth: 35 },
+        1: { cellWidth: 100 },
+        2: { cellWidth: 25 },
+      },
+      margin: { left: margin, right: margin },
+    })
+
+    yPos = doc.lastAutoTable.finalY + 10
+    doc.setTextColor(30, 41, 59) // Reset color
+  }
+
+  // =========== BENCHMARK COMPARISON ===========
+  if (
+    benchmarkData &&
+    (benchmarkData.alpha !== undefined || benchmarkData.totalReturn !== undefined)
+  ) {
+    // Check if we need a new page
+    if (yPos > 220) {
+      doc.addPage()
+      yPos = 20
+    }
+
+    doc.setFontSize(14)
+    doc.setFont('helvetica', 'bold')
+    doc.setTextColor(30, 41, 59)
+    doc.text('Benchmark Comparison', margin, yPos)
+
+    yPos += 8
+
+    const benchmarkMetrics = [
+      ['Metric', 'Strategy', 'Benchmark', 'Difference'],
+      [
+        'Total Return',
+        formatPercentPdf(metrics.totalReturn),
+        formatPercentPdf(benchmarkData.benchmarkReturn),
+        formatPercentPdf((metrics.totalReturn || 0) - (benchmarkData.benchmarkReturn || 0)),
+      ],
+      [
+        'CAGR',
+        formatPercentPdf(metrics.cagr),
+        formatPercentPdf(benchmarkData.benchmarkCagr),
+        formatPercentPdf((metrics.cagr || 0) - (benchmarkData.benchmarkCagr || 0)),
+      ],
+      [
+        'Max Drawdown',
+        formatPercentPdf(metrics.maxDrawdown),
+        formatPercentPdf(benchmarkData.benchmarkMaxDrawdown),
+        formatPercentPdf((metrics.maxDrawdown || 0) - (benchmarkData.benchmarkMaxDrawdown || 0)),
+      ],
+      ['Alpha', formatPercentPdf(benchmarkData.alpha), '-', '-'],
+      ['Beta', formatNumberPdf(benchmarkData.beta), '-', '-'],
+      ['Correlation', formatNumberPdf(benchmarkData.correlation), '-', '-'],
+    ]
+
+    autoTable(doc, {
+      startY: yPos,
+      head: [benchmarkMetrics[0]],
+      body: benchmarkMetrics.slice(1),
+      theme: 'striped',
+      headStyles: {
+        fillColor: [59, 130, 246],
+        textColor: 255,
+        fontStyle: 'bold',
+        fontSize: 9,
+      },
+      styles: {
+        fontSize: 9,
+        cellPadding: 3,
+      },
+      columnStyles: {
+        0: { fontStyle: 'bold', cellWidth: 40 },
+        1: { cellWidth: 35 },
+        2: { cellWidth: 35 },
+        3: { cellWidth: 35 },
+      },
+      margin: { left: margin, right: margin },
+    })
+
+    yPos = doc.lastAutoTable.finalY + 10
+  }
+
+  // =========== MONTE CARLO SUMMARY ===========
+  if (monteCarloResults && monteCarloResults.statistics) {
+    // Check if we need a new page
+    if (yPos > 200) {
+      doc.addPage()
+      yPos = 20
+    }
+
+    doc.setFontSize(14)
+    doc.setFont('helvetica', 'bold')
+    doc.setTextColor(139, 92, 246) // Purple
+    doc.text('Monte Carlo Analysis', margin, yPos)
+
+    yPos += 8
+
+    const mcStats = monteCarloResults.statistics
+    const mcData = [
+      [
+        'Simulations',
+        monteCarloResults.simulations?.length || 'N/A',
+        'Median Outcome',
+        formatCurrencyPdf(mcStats.median),
+      ],
+      [
+        '5th Percentile',
+        formatCurrencyPdf(mcStats.percentile5),
+        '95th Percentile',
+        formatCurrencyPdf(mcStats.percentile95),
+      ],
+      [
+        'Prob. of Profit',
+        formatPercentPdf(monteCarloResults.probabilityOfProfit),
+        'Risk of Ruin',
+        formatPercentPdf(monteCarloResults.riskOfRuin),
+      ],
+    ]
+
+    autoTable(doc, {
+      startY: yPos,
+      head: [],
+      body: mcData,
+      theme: 'plain',
+      styles: {
+        fontSize: 10,
+        cellPadding: 3,
+      },
+      columnStyles: {
+        0: { fontStyle: 'bold', cellWidth: 40 },
+        1: { cellWidth: 35 },
+        2: { fontStyle: 'bold', cellWidth: 40 },
+        3: { cellWidth: 35 },
+      },
+      margin: { left: margin, right: margin },
+    })
+
+    yPos = doc.lastAutoTable.finalY + 10
+    doc.setTextColor(30, 41, 59) // Reset color
+  }
+
+  // =========== WALK-FORWARD SUMMARY ===========
+  if (walkForwardResults && walkForwardResults.summary) {
+    // Check if we need a new page
+    if (yPos > 200) {
+      doc.addPage()
+      yPos = 20
+    }
+
+    doc.setFontSize(14)
+    doc.setFont('helvetica', 'bold')
+    doc.setTextColor(245, 158, 11) // Amber
+    doc.text('Walk-Forward Validation', margin, yPos)
+
+    yPos += 8
+
+    const wfSummary = walkForwardResults.summary
+    const wfData = [
+      [
+        'Robustness Score',
+        `${walkForwardResults.robustnessScore || 0}/100`,
+        'Total Windows',
+        wfSummary.totalWindows || 'N/A',
+      ],
+      [
+        'Avg In-Sample Sharpe',
+        formatNumberPdf(wfSummary.avgInSampleSharpe),
+        'Avg OOS Sharpe',
+        formatNumberPdf(wfSummary.avgOutOfSampleSharpe),
+      ],
+      [
+        'OOS Win Rate',
+        formatPercentPdf(wfSummary.oosWinRate),
+        'Degradation Factor',
+        formatPercentPdf((wfSummary.avgDegradationFactor || 0) * 100),
+      ],
+    ]
+
+    autoTable(doc, {
+      startY: yPos,
+      head: [],
+      body: wfData,
+      theme: 'plain',
+      styles: {
+        fontSize: 10,
+        cellPadding: 3,
+      },
+      columnStyles: {
+        0: { fontStyle: 'bold', cellWidth: 45 },
+        1: { cellWidth: 30 },
+        2: { fontStyle: 'bold', cellWidth: 45 },
+        3: { cellWidth: 30 },
+      },
+      margin: { left: margin, right: margin },
+    })
+
+    yPos = doc.lastAutoTable.finalY + 10
+    doc.setTextColor(30, 41, 59) // Reset color
+  }
 
   // =========== TRADE LOG (Top 20) ===========
   if (results.trades && results.trades.length > 0) {
@@ -749,6 +1136,55 @@ export async function exportPDFReport(results, _options = {}, filename = 'backte
     yPos = doc.lastAutoTable.finalY + 10
   }
 
+  // =========== DISCLAIMER ===========
+  doc.addPage()
+  yPos = 20
+
+  doc.setFontSize(14)
+  doc.setFont('helvetica', 'bold')
+  doc.setTextColor(30, 41, 59)
+  doc.text('Important Disclaimers', margin, yPos)
+
+  yPos += 10
+
+  doc.setFontSize(9)
+  doc.setFont('helvetica', 'normal')
+  doc.setTextColor(100, 116, 139)
+
+  const disclaimerText = [
+    'PAST PERFORMANCE DOES NOT GUARANTEE FUTURE RESULTS',
+    '',
+    'This backtest report is provided for educational and informational purposes only.',
+    'It does not constitute investment advice or a recommendation to buy or sell any securities.',
+    '',
+    'Key limitations of backtesting:',
+    '• Backtests use historical data and cannot predict future performance',
+    '• Results may be affected by survivorship bias and look-ahead bias',
+    '• Actual trading may experience slippage, market impact, and execution delays',
+    '• Commission and fee estimates may differ from actual costs',
+    '• Market conditions change and past patterns may not repeat',
+    '',
+    'Before making any investment decision, please consult with a qualified financial advisor.',
+    'Trading in financial markets involves substantial risk of loss and is not suitable for all investors.',
+    '',
+    `Report generated by NORTHSTAR Trading Platform on ${new Date().toLocaleString()}`,
+  ]
+
+  disclaimerText.forEach(line => {
+    if (line.startsWith('PAST PERFORMANCE')) {
+      doc.setFont('helvetica', 'bold')
+      doc.setTextColor(239, 68, 68)
+    } else if (line.startsWith('•')) {
+      doc.setFont('helvetica', 'normal')
+      doc.setTextColor(100, 116, 139)
+    } else {
+      doc.setFont('helvetica', 'normal')
+      doc.setTextColor(100, 116, 139)
+    }
+    doc.text(line, margin, yPos)
+    yPos += 5
+  })
+
   // =========== FOOTER ===========
   const pageCount = doc.getNumberOfPages()
   for (let i = 1; i <= pageCount; i++) {
@@ -758,6 +1194,8 @@ export async function exportPDFReport(results, _options = {}, filename = 'backte
     doc.text(`Page ${i} of ${pageCount}`, pageWidth / 2, doc.internal.pageSize.getHeight() - 10, {
       align: 'center',
     })
+    // Add NORTHSTAR branding
+    doc.text('Generated by NORTHSTAR', margin, doc.internal.pageSize.getHeight() - 10)
   }
 
   // Save PDF

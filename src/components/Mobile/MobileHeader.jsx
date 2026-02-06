@@ -1,7 +1,9 @@
 import { Star, Search, Bell, Wifi, WifiOff, Download } from 'lucide-react'
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useOnlineStatus } from '../../hooks/useResponsive'
 import { useInstallPrompt } from './InstallPrompt'
+import { useNotifications } from '../../contexts/NotificationContext'
 
 /**
  * MobileHeader - Compact header for mobile devices
@@ -9,7 +11,8 @@ import { useInstallPrompt } from './InstallPrompt'
  */
 export default function MobileHeader({ title, showSearch = false, onSearchClick }) {
   const { isOnline, isOffline } = useOnlineStatus()
-  const [hasNotifications] = useState(3) // Mock notification count
+  const { unreadCount } = useNotifications()
+  const navigate = useNavigate()
   const { isInstallable, triggerInstall } = useInstallPrompt()
 
   return (
@@ -65,9 +68,10 @@ export default function MobileHeader({ title, showSearch = false, onSearchClick 
         <button
           className="mobile-header-btn mobile-header-notifications"
           aria-label="Notifications"
+          onClick={() => navigate('/notifications')}
         >
           <Bell size={20} />
-          {hasNotifications > 0 && <span className="notification-badge">{hasNotifications}</span>}
+          {unreadCount > 0 && <span className="notification-badge">{unreadCount}</span>}
         </button>
       </div>
     </header>

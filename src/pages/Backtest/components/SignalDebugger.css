@@ -1,0 +1,351 @@
+.signal-debugger {
+  margin: 8px 0;
+}
+
+.debugger-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 14px;
+  background: var(--bg-secondary, #1a1a2e);
+  border: 1px solid var(--border-color, #2d2d44);
+  border-radius: 8px;
+  color: var(--text-secondary, #a0a0b0);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.debugger-toggle:hover:not(.disabled) {
+  background: var(--bg-hover, #22223a);
+  color: var(--text-primary, #fff);
+  border-color: #8b5cf6;
+}
+
+.debugger-toggle.disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.debugger-toggle svg:first-child {
+  color: #8b5cf6;
+}
+
+.debugger-toggle svg:last-child {
+  margin-left: auto;
+}
+
+.signal-count {
+  font-size: 11px;
+  padding: 2px 8px;
+  background: rgba(139, 92, 246, 0.15);
+  border-radius: 10px;
+  color: #8b5cf6;
+}
+
+.no-data {
+  font-size: 11px;
+  color: var(--text-tertiary, #6b6b7b);
+  margin-left: auto;
+}
+
+.debugger-content {
+  margin-top: 8px;
+  padding: 16px;
+  background: var(--bg-secondary, #1a1a2e);
+  border: 1px solid var(--border-color, #2d2d44);
+  border-radius: 8px;
+}
+
+.debugger-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-color, #2d2d44);
+}
+
+.header-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.header-label {
+  font-size: 11px;
+  color: var(--text-tertiary, #6b6b7b);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.header-value {
+  font-size: 13px;
+  color: var(--text-primary, #fff);
+  font-weight: 500;
+  margin-right: 12px;
+}
+
+.filter-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.filter-btn {
+  padding: 4px 10px;
+  font-size: 11px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-color, #2d2d44);
+  border-radius: 4px;
+  color: var(--text-secondary, #a0a0b0);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.filter-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-primary, #fff);
+}
+
+.filter-btn.active {
+  background: rgba(139, 92, 246, 0.2);
+  border-color: #8b5cf6;
+  color: #8b5cf6;
+}
+
+/* Signal Table */
+.signal-table {
+  border: 1px solid var(--border-color, #2d2d44);
+  border-radius: 6px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.table-header {
+  display: grid;
+  grid-template-columns: 100px 80px 80px 90px 1fr;
+  gap: 12px;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-tertiary, #6b6b7b);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.table-body {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.table-row {
+  display: grid;
+  grid-template-columns: 100px 80px 80px 90px 1fr;
+  gap: 12px;
+  padding: 8px 12px;
+  font-size: 12px;
+  border-bottom: 1px solid var(--border-color, #2d2d44);
+  transition: background 0.15s;
+}
+
+.table-row:last-child {
+  border-bottom: none;
+}
+
+.table-row:hover {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.table-row.action-buy {
+  background: rgba(16, 185, 129, 0.03);
+}
+
+.table-row.action-sell {
+  background: rgba(239, 68, 68, 0.03);
+}
+
+.table-row.action-hold {
+  opacity: 0.7;
+}
+
+.col-date {
+  color: var(--text-secondary, #a0a0b0);
+  font-family: monospace;
+}
+
+.col-indicator {
+  display: flex;
+  align-items: center;
+}
+
+.indicator-value {
+  font-family: monospace;
+  padding: 2px 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 4px;
+  color: var(--text-primary, #fff);
+}
+
+.indicator-value.oversold {
+  background: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+}
+
+.indicator-value.overbought {
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+}
+
+.indicator-value.neutral {
+  color: var(--text-secondary, #a0a0b0);
+}
+
+.col-signal {
+  color: var(--text-secondary, #a0a0b0);
+  text-transform: capitalize;
+}
+
+.col-action {
+  display: flex;
+  align-items: center;
+}
+
+.action-badge {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.table-row.action-buy .action-badge {
+  background: rgba(16, 185, 129, 0.2);
+  color: #10b981;
+}
+
+.table-row.action-sell .action-badge {
+  background: rgba(239, 68, 68, 0.2);
+  color: #ef4444;
+}
+
+.table-row.action-hold .action-badge {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-tertiary, #6b6b7b);
+}
+
+.action-icon.buy {
+  color: #10b981;
+}
+
+.action-icon.sell {
+  color: #ef4444;
+}
+
+.action-icon.hold {
+  color: var(--text-tertiary, #6b6b7b);
+}
+
+.col-reason {
+  color: var(--text-secondary, #a0a0b0);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.no-signals {
+  padding: 24px;
+  text-align: center;
+  color: var(--text-tertiary, #6b6b7b);
+  font-size: 13px;
+}
+
+.truncation-notice {
+  padding: 8px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-tertiary, #6b6b7b);
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 4px;
+  margin-bottom: 12px;
+}
+
+.debugger-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-color, #2d2d44);
+}
+
+.legend {
+  display: flex;
+  gap: 16px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text-secondary, #a0a0b0);
+}
+
+.legend-item svg.buy {
+  color: #10b981;
+}
+
+.legend-item svg.sell {
+  color: #ef4444;
+}
+
+.legend-item svg.hold {
+  color: var(--text-tertiary, #6b6b7b);
+}
+
+.tip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-tertiary, #6b6b7b);
+}
+
+.tip svg {
+  color: #8b5cf6;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .table-header,
+  .table-row {
+    grid-template-columns: 80px 60px 60px 70px 1fr;
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .debugger-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .filter-buttons {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .debugger-footer {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

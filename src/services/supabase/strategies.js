@@ -20,9 +20,9 @@ function sanitizeSearchQuery(query) {
   // Allow only alphanumeric, spaces, and basic punctuation
   const sanitized = query
     .replace(/[%_'";\\]/g, '') // Remove SQL special chars
-    .replace(/[<>]/g, '')      // Remove potential XSS chars
+    .replace(/[<>]/g, '') // Remove potential XSS chars
     .trim()
-    .slice(0, 100)             // Limit length to prevent abuse
+    .slice(0, 100) // Limit length to prevent abuse
 
   return sanitized.length > 0 ? sanitized : null
 }
@@ -41,14 +41,17 @@ export async function saveStrategy(userId, strategy) {
     name: strategy.name,
     description: strategy.description || '',
     strategy_type: strategy.type === 'code' ? 'code' : 'visual',
-    definition: strategy.type !== 'code' ? {
-      id: strategy.id,
-      entryRules: strategy.entryRules,
-      exitRules: strategy.exitRules,
-      positionSizing: strategy.positionSizing
-    } : null,
+    definition:
+      strategy.type !== 'code'
+        ? {
+            id: strategy.id,
+            entryRules: strategy.entryRules,
+            exitRules: strategy.exitRules,
+            positionSizing: strategy.positionSizing,
+          }
+        : null,
     code: strategy.type === 'code' ? strategy.code : null,
-    is_public: strategy.isPublic || false
+    is_public: strategy.isPublic || false,
   }
 
   try {
@@ -99,7 +102,9 @@ export async function getUserStrategies(userId, options = {}) {
     const supabase = await getSupabaseClientAsync()
     const { data, error } = await supabase
       .from('strategies')
-      .select('id, user_id, name, description, strategy_type, definition, code, is_public, copy_count, like_count, created_at, updated_at')
+      .select(
+        'id, user_id, name, description, strategy_type, definition, code, is_public, copy_count, like_count, created_at, updated_at'
+      )
       .eq('user_id', userId)
       .is('deleted_at', null)
       .order('updated_at', { ascending: false })
@@ -108,7 +113,11 @@ export async function getUserStrategies(userId, options = {}) {
     if (error) throw error
     return data || []
   } catch (error) {
-    console.error('Failed to fetch user strategies:', error)
+    // Silently return empty array for expected errors (auth required, table not found)
+    // Only log unexpected errors
+    if (error?.code !== '42P01' && error?.code !== 'PGRST301') {
+      console.warn('Failed to fetch user strategies:', error?.message || error)
+    }
     return []
   }
 }
@@ -126,17 +135,19 @@ export async function getPublicStrategies(options = {}) {
     offset = 0,
     sortBy = 'copy_count',
     strategyType = null,
-    searchQuery = null
+    searchQuery = null,
   } = options
 
   try {
     const supabase = await getSupabaseClientAsync()
     let query = supabase
       .from('strategies')
-      .select(`
+      .select(
+        `
         id, user_id, name, description, strategy_type, is_public, copy_count, like_count, created_at, updated_at,
         profiles:user_id (id, display_name, avatar_url)
-      `)
+      `
+      )
       .eq('is_public', true)
       .is('deleted_at', null)
 
@@ -151,9 +162,7 @@ export async function getPublicStrategies(options = {}) {
       }
     }
 
-    query = query
-      .order(sortBy, { ascending: false })
-      .range(offset, offset + limit - 1)
+    query = query.order(sortBy, { ascending: false }).range(offset, offset + limit - 1)
 
     const { data, error } = await query
 
@@ -177,10 +186,12 @@ export async function getStrategy(strategyId) {
     const supabase = await getSupabaseClientAsync()
     const { data, error } = await supabase
       .from('strategies')
-      .select(`
+      .select(
+        `
         *,
         profiles:user_id (id, display_name, avatar_url)
-      `)
+      `
+      )
       .eq('id', strategyId)
       .is('deleted_at', null)
       .single()
@@ -223,7 +234,7 @@ export async function copyStrategy(userId, strategyId) {
         strategy_type: original.strategy_type,
         definition: original.definition,
         code: original.code,
-        is_public: false
+        is_public: false,
       })
       .select()
       .single()
@@ -236,7 +247,7 @@ export async function copyStrategy(userId, strategyId) {
       .insert({
         original_strategy_id: strategyId,
         copied_strategy_id: copy.id,
-        user_id: userId
+        user_id: userId,
       })
       .catch(err => {
         // Non-critical if this fails
@@ -266,7 +277,7 @@ export async function toggleStrategyPublic(userId, strategyId, isPublic) {
       .from('strategies')
       .update({
         is_public: isPublic,
-        published_at: isPublic ? new Date().toISOString() : null
+        published_at: isPublic ? new Date().toISOString() : null,
       })
       .eq('id', strategyId)
       .eq('user_id', userId)
@@ -316,12 +327,10 @@ export async function likeStrategy(userId, strategyId) {
 
   try {
     const supabase = await getSupabaseClientAsync()
-    const { error } = await supabase
-      .from('strategy_likes')
-      .insert({
-        user_id: userId,
-        strategy_id: strategyId
-      })
+    const { error } = await supabase.from('strategy_likes').insert({
+      user_id: userId,
+      strategy_id: strategyId,
+    })
 
     if (error) {
       // Already liked (unique constraint violation)
@@ -413,14 +422,14 @@ export async function updateStrategyPerformance(userId, strategyId, performance)
     // Merge performance into definition
     const updatedDefinition = {
       ...(existing.definition || {}),
-      performance
+      performance,
     }
 
     const { data, error } = await supabase
       .from('strategies')
       .update({
         definition: updatedDefinition,
-        updated_at: new Date().toISOString()
+        updated_at: new Date().toISOString(),
       })
       .eq('id', strategyId)
       .eq('user_id', userId)
@@ -453,15 +462,17 @@ export function toLocalFormat(supabaseStrategy) {
       code: supabaseStrategy.code,
       isPublic: supabaseStrategy.is_public,
       savedAt: supabaseStrategy.updated_at,
-      author: supabaseStrategy.profiles ? {
-        id: supabaseStrategy.profiles.id,
-        name: supabaseStrategy.profiles.display_name,
-        avatar: supabaseStrategy.profiles.avatar_url
-      } : null,
+      author: supabaseStrategy.profiles
+        ? {
+            id: supabaseStrategy.profiles.id,
+            name: supabaseStrategy.profiles.display_name,
+            avatar: supabaseStrategy.profiles.avatar_url,
+          }
+        : null,
       stats: {
         copies: supabaseStrategy.copy_count || 0,
-        likes: supabaseStrategy.like_count || 0
-      }
+        likes: supabaseStrategy.like_count || 0,
+      },
     }
   }
 
@@ -476,14 +487,16 @@ export function toLocalFormat(supabaseStrategy) {
     isPublic: supabaseStrategy.is_public,
     savedAt: supabaseStrategy.updated_at,
     performance: definition.performance || null,
-    author: supabaseStrategy.profiles ? {
-      id: supabaseStrategy.profiles.id,
-      name: supabaseStrategy.profiles.display_name,
-      avatar: supabaseStrategy.profiles.avatar_url
-    } : null,
+    author: supabaseStrategy.profiles
+      ? {
+          id: supabaseStrategy.profiles.id,
+          name: supabaseStrategy.profiles.display_name,
+          avatar: supabaseStrategy.profiles.avatar_url,
+        }
+      : null,
     stats: {
       copies: supabaseStrategy.copy_count || 0,
-      likes: supabaseStrategy.like_count || 0
-    }
+      likes: supabaseStrategy.like_count || 0,
+    },
   }
 }

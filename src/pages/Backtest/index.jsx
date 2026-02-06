@@ -5,7 +5,7 @@
  * Uses decomposed components and hooks for better maintainability.
  */
 
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import {
   FlaskConical,
   Play,
@@ -14,7 +14,7 @@ import {
   Download,
   ChevronDown,
   AlertTriangle,
-  X
+  X,
 } from 'lucide-react'
 import Card from '../../components/common/Card'
 import { loadCustomStrategies } from '../../services/backtest/strategyCompiler'
@@ -28,7 +28,7 @@ import {
   exportOptimizationResults,
   exportPDFReport,
   exportTradeLogPDF,
-  exportMetricsSummaryPDF
+  exportMetricsSummaryPDF,
 } from '../../utils/csvExport'
 
 // Decomposed components and hooks
@@ -59,14 +59,81 @@ export default function Backtest() {
     selectedSymbols,
     enableOptimization,
     monteCarloResults,
-    optimizationResults
+    optimizationResults,
+    lastRunConfig,
+    capital,
+    commission,
+    assetClass,
+    enableWalkForward,
+    inSampleRatio,
+    enableBenchmark,
+    benchmark,
   } = state
 
-  // Load custom strategies on mount
-  useEffect(() => {
-    const loaded = loadCustomStrategies()
-    actions.setCustomStrategies(loaded)
-  }, [actions])
+  // Detect if config has changed since last run (dirty state)
+  const isConfigDirty = useMemo(() => {
+    // Debug logging to diagnose dirty state issue
+    if (import.meta.env.DEV) {
+      console.warn('[DirtyState] Check:', {
+        hasLastRunConfig: !!lastRunConfig,
+        hasResults: !!results,
+        capital,
+        savedCapital: lastRunConfig?.config?.capital,
+      })
+    }
+
+    if (!lastRunConfig || !results) return false
+
+    const currentConfig = {
+      selectedSymbols: [...selectedSymbols].sort().join(','),
+      strategy,
+      startDate,
+      endDate,
+      capital,
+      commission,
+      assetClass,
+      walkForwardEnabled: enableWalkForward,
+      inSampleRatio,
+      benchmarkEnabled: enableBenchmark,
+      benchmarkSymbol: benchmark,
+    }
+
+    const savedConfig = {
+      selectedSymbols: [...(lastRunConfig.config?.selectedSymbols || [])].sort().join(','),
+      strategy: lastRunConfig.config?.strategy,
+      startDate: lastRunConfig.config?.startDate,
+      endDate: lastRunConfig.config?.endDate,
+      capital: lastRunConfig.config?.capital,
+      commission: lastRunConfig.config?.commission,
+      assetClass: lastRunConfig.config?.assetClass,
+      walkForwardEnabled: lastRunConfig.walkForwardEnabled,
+      inSampleRatio: lastRunConfig.inSampleRatio,
+      benchmarkEnabled: lastRunConfig.benchmarkEnabled,
+      benchmarkSymbol: lastRunConfig.benchmarkSymbol,
+    }
+
+    const isDirty = JSON.stringify(currentConfig) !== JSON.stringify(savedConfig)
+
+    if (import.meta.env.DEV && isDirty) {
+      console.warn('[DirtyState] DIRTY detected:', { currentConfig, savedConfig })
+    }
+
+    return isDirty
+  }, [
+    lastRunConfig,
+    results,
+    selectedSymbols,
+    strategy,
+    startDate,
+    endDate,
+    capital,
+    commission,
+    assetClass,
+    enableWalkForward,
+    inSampleRatio,
+    enableBenchmark,
+    benchmark,
+  ])
 
   // Update param ranges when strategy changes
   useEffect(() => {
@@ -76,14 +143,10 @@ export default function Backtest() {
   }, [strategy, enableOptimization, actions])
 
   // Execution hooks
-  const { handleRunBacktest, handleReset } = useBacktestExecution(
-    state,
-    actions,
-    customStrategies
-  )
+  const { handleRunBacktest, handleReset } = useBacktestExecution(state, actions, customStrategies)
 
   // Export handler
-  const handleExport = (type) => {
+  const handleExport = type => {
     if (!results || !rawResults) return
 
     const filename = `backtest_${strategy}_${startDate}_${endDate}`
@@ -127,7 +190,7 @@ export default function Backtest() {
   }
 
   // Save custom strategy handler
-  const handleSaveStrategy = (definition) => {
+  const handleSaveStrategy = definition => {
     actions.setCurrentStrategyDefinition(definition)
     const loaded = loadCustomStrategies()
     actions.setCustomStrategies(loaded)
@@ -164,84 +227,90 @@ export default function Backtest() {
           isRunning={isRunning}
         />
 
-        {/* Action Buttons */}
-        <div className="backtest-actions">
-          <button
-            className="btn btn-primary btn-lg btn-run"
-            onClick={handleRunBacktest}
-            disabled={isRunning || selectedSymbols.length === 0}
-          >
-            {isRunning ? (
-              <>
-                <Loader2 size={18} className="spin" />
-                Running Backtest...
-              </>
-            ) : (
-              <>
-                <Play size={18} />
-                Run Backtest
-              </>
+        {/* Right Panel - Actions + Results */}
+        <div className="backtest-main">
+          {/* Action Buttons */}
+          <div className="backtest-actions">
+            <button
+              className={`btn btn-primary btn-lg btn-run ${isConfigDirty ? 'config-dirty' : ''}`}
+              onClick={handleRunBacktest}
+              disabled={isRunning || selectedSymbols.length === 0}
+              title={
+                selectedSymbols.length === 0
+                  ? 'Select at least one symbol to run backtest'
+                  : isConfigDirty
+                    ? 'Parameters changed since last run'
+                    : ''
+              }
+            >
+              {isRunning ? (
+                <>
+                  <Loader2 size={18} className="spin" />
+                  Running Backtest...
+                </>
+              ) : (
+                <>
+                  <Play size={18} />
+                  Run Backtest
+                  {isConfigDirty && (
+                    <span className="dirty-indicator" title="Configuration changed since last run">
+                      *
+                    </span>
+                  )}
+                </>
+              )}
+            </button>
+            {isRunning && (
+              <button
+                className="btn btn-danger btn-lg btn-cancel"
+                onClick={actions.cancelBacktest}
+                title="Cancel running backtest"
+              >
+                <X size={16} />
+                Cancel
+              </button>
             )}
-          </button>
-          {isRunning && (
-            <button
-              className="btn btn-danger btn-lg btn-cancel"
-              onClick={actions.cancelBacktest}
-              title="Cancel running backtest"
-            >
-              <X size={16} />
-              Cancel
-            </button>
-          )}
-          {results && !isRunning && (
-            <button className="btn btn-secondary btn-lg" onClick={handleReset}>
-              <RotateCcw size={16} />
-              Reset
-            </button>
-          )}
-        </div>
+            {results && !isRunning && (
+              <button className="btn btn-secondary btn-lg" onClick={handleReset}>
+                <RotateCcw size={16} />
+                Reset
+              </button>
+            )}
+          </div>
 
-        {/* Progress Indicator */}
-        {isRunning && progress.message && (
-          <Card className="progress-card">
-            <div className="progress-info">
-              <Loader2 size={16} className="spin" />
-              <span>{progress.message}</span>
-            </div>
-            <div className="progress-bar-container">
-              <div
-                className="progress-bar-fill"
-                style={{ width: `${progress.progress}%` }}
-              />
-            </div>
-            <span className="progress-percent">{Math.round(progress.progress)}%</span>
-          </Card>
-        )}
-
-        {/* Error Display */}
-        {error && (
-          <Card className="error-card">
-            <div className="error-content">
-              <AlertTriangle size={20} />
-              <div className="error-text">
-                <strong>Backtest Failed</strong>
-                <p>{error}</p>
+          {/* Progress Indicator */}
+          {isRunning && progress.message && (
+            <Card className="progress-card">
+              <div className="progress-info">
+                <Loader2 size={16} className="spin" />
+                <span>{progress.message}</span>
               </div>
-            </div>
-            <button
-              className="btn btn-ghost btn-sm"
-              onClick={() => actions.setError(null)}
-            >
-              <X size={14} />
-            </button>
-          </Card>
-        )}
+              <div className="progress-bar-container">
+                <div className="progress-bar-fill" style={{ width: `${progress.progress}%` }} />
+              </div>
+              <span className="progress-percent">{Math.round(progress.progress)}%</span>
+            </Card>
+          )}
 
-        {/* Right Panel - Results */}
-        <BacktestResults
-          state={state}
-          actions={actions}
-        />
+          {/* Error Display */}
+          {error && (
+            <Card className="error-card">
+              <div className="error-content">
+                <AlertTriangle size={20} />
+                <div className="error-text">
+                  <strong>Backtest Failed</strong>
+                  <p>{error}</p>
+                </div>
+              </div>
+              <button className="btn btn-ghost btn-sm" onClick={() => actions.setError(null)}>
+                <X size={14} />
+              </button>
+            </Card>
+          )}
+
+          {/* Results */}
+          <BacktestResults state={state} actions={actions} />
+        </div>
       </div>
     </div>
   )
@@ -260,7 +329,7 @@ function BacktestHeader({
   setShowExportMenu,
   handleExport,
   monteCarloResults,
-  optimizationResults
+  optimizationResults,
 }) {
   return (
     <div className="backtest-header">
@@ -280,7 +349,9 @@ function BacktestHeader({
           </div>
           <div className="summary-item">
             <span className="summary-label">Period</span>
-            <span className="summary-value">{startDate} → {endDate}</span>
+            <span className="summary-value">
+              {startDate} → {endDate}
+            </span>
           </div>
           <div className="summary-item">
             <span className="summary-label">Symbols</span>
@@ -288,7 +359,10 @@ function BacktestHeader({
           </div>
           <div className={`summary-item highlight ${isPositive ? 'positive' : 'negative'}`}>
             <span className="summary-label">Return</span>
-            <span className="summary-value">{isPositive ? '+' : ''}{results.totalReturn}%</span>
+            <span className="summary-value">
+              {isPositive ? '+' : ''}
+              {results.totalReturn}%
+            </span>
           </div>
 
           {/* Export Button */}
@@ -313,7 +387,9 @@ function BacktestHeader({
                     <button onClick={() => handleExport('montecarlo')}>Monte Carlo Results</button>
                   )}
                   {optimizationResults && (
-                    <button onClick={() => handleExport('optimization')}>Optimization Results</button>
+                    <button onClick={() => handleExport('optimization')}>
+                      Optimization Results
+                    </button>
                   )}
                 </div>
                 <div className="export-menu-section">

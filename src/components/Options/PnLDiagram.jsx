@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useRef, useCallback } from 'react'
 import {
   generatePnLDiagram,
   calculateBreakevens,
@@ -10,6 +10,7 @@ import { Info, TrendingUp, TrendingDown, Target } from 'lucide-react'
  * P&L Diagram Component
  *
  * Visualizes profit/loss at expiration for options positions.
+ * Enhanced with Robinhood-style interactive scrubber for touch/drag.
  */
 export default function PnLDiagram({
   legs = [],
@@ -19,6 +20,9 @@ export default function PnLDiagram({
   showBreakevens = true,
 }) {
   const [hoverPrice, setHoverPrice] = useState(null)
+  const [scrubberPrice, setScrubberPrice] = useState(null)
+  const [isDragging, setIsDragging] = useState(false)
+  const svgRef = useRef(null)
 
   // Generate P&L data points
   const pnlData = useMemo(() => {
@@ -56,8 +60,9 @@ export default function PnLDiagram({
   const chartHeight = height - padding.top - padding.bottom
 
   // Calculate scales
-  const { xScale, yScale, xTicks, yTicks } = useMemo(() => {
-    if (!pnlData.length) return { xScale: () => 0, yScale: () => 0, xTicks: [], yTicks: [] }
+  const { xScale, yScale, xTicks, yTicks, minPrice, maxPrice } = useMemo(() => {
+    if (!pnlData.length)
+      return { xScale: () => 0, yScale: () => 0, xTicks: [], yTicks: [], minPrice: 0, maxPrice: 0 }
 
     const prices = pnlData.map(d => d.price)
     const pnls = pnlData.map(d => d.pnl)
@@ -89,9 +94,81 @@ export default function PnLDiagram({
       yTicks.push(yMin + i * yStep)
     }
 
-    return { xScale, yScale, xTicks, yTicks }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- padding.left/top are constants defined in component
+    return { xScale, yScale, xTicks, yTicks, minPrice, maxPrice }
   }, [pnlData, chartWidth, chartHeight])
+
+  // Convert screen X position to price
+  const xToPrice = useCallback(
+    clientX => {
+      if (!svgRef.current || !pnlData.length) return null
+
+      const rect = svgRef.current.getBoundingClientRect()
+      const x = clientX - rect.left - padding.left
+
+      if (x < 0 || x > chartWidth) return null
+
+      const price = minPrice + (x / chartWidth) * (maxPrice - minPrice)
+
+      // Find closest data point
+      const closest = pnlData.reduce((prev, curr) =>
+        Math.abs(curr.price - price) < Math.abs(prev.price - price) ? curr : prev
+      )
+
+      return closest
+    },
+    [pnlData, chartWidth, minPrice, maxPrice]
+  )
+
+  // Mouse/Touch event handlers for scrubber
+  const handleStart = useCallback(
+    clientX => {
+      setIsDragging(true)
+      const point = xToPrice(clientX)
+      if (point) setScrubberPrice(point)
+    },
+    [xToPrice]
+  )
+
+  const handleMove = useCallback(
+    clientX => {
+      if (isDragging) {
+        const point = xToPrice(clientX)
+        if (point) setScrubberPrice(point)
+      } else {
+        // Hover behavior when not dragging
+        const point = xToPrice(clientX)
+        setHoverPrice(point)
+      }
+    },
+    [isDragging, xToPrice]
+  )
+
+  const handleEnd = useCallback(() => {
+    setIsDragging(false)
+  }, [])
+
+  // Mouse events
+  const handleMouseDown = e => handleStart(e.clientX)
+  const handleMouseMove = e => handleMove(e.clientX)
+  const handleMouseUp = () => handleEnd()
+  const handleMouseLeave = () => {
+    handleEnd()
+    setHoverPrice(null)
+  }
+
+  // Touch events
+  const handleTouchStart = e => {
+    e.preventDefault()
+    handleStart(e.touches[0].clientX)
+  }
+  const handleTouchMove = e => {
+    e.preventDefault()
+    handleMove(e.touches[0].clientX)
+  }
+  const handleTouchEnd = () => handleEnd()
+
+  // Active point (scrubber takes precedence over hover)
+  const activePoint = scrubberPrice || hoverPrice
 
   // Generate path for P&L curve
   const pnlPath = useMemo(() => {
@@ -146,26 +223,6 @@ export default function PnLDiagram({
     }
   }, [pnlData, xScale, yScale])
 
-  // Handle mouse move for tooltip
-  const handleMouseMove = e => {
-    const rect = e.currentTarget.getBoundingClientRect()
-    const x = e.clientX - rect.left - padding.left
-
-    if (x >= 0 && x <= chartWidth && pnlData.length > 0) {
-      const prices = pnlData.map(d => d.price)
-      const minPrice = Math.min(...prices)
-      const maxPrice = Math.max(...prices)
-      const price = minPrice + (x / chartWidth) * (maxPrice - minPrice)
-
-      // Find closest data point
-      const closest = pnlData.reduce((prev, curr) =>
-        Math.abs(curr.price - price) < Math.abs(prev.price - price) ? curr : prev
-      )
-
-      setHoverPrice(closest)
-    }
-  }
-
   if (!legs.length) {
     return (
       <div className="pnl-diagram-empty">
@@ -212,10 +269,17 @@ export default function PnLDiagram({
 
       {/* Chart */}
       <svg
+        ref={svgRef}
         viewBox={`0 0 ${width} ${height}`}
-        className="pnl-chart"
+        className={`pnl-chart ${isDragging ? 'dragging' : ''}`}
+        onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
-        onMouseLeave={() => setHoverPrice(null)}
+        onMouseUp={handleMouseUp}
+        onMouseLeave={handleMouseLeave}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        style={{ touchAction: 'none' }}
       >
         {/* Grid lines */}
         <g className="grid-lines">
@@ -314,52 +378,67 @@ export default function PnLDiagram({
             </g>
           ))}
 
-        {/* Hover tooltip */}
-        {hoverPrice && (
-          <g className="hover-tooltip">
+        {/* Interactive scrubber */}
+        {activePoint && (
+          <g className={`pnl-scrubber ${isDragging ? 'active' : ''}`}>
+            {/* Vertical line */}
             <line
-              x1={xScale(hoverPrice.price)}
+              x1={xScale(activePoint.price)}
               y1={padding.top}
-              x2={xScale(hoverPrice.price)}
+              x2={xScale(activePoint.price)}
               y2={height - padding.bottom}
-              stroke="var(--text-muted)"
-              strokeWidth="1"
-              strokeDasharray="2,2"
+              stroke={isDragging ? 'var(--accent-primary)' : 'var(--text-muted)'}
+              strokeWidth={isDragging ? 2 : 1}
+              strokeDasharray={isDragging ? 'none' : '2,2'}
             />
+
+            {/* Scrubber handle (larger for touch) */}
             <circle
-              cx={xScale(hoverPrice.price)}
-              cy={yScale(hoverPrice.pnl)}
-              r="4"
+              cx={xScale(activePoint.price)}
+              cy={yScale(activePoint.pnl)}
+              r={isDragging ? 14 : 6}
+              className="scrubber-handle"
               fill="var(--accent-primary)"
+              stroke="var(--bg-primary)"
+              strokeWidth="3"
             />
-            <rect
-              x={xScale(hoverPrice.price) - 50}
-              y={yScale(hoverPrice.pnl) - 35}
-              width="100"
-              height="30"
-              rx="4"
-              fill="var(--bg-primary)"
-              stroke="var(--border-color)"
-            />
-            <text
-              x={xScale(hoverPrice.price)}
-              y={yScale(hoverPrice.pnl) - 22}
-              textAnchor="middle"
-              fill="var(--text-primary)"
-              fontSize="10"
+
+            {/* Info card */}
+            <g
+              transform={`translate(${xScale(activePoint.price)}, ${yScale(activePoint.pnl) - 45})`}
             >
-              ${hoverPrice.price.toFixed(2)}
-            </text>
-            <text
-              x={xScale(hoverPrice.price)}
-              y={yScale(hoverPrice.pnl) - 10}
-              textAnchor="middle"
-              fill={hoverPrice.pnl >= 0 ? 'var(--accent-success)' : 'var(--accent-red)'}
-              fontSize="11"
-              fontWeight="600"
-            >
-              {hoverPrice.pnl >= 0 ? '+' : ''}${hoverPrice.pnl.toFixed(2)}
-            </text>
+              <rect
+                x="-55"
+                y="0"
+                width="110"
+                height="40"
+                rx="6"
+                fill="var(--bg-secondary)"
+                stroke="var(--border-color)"
+                strokeWidth="1"
+                filter="drop-shadow(0 2px 8px rgba(0,0,0,0.3))"
+              />
+              <text
+                x="0"
+                y="16"
+                textAnchor="middle"
+                fill="var(--text-primary)"
+                fontSize="11"
+                fontWeight="500"
+              >
+                ${activePoint.price.toFixed(2)}
+              </text>
+              <text
+                x="0"
+                y="32"
+                textAnchor="middle"
+                fill={activePoint.pnl >= 0 ? 'var(--accent-success)' : 'var(--accent-red)'}
+                fontSize="13"
+                fontWeight="600"
+              >
+                {activePoint.pnl >= 0 ? '+' : ''}${activePoint.pnl.toFixed(2)}
+              </text>
+            </g>
           </g>
         )}
 
@@ -411,6 +490,20 @@ export default function PnLDiagram({
         >
           P&L ($)
         </text>
+
+        {/* Drag hint (show on first hover) */}
+        {!isDragging && !activePoint && (
+          <text
+            x={width / 2}
+            y={height / 2}
+            textAnchor="middle"
+            fill="var(--text-muted)"
+            fontSize="12"
+            opacity="0.7"
+          >
+            Drag to explore P&L at different prices
+          </text>
+        )}
       </svg>
 
       {/* Position Summary */}
