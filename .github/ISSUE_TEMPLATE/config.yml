@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security Vulnerability
+    url: https://github.com/theRadicalSoftware/.northstar-v2/blob/main/SECURITY.md
+    about: Please report security vulnerabilities via our security policy, not as public issues.
+  - name: Questions & Discussion
+    url: https://github.com/theRadicalSoftware/.northstar-v2/discussions
+    about: Ask questions and discuss ideas in GitHub Discussions.

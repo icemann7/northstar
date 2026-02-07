@@ -22,8 +22,8 @@ Thank you for your interest in contributing to NORTHSTAR! This guide will help y
 
 ```bash
 # Clone the repository
-git clone https://github.com/your-org/northstar-v2.git
-cd northstar-v2
+git clone https://github.com/theRadicalSoftware/.northstar-v2.git
+cd .northstar-v2
 
 # Install dependencies
 npm install
@@ -39,7 +39,7 @@ Create a `.env` file in the root directory:
 ```env
 # Supabase (required)
 VITE_SUPABASE_URL=your_supabase_url
-VITE_SUPABASE_ANON_KEY=your_anon_key
+VITE_SUPABASE_PUBLISHABLE_KEY=your_anon_key
 
 # Market Data APIs (optional - for development)
 VITE_ALPHA_VANTAGE_KEY=your_key
