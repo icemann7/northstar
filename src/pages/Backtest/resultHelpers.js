@@ -15,6 +15,7 @@ export function getMetricColorClass(metric, value) {
   if (value === null || value === undefined || isNaN(value)) return ''
 
   const thresholds = {
+    totalReturn: { good: 10, neutral: 0, bad: -5 },
     sharpeRatio: { good: 1.5, neutral: 0.5, bad: 0 },
     winRate: { good: 55, neutral: 45, bad: 35 },
     profitFactor: { good: 1.5, neutral: 1.0, bad: 0.8 },

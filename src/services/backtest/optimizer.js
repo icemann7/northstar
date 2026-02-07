@@ -401,6 +401,21 @@ export const STRATEGY_PARAMETERS = {
       macdSignal: { label: 'MACD Signal', min: 5, max: 15, step: 1, default: 9 },
     },
   },
+  rsi_aggressive: {
+    name: 'RSI Aggressive',
+    params: {
+      rsiPeriod: { label: 'RSI Period', min: 5, max: 30, step: 1, default: 14 },
+      oversold: { label: 'Oversold Level', min: 10, max: 35, step: 5, default: 20 },
+      overbought: { label: 'Overbought Level', min: 65, max: 90, step: 5, default: 80 },
+    },
+  },
+  ma_crossover_fast: {
+    name: 'MA Crossover (Fast)',
+    params: {
+      fastPeriod: { label: 'Short MA Period', min: 5, max: 50, step: 5, default: 20 },
+      slowPeriod: { label: 'Long MA Period', min: 20, max: 100, step: 5, default: 50 },
+    },
+  },
 }
 
 /**

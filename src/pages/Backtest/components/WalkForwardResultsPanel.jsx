@@ -323,11 +323,11 @@ export function WalkForwardResultsPanel({ walkForwardResults }) {
                 <span className="item-label">Sharpe Stability</span>
                 <div className="item-bar">
                   <div
-                    className={`item-fill ${summary.sharpeStability >= 0.6 ? 'good' : summary.sharpeStability >= 0.3 ? 'moderate' : 'poor'}`}
-                    style={{ width: `${Math.min(summary.sharpeStability * 100, 100)}%` }}
+                    className={`item-fill ${summary.sharpeStability >= 60 ? 'good' : summary.sharpeStability >= 30 ? 'moderate' : 'poor'}`}
+                    style={{ width: `${Math.min(summary.sharpeStability, 100)}%` }}
                   />
                 </div>
-                <span className="item-value">{(summary.sharpeStability * 100).toFixed(0)}%</span>
+                <span className="item-value">{summary.sharpeStability.toFixed(0)}%</span>
               </div>
             </div>
           </div>

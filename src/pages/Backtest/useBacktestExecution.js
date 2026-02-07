@@ -7,7 +7,7 @@
 
 import { useCallback } from 'react'
 import { runBacktest } from '../../services/backtest/engine'
-import { runWalkForwardValidation } from '../../services/backtest/validation'
+import { runWalkForwardAnalysis } from '../../services/backtest/walkForward'
 import { runBenchmarkComparison } from '../../services/backtest/benchmark'
 import { runMonteCarloSimulation } from '../../services/backtest/monteCarlo'
 import { runGridSearch } from '../../services/backtest/optimizer'
@@ -31,6 +31,8 @@ import {
 import { saveStrategyPerformance } from '../../services/storage/hybridStorage'
 import { STRATEGIES, getStrategyParameters } from './constants'
 import { searchStocks, searchCrypto } from '../../services/marketLookup'
+import { sendBrowserNotification } from '../../contexts/NotificationContext'
+import { saveRun } from '../../services/backtest/runHistory'
 
 /**
  * Build configuration object for backtest
@@ -160,7 +162,7 @@ function transformResults(backtestResults, selectedSymbols, capital) {
     totalProfit: backtestResults.metrics.finalValue - (parseFloat(capital) || 10000),
     equityCurve: backtestResults.equityCurve,
     equityWithDates: backtestResults.equityWithDates,
-    monthlyReturns: backtestResults.monthlyReturns || [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    monthlyReturns: backtestResults.monthlyReturns || [],
     calmarRatio: backtestResults.metrics.calmarRatio,
     cagr: backtestResults.metrics.cagr,
     valueAtRisk: backtestResults.metrics.valueAtRisk,
@@ -169,7 +171,7 @@ function transformResults(backtestResults, selectedSymbols, capital) {
     recoveryFactor: backtestResults.metrics.recoveryFactor,
     drawdownDuration: backtestResults.metrics.drawdownDuration,
     consecutiveLosses: backtestResults.metrics.consecutiveLosses,
-    trades: backtestResults.trades.map((trade, index) => ({
+    trades: (backtestResults.allTrades || backtestResults.trades).map((trade, index) => ({
       id: trade.id || index + 1,
       symbol: trade.symbol,
       type: trade.type,
@@ -250,6 +252,11 @@ export function useBacktestExecution(state, actions, customStrategies) {
 
     if (selectedSymbols.length === 0) return
 
+    // Request notification permission early (before user switches tabs)
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission()
+    }
+
     // Validate symbols before running backtest
     actions.setIsRunning(true)
     actions.setProgress({ message: 'Validating symbols...', progress: 0 })
@@ -322,27 +329,28 @@ export function useBacktestExecution(state, actions, customStrategies) {
         }
       }
 
-      // Run walk-forward validation if enabled
-      if (enableWalkForward) {
-        actions.setProgress({ message: 'Running walk-forward validation...', progress: 60 })
-
-        const valResults = await runWalkForwardValidation(config, {
-          inSampleRatio,
-          onProgress: p => {
-            actions.setProgress({
-              message: p.message || `Walk-forward: ${p.step || 'processing'}`,
-              progress: 60 + (p.progress || 0) * 0.2,
-            })
-          },
-        })
-
-        actions.setValidationResults(valResults)
-      }
-
       // Run main backtest
-      actions.setProgress({ message: 'Running strategy simulation...', progress: 80 })
+      actions.setProgress({ message: 'Running strategy simulation...', progress: 60 })
       const backtestResults = await runBacktest(config)
       actions.setRawResults(backtestResults)
+
+      // Run walk-forward validation if enabled (uses equity curve from main backtest)
+      if (enableWalkForward && backtestResults.equityWithDates?.length > 0) {
+        actions.setProgress({ message: 'Running walk-forward validation...', progress: 85 })
+        try {
+          const totalDays = backtestResults.equityWithDates.length
+          const wfConfig = {
+            inSampleDays: Math.floor(totalDays * inSampleRatio),
+            outOfSampleDays: Math.floor((totalDays * (1 - inSampleRatio)) / 3),
+            mode: 'rolling',
+            minWindows: 3,
+          }
+          const valResults = runWalkForwardAnalysis(backtestResults.equityWithDates, wfConfig)
+          actions.setValidationResults(valResults)
+        } catch (wfErr) {
+          console.warn('Walk-forward validation failed:', wfErr.message)
+        }
+      }
 
       // Run benchmark comparison if enabled
       if (enableBenchmark) {
@@ -365,6 +373,41 @@ export function useBacktestExecution(state, actions, customStrategies) {
 
       // Capture current config for dirty state tracking
       actions.captureRunConfig()
+
+      // Send browser notification if page is not visible (user switched tabs)
+      if (document.hidden && transformedResults) {
+        const totalReturn = parseFloat(transformedResults.totalReturn) || 0
+        const sharpe = parseFloat(transformedResults.sharpeRatio) || 0
+        sendBrowserNotification(
+          'Backtest Complete!',
+          `Return: ${totalReturn >= 0 ? '+' : ''}${totalReturn.toFixed(2)}% | Sharpe: ${sharpe.toFixed(2)}`
+        )
+      }
+
+      // Save run to IndexedDB history
+      try {
+        await saveRun({
+          config: {
+            strategy: state.strategy,
+            symbols: [...selectedSymbols],
+            startDate,
+            endDate,
+            capital,
+            commission: state.commission,
+            assetClass: state.assetClass,
+          },
+          results: {
+            totalReturn: transformedResults.totalReturn,
+            sharpeRatio: transformedResults.sharpeRatio,
+            maxDrawdown: transformedResults.maxDrawdown,
+            winRate: transformedResults.winRate,
+            totalTrades: transformedResults.totalTrades,
+            profitFactor: transformedResults.profitFactor,
+          },
+        })
+      } catch (historyErr) {
+        console.warn('Failed to save run history:', historyErr)
+      }
 
       // Set default price chart symbol
       if (selectedSymbols.length > 0 && !selectedPriceChartSymbol) {
@@ -474,6 +517,8 @@ export function useBacktestExecution(state, actions, customStrategies) {
             { riskFreeRate: 0.02 / 252 }
           )
 
+          // Attach symbolReturns so downstream components (e.g. scatter plot) can use them
+          portfolioData.symbolReturns = symbolReturns
           actions.setPortfolioAnalysis(portfolioData)
         } catch (portfolioErr) {
           console.warn('Portfolio analysis failed:', portfolioErr.message)

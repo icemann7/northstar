@@ -57,10 +57,9 @@ export async function runMonteCarloSimulation(backtestResults, options = {}) {
   const initialCapital =
     backtestResults.metrics?.initialCapital || backtestResults.initialCapital || 10000
 
-  // Extract completed trades (SELL trades with P&L)
-  const completedTrades = (backtestResults.trades || []).filter(
-    t => t.type === 'SELL' && t.pnl !== undefined
-  )
+  // Extract completed trades (SELL trades with P&L) — prefer full trade list
+  const allTrades = backtestResults.allTrades || backtestResults.trades || []
+  const completedTrades = allTrades.filter(t => t.type === 'SELL' && t.pnl !== undefined)
 
   if (completedTrades.length < 2) {
     return {
@@ -86,11 +85,15 @@ export async function runMonteCarloSimulation(backtestResults, options = {}) {
       })
     }
 
-    // Shuffle trade sequence
-    const shuffledTrades = shuffleArray(completedTrades)
+    // Bootstrap resample (with replacement) to produce varied outcomes.
+    // Pure permutation preserves the sum so every simulation ends identically.
+    const resampledTrades = []
+    for (let j = 0; j < completedTrades.length; j++) {
+      resampledTrades.push(completedTrades[Math.floor(Math.random() * completedTrades.length)])
+    }
 
     // Simulate equity curve
-    const equityCurve = simulateEquityCurve(shuffledTrades, initialCapital)
+    const equityCurve = simulateEquityCurve(resampledTrades, initialCapital)
 
     // Calculate metrics
     const finalValue = equityCurve[equityCurve.length - 1]
@@ -348,9 +351,8 @@ export async function runBootstrapSimulation(backtestResults, options = {}) {
   const initialCapital =
     backtestResults.metrics?.initialCapital || backtestResults.initialCapital || 10000
 
-  const completedTrades = (backtestResults.trades || []).filter(
-    t => t.type === 'SELL' && t.pnl !== undefined
-  )
+  const allTrades = backtestResults.allTrades || backtestResults.trades || []
+  const completedTrades = allTrades.filter(t => t.type === 'SELL' && t.pnl !== undefined)
 
   if (completedTrades.length < 2) {
     return {

@@ -22,7 +22,7 @@ import {
   notifySystem,
   notifyError,
   NOTIFICATION_TYPE,
-  NOTIFICATION_PRIORITY
+  NOTIFICATION_PRIORITY,
 } from '../services/notifications/notificationService'
 
 const NotificationContext = createContext(null)
@@ -43,7 +43,7 @@ export function NotificationProvider({ children }) {
     }
 
     // Subscribe to notification changes
-    const unsubscribe = subscribe((updatedNotifications) => {
+    const unsubscribe = subscribe(updatedNotifications => {
       setNotifications(updatedNotifications.reverse().slice(0, 50))
       setUnreadCount(updatedNotifications.filter(n => !n.read).length)
     })
@@ -59,7 +59,7 @@ export function NotificationProvider({ children }) {
   }, [])
 
   // Mark notification as read
-  const handleMarkAsRead = useCallback((notificationId) => {
+  const handleMarkAsRead = useCallback(notificationId => {
     markAsRead(notificationId)
   }, [])
 
@@ -69,7 +69,7 @@ export function NotificationProvider({ children }) {
   }, [])
 
   // Delete notification
-  const handleDelete = useCallback((notificationId) => {
+  const handleDelete = useCallback(notificationId => {
     deleteNotification(notificationId)
   }, [])
 
@@ -86,7 +86,7 @@ export function NotificationProvider({ children }) {
     copyTrade: notifyCopyTrade,
     session: notifySessionStatus,
     system: notifySystem,
-    error: notifyError
+    error: notifyError,
   }
 
   const value = {
@@ -100,14 +100,10 @@ export function NotificationProvider({ children }) {
     clearAll: handleClearAll,
     notify,
     NOTIFICATION_TYPE,
-    NOTIFICATION_PRIORITY
+    NOTIFICATION_PRIORITY,
   }
 
-  return (
-    <NotificationContext.Provider value={value}>
-      {children}
-    </NotificationContext.Provider>
-  )
+  return <NotificationContext.Provider value={value}>{children}</NotificationContext.Provider>
 }
 
 export function useNotifications() {
@@ -116,6 +112,38 @@ export function useNotifications() {
     throw new Error('useNotifications must be used within a NotificationProvider')
   }
   return context
+}
+
+/**
+ * Send a browser notification (OS-level).
+ * Standalone utility — does not require React context.
+ */
+export function sendBrowserNotification(title, body, options = {}) {
+  if (!('Notification' in window)) return
+
+  const show = () => {
+    const notification = new Notification(title, {
+      body,
+      icon: '/favicon.ico',
+      badge: '/favicon.ico',
+      tag: 'northstar-backtest',
+      ...options,
+    })
+    notification.onclick = () => {
+      window.focus()
+      notification.close()
+    }
+    // Auto-close after 8 seconds
+    setTimeout(() => notification.close(), 8000)
+  }
+
+  if (Notification.permission === 'granted') {
+    show()
+  } else if (Notification.permission === 'default') {
+    Notification.requestPermission().then(perm => {
+      if (perm === 'granted') show()
+    })
+  }
 }
 
 export default NotificationContext

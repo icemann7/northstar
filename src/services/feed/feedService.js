@@ -117,10 +117,31 @@ export async function generatePersonalizedFeed(options = {}) {
     try {
       const strategies = await discoverStrategies({ sortBy: 'newest', limit: 8 })
       strategies.forEach(strategy => {
+        const stats = strategy.stats || {}
         feed.push({
           id: `strategy-${strategy.id}`,
           type: 'strategy',
-          data: strategy,
+          data: {
+            id: strategy.id,
+            name: strategy.name,
+            description: strategy.description,
+            author: strategy.user
+              ? {
+                  username: strategy.user.display_name || strategy.user.username || 'Anonymous',
+                  avatar_url: strategy.user.avatar_url,
+                }
+              : { username: 'Anonymous' },
+            performance: strategy.backtest_results
+              ? {
+                  totalReturn: strategy.backtest_results.totalReturn || 0,
+                  winRate: strategy.backtest_results.winRate || 0,
+                  sharpeRatio: strategy.backtest_results.sharpeRatio || 0,
+                }
+              : null,
+            likesCount: stats.total_followers || 0,
+            copiesCount: stats.total_copies || 0,
+            createdAt: strategy.created_at,
+          },
           score: 0.85 + Math.random() * 0.1,
           timestamp: strategy.created_at || new Date().toISOString(),
         })

@@ -29,3 +29,9 @@ export { BlackLittermanTab } from './BlackLittermanTab'
 // Extracted config components from BacktestConfig.jsx
 export { AdvancedSettings } from './AdvancedSettings'
 export { StrategySection } from './StrategySection'
+
+// Natural language input
+export { NLInput } from './NLInput'
+
+// Run history
+export { RunHistoryPanel } from './RunHistoryPanel'

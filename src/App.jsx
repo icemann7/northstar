@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import Layout from './components/Layout/Layout'
 import { PageLoadingSpinner } from './components/common/LoadingSpinner'
+import PerfMonitor from './components/common/PerfMonitor'
 
 // Lazy-loaded page components for code splitting
 const Dashboard = lazy(() => import('./pages/Dashboard'))

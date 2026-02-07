@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useRef, useEffect } from 'react'
 import {
   BarChart3,
   Info,
@@ -9,6 +9,127 @@ import {
   Activity,
 } from 'lucide-react'
 import { getFactorDescriptions } from '../../services/backtest/factorDataLoader'
+
+/**
+ * Beta Evolution Chart - Canvas-based bar chart showing factor betas with confidence intervals
+ */
+function BetaEvolutionChart({ factorExposures }) {
+  const canvasRef = useRef(null)
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    const dpr = window.devicePixelRatio || 1
+    const width = canvas.clientWidth
+    const height = canvas.clientHeight
+    canvas.width = width * dpr
+    canvas.height = height * dpr
+    ctx.scale(dpr, dpr)
+
+    // Clear
+    ctx.clearRect(0, 0, width, height)
+
+    const factors = Object.entries(factorExposures)
+    if (factors.length === 0) return
+
+    const padding = { top: 20, right: 20, bottom: 40, left: 60 }
+    const chartW = width - padding.left - padding.right
+    const chartH = height - padding.top - padding.bottom
+
+    // Find max absolute beta for scale
+    const maxAbsBeta = Math.max(
+      ...factors.map(([, d]) => Math.abs(d.beta) + (d.stdError || Math.abs(d.beta) * 0.3)),
+      0.5
+    )
+
+    const barWidth = Math.min(40, (chartW / factors.length) * 0.6)
+    const gap = (chartW - barWidth * factors.length) / (factors.length + 1)
+
+    // Draw zero line
+    const zeroY = padding.top + chartH / 2
+    ctx.strokeStyle = getComputedStyle(canvas).getPropertyValue('--border-color').trim() || '#333'
+    ctx.lineWidth = 1
+    ctx.setLineDash([4, 4])
+    ctx.beginPath()
+    ctx.moveTo(padding.left, zeroY)
+    ctx.lineTo(width - padding.right, zeroY)
+    ctx.stroke()
+    ctx.setLineDash([])
+
+    // Draw bars with confidence intervals
+    factors.forEach(([factor, data], i) => {
+      const x = padding.left + gap + i * (barWidth + gap) + barWidth / 2
+      const betaY = zeroY - (data.beta / maxAbsBeta) * (chartH / 2)
+      const stdError = data.stdError || Math.abs(data.beta) * 0.3
+      const ciTop = zeroY - ((data.beta + 1.96 * stdError) / maxAbsBeta) * (chartH / 2)
+      const ciBottom = zeroY - ((data.beta - 1.96 * stdError) / maxAbsBeta) * (chartH / 2)
+
+      // Bar
+      const barColor = data.significant
+        ? data.beta >= 0
+          ? 'rgba(63, 185, 80, 0.7)'
+          : 'rgba(248, 81, 73, 0.7)'
+        : 'rgba(128, 128, 128, 0.4)'
+
+      ctx.fillStyle = barColor
+      const barTop = Math.min(zeroY, betaY)
+      const barH = Math.abs(betaY - zeroY)
+      ctx.fillRect(x - barWidth / 2, barTop, barWidth, barH)
+
+      // Confidence interval whiskers
+      ctx.strokeStyle = data.significant ? 'rgba(255,255,255,0.6)' : 'rgba(128,128,128,0.6)'
+      ctx.lineWidth = 2
+      ctx.beginPath()
+      ctx.moveTo(x, ciTop)
+      ctx.lineTo(x, ciBottom)
+      ctx.stroke()
+      // Whisker caps
+      ctx.beginPath()
+      ctx.moveTo(x - 6, ciTop)
+      ctx.lineTo(x + 6, ciTop)
+      ctx.moveTo(x - 6, ciBottom)
+      ctx.lineTo(x + 6, ciBottom)
+      ctx.stroke()
+
+      // Factor label
+      ctx.fillStyle = getComputedStyle(canvas).getPropertyValue('--text-muted').trim() || '#888'
+      ctx.font = '11px -apple-system, sans-serif'
+      ctx.textAlign = 'center'
+      ctx.fillText(factor, x, height - padding.bottom + 16)
+
+      // Beta value
+      ctx.fillStyle = getComputedStyle(canvas).getPropertyValue('--text-primary').trim() || '#ccc'
+      ctx.font = 'bold 11px -apple-system, sans-serif'
+      const labelY = data.beta >= 0 ? barTop - 6 : barTop + barH + 14
+      ctx.fillText(data.beta.toFixed(2), x, labelY)
+    })
+
+    // Y-axis labels
+    ctx.fillStyle = getComputedStyle(canvas).getPropertyValue('--text-muted').trim() || '#888'
+    ctx.font = '10px -apple-system, sans-serif'
+    ctx.textAlign = 'right'
+    ctx.fillText(`+${maxAbsBeta.toFixed(1)}`, padding.left - 8, padding.top + 4)
+    ctx.fillText('0', padding.left - 8, zeroY + 4)
+    ctx.fillText(`-${maxAbsBeta.toFixed(1)}`, padding.left - 8, padding.top + chartH + 4)
+  }, [factorExposures])
+
+  return (
+    <div className="beta-evolution-chart">
+      <canvas ref={canvasRef} style={{ width: '100%', height: '240px' }} />
+      <p
+        style={{
+          color: 'var(--text-muted)',
+          fontSize: '0.75rem',
+          textAlign: 'center',
+          marginTop: '0.5rem',
+        }}
+      >
+        Factor betas with 95% confidence intervals. Filled bars = statistically significant.
+      </p>
+    </div>
+  )
+}
 
 /**
  * Factor Analysis Chart Component
@@ -227,6 +348,23 @@ export default function FactorAnalysisChart({
               Risk
             </button>
           )}
+          <button
+            onClick={() => setViewMode('evolution')}
+            className={`tab-btn ${viewMode === 'evolution' ? 'active' : ''}`}
+            style={{
+              padding: '0.5rem 1rem',
+              background:
+                viewMode === 'evolution' ? 'var(--accent-primary)' : 'var(--bg-secondary)',
+              color: viewMode === 'evolution' ? 'var(--bg-primary)' : 'var(--text-secondary)',
+              border: 'none',
+              borderRadius: '4px',
+              cursor: 'pointer',
+              fontSize: '0.875rem',
+            }}
+          >
+            <BarChart3 size={14} style={{ marginRight: '0.25rem', verticalAlign: 'middle' }} />
+            Beta Chart
+          </button>
         </div>
       </div>
 
@@ -437,14 +575,8 @@ export default function FactorAnalysisChart({
                       {beta >= 0 ? '+' : ''}
                       {beta?.toFixed(3)}
                     </span>
-                    <span
-                      style={{
-                        color: significant ? 'var(--accent-primary)' : 'var(--text-muted)',
-                        fontSize: '0.75rem',
-                        minWidth: '20px',
-                      }}
-                    >
-                      {significant ? '**' : ''}
+                    <span className={`significance-badge ${significant ? 'significant' : ''}`}>
+                      {significant ? 'p<.05' : 'n.s.'}
                     </span>
                   </div>
                 </div>
@@ -724,6 +856,15 @@ export default function FactorAnalysisChart({
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {viewMode === 'evolution' && (
+        <div>
+          <h4 style={{ color: 'var(--text-primary)', marginBottom: '1rem' }}>
+            Factor Beta Coefficients with Confidence Intervals
+          </h4>
+          <BetaEvolutionChart factorExposures={factorExposures || {}} />
         </div>
       )}
 

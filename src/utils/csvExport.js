@@ -280,12 +280,13 @@ export function exportFullReport(results, filename = 'backtest_report.csv') {
   content += '\n'
 
   // Section: Trade Log
-  if (results.trades && results.trades.length > 0) {
+  const tradesToExport = results.allTrades || results.trades || []
+  if (tradesToExport.length > 0) {
     content += 'TRADE LOG\n'
     content += '---------\n'
     content += 'Date,Symbol,Type,Price,Shares,P&L,P&L %\n'
 
-    results.trades.forEach(trade => {
+    tradesToExport.forEach(trade => {
       const pnl = trade.pnl !== undefined ? trade.pnl.toFixed(2) : ''
       const pnlPct = trade.pnlPercent !== undefined ? trade.pnlPercent.toFixed(2) : ''
       content += `${trade.executionDate},${trade.symbol},${trade.type},${trade.executionPrice},${trade.shares},${pnl},${pnlPct}\n`

@@ -5,10 +5,10 @@
  * Each tab is extracted to its own file in ./components/.
  */
 
-import { useState, useMemo } from 'react'
-import { FlaskConical, Info } from 'lucide-react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import Card from '../../components/common/Card'
 import TabErrorBoundary from '../../components/common/TabErrorBoundary'
+import { MetricsRowSkeleton, TabsSkeleton, ChartSkeleton } from '../../components/common/Skeleton'
 import { STRATEGIES, getStrategyParameters } from './constants'
 import ShareStrategyModal from '../../components/Backtest/ShareStrategyModal'
 import { validateBacktestResults } from '../../services/backtest/validation'
@@ -72,6 +72,7 @@ export default function BacktestResults({ state, actions }) {
     blackLittermanAnalysis,
     strategy,
     strategyCode,
+    isRunning,
   } = state
 
   const isPositive = results?.totalReturn >= 0
@@ -94,41 +95,84 @@ export default function BacktestResults({ state, actions }) {
     return validateBacktestResults(results, { strategyId: strategy, yearsInTest })
   }, [results, rawResults, strategy])
 
+  // Badge data for tabs
+  const tabBadges = useMemo(() => {
+    const badges = {}
+    const tradeCount =
+      rawResults?.allTrades?.length || rawResults?.trades?.length || results?.trades?.length
+    if (tradeCount) badges.trades = tradeCount
+    if (validationResult?.warnings?.length) badges.warnings = validationResult.warnings.length
+    return badges
+  }, [results, rawResults, validationResult])
+
+  // Build visible tab IDs for keyboard shortcuts (mirrors ResultsTabs order)
+  const visibleTabIds = useMemo(() => {
+    const tabs = [
+      { id: 'performance', visible: true },
+      { id: 'trades', visible: true },
+      { id: 'analysis', visible: true },
+      { id: 'validation', visible: !!validationResults },
+      { id: 'montecarlo', visible: !!monteCarloResults },
+      { id: 'optimization', visible: !!optimizationResults },
+      { id: 'regime', visible: !!regimeAnalysis },
+      { id: 'quality', visible: !!dataQuality },
+      { id: 'comparison', visible: comparisonResults?.length >= 2 },
+      { id: 'factors', visible: !!factorAnalysis },
+      { id: 'riskparity', visible: !!riskParityAnalysis },
+      { id: 'frontier', visible: !!efficientFrontier },
+      { id: 'blacklitterman', visible: !!blackLittermanAnalysis },
+    ]
+    return tabs.filter(t => t.visible).map(t => t.id)
+  }, [
+    validationResults,
+    monteCarloResults,
+    optimizationResults,
+    regimeAnalysis,
+    dataQuality,
+    comparisonResults,
+    factorAnalysis,
+    riskParityAnalysis,
+    efficientFrontier,
+    blackLittermanAnalysis,
+  ])
+
+  // Keyboard shortcuts for tab switching (1-9)
+  const setResultsTabRef = useRef(actions.setResultsTab)
+  setResultsTabRef.current = actions.setResultsTab
+
+  useEffect(() => {
+    if (!results) return
+
+    const handleKeyDown = e => {
+      // Skip if user is typing in an input/textarea/contenteditable
+      const tag = e.target.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target.isContentEditable)
+        return
+      // Skip if modifier keys are held (Ctrl/Cmd/Alt)
+      if (e.ctrlKey || e.metaKey || e.altKey) return
+
+      const num = parseInt(e.key, 10)
+      if (num >= 1 && num <= 9 && num <= visibleTabIds.length) {
+        e.preventDefault()
+        setResultsTabRef.current(visibleTabIds[num - 1])
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [results, visibleTabIds])
+
   if (!results) {
-    return (
-      <div className="backtest-results">
-        <Card className="results-empty">
-          <div className="empty-state-large">
-            <div className="empty-icon">
-              <FlaskConical size={80} />
-            </div>
-            <h2>Ready to Test Your Strategy</h2>
-            <p>
-              Select your symbols, choose a strategy, and run a backtest to see how it would have
-              performed historically.
-            </p>
-            <div className="empty-tips">
-              <div className="tip">
-                <Info size={16} />
-                <span>Start with a single symbol to understand the strategy</span>
-              </div>
-              <div className="tip">
-                <Info size={16} />
-                <span>Use longer date ranges for more reliable results</span>
-              </div>
-              <div className="tip">
-                <Info size={16} />
-                <span>Enable Monte Carlo to test strategy robustness</span>
-              </div>
-              <div className="tip">
-                <Info size={16} />
-                <span>Use parameter optimization to find the best settings</span>
-              </div>
-            </div>
-          </div>
-        </Card>
-      </div>
-    )
+    if (isRunning) {
+      return (
+        <div className="backtest-results">
+          <MetricsRowSkeleton />
+          <TabsSkeleton />
+          <ChartSkeleton />
+        </div>
+      )
+    }
+    return null
   }
 
   return (
@@ -162,6 +206,15 @@ export default function BacktestResults({ state, actions }) {
         benchmarkResults={benchmarkResults}
         validationResults={validationResults}
         monteCarloResults={monteCarloResults}
+        backtestConfig={{
+          strategy,
+          symbols: selectedSymbols,
+          startDate: state.startDate,
+          endDate: state.endDate,
+          capital,
+          commission: state.commission,
+          assetClass: state.assetClass,
+        }}
       />
 
       {/* Share Strategy Modal */}
@@ -190,6 +243,7 @@ export default function BacktestResults({ state, actions }) {
           riskParityAnalysis={riskParityAnalysis}
           efficientFrontier={efficientFrontier}
           blackLittermanAnalysis={blackLittermanAnalysis}
+          badges={tabBadges}
         />
 
         <div className="results-tab-content">
@@ -213,7 +267,11 @@ export default function BacktestResults({ state, actions }) {
 
           {resultsTab === 'trades' && (
             <TabErrorBoundary tabName="Trades" key="trades">
-              <TradesTab results={results} slippagePercent={slippagePercent} />
+              <TradesTab
+                results={results}
+                rawResults={rawResults}
+                slippagePercent={slippagePercent}
+              />
             </TabErrorBoundary>
           )}
 
@@ -225,7 +283,7 @@ export default function BacktestResults({ state, actions }) {
                 portfolioAnalysis={portfolioAnalysis}
                 rollingMetrics={rollingMetrics}
                 selectedRollingMetric={selectedRollingMetric}
-                setSelectedRollingMetric={actions.setSelectedRollingMetric}
+                setSelectedRollingMetric={actions.setRollingMetricType}
                 selectedSymbols={selectedSymbols}
               />
             </TabErrorBoundary>
@@ -249,7 +307,7 @@ export default function BacktestResults({ state, actions }) {
           {resultsTab === 'optimization' && optimizationResults && (
             <TabErrorBoundary tabName="Optimization" key="optimization">
               <OptimizationHeatmap
-                results={optimizationResults}
+                optimizationResults={optimizationResults}
                 objective={optimizationObjective}
               />
             </TabErrorBoundary>

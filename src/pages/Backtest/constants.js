@@ -154,6 +154,37 @@ export const STRATEGIES = [
 ]
 
 /**
+ * Strategy Templates - Curated presets for common trading styles
+ * Each template selects a strategy AND configures optimal parameters
+ */
+export const STRATEGY_TEMPLATES = [
+  {
+    id: 'conservative',
+    name: 'Conservative',
+    description: 'Low-risk setup with wide RSI bands and long-term MA crossover',
+    icon: 'Shield',
+    strategyId: 'rsi_momentum',
+    params: { rsiPeriod: 21, oversoldThreshold: 25, overboughtThreshold: 75 },
+  },
+  {
+    id: 'momentum',
+    name: 'Momentum',
+    description: 'Trend-following with fast MA crossover for active trading',
+    icon: 'TrendingUp',
+    strategyId: 'ma_crossover_fast',
+    params: { shortPeriod: 10, longPeriod: 30 },
+  },
+  {
+    id: 'mean-reversion',
+    name: 'Mean Reversion',
+    description: 'Buy dips and sell rallies using tight Bollinger Bands',
+    icon: 'RefreshCw',
+    strategyId: 'mean_reversion',
+    params: { lookbackPeriod: 14, stdDevMultiplier: 1.5 },
+  },
+]
+
+/**
  * Get strategy parameters with user customizations from localStorage
  */
 export function getStrategyParameters(strategyId) {
@@ -217,6 +248,326 @@ export const ORDER_TYPES = [
   { value: 'stop', label: 'Stop Order' },
   { value: 'stop_limit', label: 'Stop-Limit Order' },
 ]
+
+/**
+ * Strategy recommendation matrix
+ * Keys: `${style}_${risk}_${market}` (lowercase, underscore-joined)
+ * Values: Array of { strategy, name, reason } ranked by fit
+ */
+export const STRATEGY_RECOMMENDATIONS = {
+  day_conservative_trending: [
+    {
+      strategy: 'ma_crossover',
+      name: 'MA Crossover',
+      reason: 'Reliable trend signals with moderate frequency',
+    },
+    {
+      strategy: 'rsi_momentum',
+      name: 'RSI Momentum',
+      reason: 'Clear overbought/oversold levels for entry/exit',
+    },
+  ],
+  day_conservative_ranging: [
+    {
+      strategy: 'mean_reversion',
+      name: 'Mean Reversion',
+      reason: 'Profits from price returning to mean in ranges',
+    },
+    {
+      strategy: 'rsi_momentum',
+      name: 'RSI Momentum',
+      reason: 'RSI works well in range-bound conditions',
+    },
+  ],
+  day_conservative_either: [
+    {
+      strategy: 'rsi_momentum',
+      name: 'RSI Momentum',
+      reason: 'Versatile indicator for any market condition',
+    },
+    {
+      strategy: 'ma_crossover',
+      name: 'MA Crossover',
+      reason: 'Simple signals with clear risk management',
+    },
+  ],
+  day_moderate_trending: [
+    {
+      strategy: 'ma_crossover_fast',
+      name: 'MA Crossover (Fast)',
+      reason: 'Quick signals for capturing short trends',
+    },
+    {
+      strategy: 'trend_following',
+      name: 'Trend Following',
+      reason: 'Momentum + trend combined for active trading',
+    },
+  ],
+  day_moderate_ranging: [
+    {
+      strategy: 'mean_reversion',
+      name: 'Mean Reversion',
+      reason: 'Statistical edges at band extremes',
+    },
+    {
+      strategy: 'rsi_momentum',
+      name: 'RSI Momentum',
+      reason: 'Buy dips, sell rallies in range-bound markets',
+    },
+  ],
+  day_moderate_either: [
+    {
+      strategy: 'trend_following',
+      name: 'Trend Following',
+      reason: 'Adapts to both trending and ranging conditions',
+    },
+    {
+      strategy: 'mean_reversion',
+      name: 'Mean Reversion',
+      reason: 'Volatility-based entries work in any regime',
+    },
+  ],
+  day_aggressive_trending: [
+    {
+      strategy: 'ma_crossover_fast',
+      name: 'MA Crossover (Fast)',
+      reason: 'Maximum signal frequency for trend riding',
+    },
+    {
+      strategy: 'trend_following',
+      name: 'Trend Following',
+      reason: 'Captures momentum shifts quickly',
+    },
+  ],
+  day_aggressive_ranging: [
+    {
+      strategy: 'mean_reversion',
+      name: 'Mean Reversion',
+      reason: 'Aggressive entries at volatility extremes',
+    },
+    {
+      strategy: 'rsi_aggressive',
+      name: 'RSI Aggressive',
+      reason: 'Quick mean-reversion trades with tight bands',
+    },
+  ],
+  day_aggressive_either: [
+    {
+      strategy: 'ma_crossover_fast',
+      name: 'MA Crossover (Fast)',
+      reason: 'High-frequency signals for active traders',
+    },
+    {
+      strategy: 'mean_reversion',
+      name: 'Mean Reversion',
+      reason: 'Captures both breakouts and reversals',
+    },
+  ],
+  swing_conservative_trending: [
+    {
+      strategy: 'ma_crossover',
+      name: 'MA Crossover',
+      reason: 'Ride multi-day trends with clear signals',
+    },
+    {
+      strategy: 'rsi_momentum',
+      name: 'RSI Momentum',
+      reason: 'Patient entries at oversold levels in uptrends',
+    },
+  ],
+  swing_conservative_ranging: [
+    {
+      strategy: 'mean_reversion',
+      name: 'Mean Reversion',
+      reason: 'Ideal for buying dips in range-bound swings',
+    },
+    {
+      strategy: 'rsi_momentum',
+      name: 'RSI Momentum',
+      reason: 'Statistical edge at band extremes over days',
+    },
+  ],
+  swing_conservative_either: [
+    {
+      strategy: 'rsi_momentum',
+      name: 'RSI Momentum',
+      reason: 'Conservative RSI parameters for swing timing',
+    },
+    {
+      strategy: 'ma_crossover',
+      name: 'MA Crossover',
+      reason: 'Reliable for multi-day position management',
+    },
+  ],
+  swing_moderate_trending: [
+    {
+      strategy: 'trend_following',
+      name: 'Trend Following',
+      reason: 'Best momentum indicator for swing trends',
+    },
+    {
+      strategy: 'ma_crossover',
+      name: 'MA Crossover',
+      reason: 'Classic trend-following for swing positions',
+    },
+  ],
+  swing_moderate_ranging: [
+    {
+      strategy: 'mean_reversion',
+      name: 'Mean Reversion',
+      reason: 'Statistical mean reversion over swing periods',
+    },
+    {
+      strategy: 'rsi_momentum',
+      name: 'RSI Momentum',
+      reason: 'Capitalize on 3-5 day price reversals',
+    },
+  ],
+  swing_moderate_either: [
+    {
+      strategy: 'trend_following',
+      name: 'Trend Following',
+      reason: 'Versatile momentum for any market regime',
+    },
+    {
+      strategy: 'rsi_momentum',
+      name: 'RSI Momentum',
+      reason: 'Adaptable to trending and ranging swings',
+    },
+  ],
+  swing_aggressive_trending: [
+    {
+      strategy: 'ma_crossover_fast',
+      name: 'MA Crossover (Fast)',
+      reason: 'Aggressive trend entries with fast signals',
+    },
+    {
+      strategy: 'trend_following',
+      name: 'Trend Following',
+      reason: 'Early momentum entries for maximum capture',
+    },
+  ],
+  swing_aggressive_ranging: [
+    {
+      strategy: 'mean_reversion',
+      name: 'Mean Reversion',
+      reason: 'Tight bands for aggressive range plays',
+    },
+    {
+      strategy: 'rsi_aggressive',
+      name: 'RSI Aggressive',
+      reason: 'Quick reversals with larger position sizes',
+    },
+  ],
+  swing_aggressive_either: [
+    {
+      strategy: 'trend_following',
+      name: 'Trend Following',
+      reason: 'Aggressive momentum for swing captures',
+    },
+    {
+      strategy: 'ma_crossover_fast',
+      name: 'MA Crossover (Fast)',
+      reason: 'Fast signals for active swing trading',
+    },
+  ],
+  longterm_conservative_trending: [
+    {
+      strategy: 'ma_crossover',
+      name: 'MA Crossover',
+      reason: 'Long-term trend following with low turnover',
+    },
+    {
+      strategy: 'rsi_momentum',
+      name: 'RSI Momentum',
+      reason: 'Patient buying at deep oversold levels',
+    },
+  ],
+  longterm_conservative_ranging: [
+    {
+      strategy: 'rsi_momentum',
+      name: 'RSI Momentum',
+      reason: 'Accumulate at extremes for long-term holds',
+    },
+    {
+      strategy: 'mean_reversion',
+      name: 'Mean Reversion',
+      reason: 'Dollar-cost averaging at statistical lows',
+    },
+  ],
+  longterm_conservative_either: [
+    {
+      strategy: 'ma_crossover',
+      name: 'MA Crossover',
+      reason: 'Simple, effective long-term trend signals',
+    },
+    {
+      strategy: 'rsi_momentum',
+      name: 'RSI Momentum',
+      reason: 'Conservative timing for long-term positions',
+    },
+  ],
+  longterm_moderate_trending: [
+    {
+      strategy: 'trend_following',
+      name: 'Trend Following',
+      reason: 'Momentum confirmation for trend entries',
+    },
+    { strategy: 'ma_crossover', name: 'MA Crossover', reason: 'Classic long-term trend following' },
+  ],
+  longterm_moderate_ranging: [
+    {
+      strategy: 'mean_reversion',
+      name: 'Mean Reversion',
+      reason: 'Accumulate during corrections systematically',
+    },
+    {
+      strategy: 'rsi_momentum',
+      name: 'RSI Momentum',
+      reason: 'Wide bands for long-term entry points',
+    },
+  ],
+  longterm_moderate_either: [
+    {
+      strategy: 'ma_crossover',
+      name: 'MA Crossover',
+      reason: 'Balanced approach for long-term growth',
+    },
+    { strategy: 'trend_following', name: 'Trend Following', reason: 'Momentum-based trend timing' },
+  ],
+  longterm_aggressive_trending: [
+    {
+      strategy: 'trend_following',
+      name: 'Trend Following',
+      reason: 'Aggressive trend-following with leverage potential',
+    },
+    {
+      strategy: 'ma_crossover_fast',
+      name: 'MA Crossover (Fast)',
+      reason: 'Active management within long-term trends',
+    },
+  ],
+  longterm_aggressive_ranging: [
+    {
+      strategy: 'mean_reversion',
+      name: 'Mean Reversion',
+      reason: 'Aggressive accumulation at extremes',
+    },
+    {
+      strategy: 'rsi_aggressive',
+      name: 'RSI Aggressive',
+      reason: 'Contrarian buying at deep discounts',
+    },
+  ],
+  longterm_aggressive_either: [
+    {
+      strategy: 'trend_following',
+      name: 'Trend Following',
+      reason: 'Aggressive momentum for maximum returns',
+    },
+    { strategy: 'ma_crossover', name: 'MA Crossover', reason: 'Active long-term trend management' },
+  ],
+}
 
 // Helper functions
 export function getSymbolsByAssetClass(assetClass) {

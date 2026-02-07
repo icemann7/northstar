@@ -1,13 +1,206 @@
-import { useState, useMemo } from 'react'
-import { Grid, Info, TrendingUp, TrendingDown } from 'lucide-react'
+import { useState, useMemo, useRef, useEffect, useCallback } from 'react'
+import { Grid, Info, TrendingUp, TrendingDown, ScatterChart } from 'lucide-react'
+
+/**
+ * ScatterPlotCanvas - Canvas-based scatter plot for return pairs
+ * Renders X vs Y daily returns with regression line and quadrant coloring
+ */
+function ScatterPlotCanvas({ xReturns, yReturns, xLabel, yLabel }) {
+  const canvasRef = useRef(null)
+  const size = 220
+  const padding = 32
+
+  const draw = useCallback(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+
+    // High-DPI support
+    const dpr = window.devicePixelRatio || 1
+    canvas.width = size * dpr
+    canvas.height = size * dpr
+    canvas.style.width = `${size}px`
+    canvas.style.height = `${size}px`
+    ctx.scale(dpr, dpr)
+
+    // Clear
+    ctx.clearRect(0, 0, size, size)
+
+    const n = Math.min(xReturns.length, yReturns.length)
+    if (n < 2) return
+
+    const x = xReturns.slice(0, n)
+    const y = yReturns.slice(0, n)
+
+    // Compute data bounds (symmetric around zero for clarity)
+    const allVals = [...x, ...y]
+    const absMax = Math.max(...allVals.map(Math.abs), 0.001)
+    const bound = absMax * 1.15
+
+    const plotW = size - 2 * padding
+    const plotH = size - 2 * padding
+
+    const toCanvasX = v => padding + ((v + bound) / (2 * bound)) * plotW
+    const toCanvasY = v => padding + ((bound - v) / (2 * bound)) * plotH
+
+    // Draw light grid quadrant shading
+    const cx = toCanvasX(0)
+    const cy = toCanvasY(0)
+
+    // Q1: top-right (both positive) - faint green
+    ctx.fillStyle = 'rgba(46, 204, 113, 0.04)'
+    ctx.fillRect(cx, padding, padding + plotW - cx + padding - padding, cy - padding)
+    // Q3: bottom-left (both negative) - faint red
+    ctx.fillStyle = 'rgba(231, 76, 60, 0.04)'
+    ctx.fillRect(padding, cy, cx - padding, padding + plotH - cy + padding - padding)
+
+    // Draw grid lines
+    ctx.strokeStyle = 'rgba(128, 128, 128, 0.15)'
+    ctx.lineWidth = 0.5
+    const gridSteps = 4
+    for (let i = 0; i <= gridSteps; i++) {
+      const frac = i / gridSteps
+      const gx = padding + frac * plotW
+      const gy = padding + frac * plotH
+      ctx.beginPath()
+      ctx.moveTo(gx, padding)
+      ctx.lineTo(gx, padding + plotH)
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.moveTo(padding, gy)
+      ctx.lineTo(padding + plotW, gy)
+      ctx.stroke()
+    }
+
+    // Draw zero axes
+    ctx.strokeStyle = 'rgba(128, 128, 128, 0.5)'
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    ctx.moveTo(cx, padding)
+    ctx.lineTo(cx, padding + plotH)
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo(padding, cy)
+    ctx.lineTo(padding + plotW, cy)
+    ctx.stroke()
+
+    // Compute linear regression: y = a + b*x
+    const meanX = x.reduce((s, v) => s + v, 0) / n
+    const meanY = y.reduce((s, v) => s + v, 0) / n
+    let ssxx = 0
+    let ssxy = 0
+    for (let i = 0; i < n; i++) {
+      ssxx += (x[i] - meanX) * (x[i] - meanX)
+      ssxy += (x[i] - meanX) * (y[i] - meanY)
+    }
+    const slope = ssxx === 0 ? 0 : ssxy / ssxx
+    const intercept = meanY - slope * meanX
+
+    // Draw regression line
+    ctx.strokeStyle = 'rgba(52, 152, 219, 0.7)'
+    ctx.lineWidth = 1.5
+    ctx.setLineDash([4, 3])
+    const regX1 = -bound
+    const regY1 = intercept + slope * regX1
+    const regX2 = bound
+    const regY2 = intercept + slope * regX2
+    ctx.beginPath()
+    ctx.moveTo(toCanvasX(regX1), toCanvasY(regY1))
+    ctx.lineTo(toCanvasX(regX2), toCanvasY(regY2))
+    ctx.stroke()
+    ctx.setLineDash([])
+
+    // Draw data points
+    for (let i = 0; i < n; i++) {
+      const px = toCanvasX(x[i])
+      const py = toCanvasY(y[i])
+
+      // Color by quadrant
+      let color
+      if (x[i] >= 0 && y[i] >= 0) {
+        color = 'rgba(46, 204, 113, 0.6)' // both positive - green
+      } else if (x[i] < 0 && y[i] < 0) {
+        color = 'rgba(231, 76, 60, 0.6)' // both negative - red
+      } else {
+        color = 'rgba(189, 147, 59, 0.5)' // mixed - amber/orange
+      }
+
+      ctx.beginPath()
+      ctx.arc(px, py, 2.5, 0, Math.PI * 2)
+      ctx.fillStyle = color
+      ctx.fill()
+    }
+
+    // Draw axis labels
+    ctx.fillStyle = 'rgba(160, 160, 170, 0.9)'
+    ctx.font = '10px system-ui, sans-serif'
+    ctx.textAlign = 'center'
+    // X-axis label
+    ctx.fillText(xLabel, padding + plotW / 2, size - 4)
+    // Y-axis label (rotated)
+    ctx.save()
+    ctx.translate(10, padding + plotH / 2)
+    ctx.rotate(-Math.PI / 2)
+    ctx.fillText(yLabel, 0, 0)
+    ctx.restore()
+
+    // Draw tick labels at bounds
+    ctx.fillStyle = 'rgba(140, 140, 150, 0.7)'
+    ctx.font = '8px system-ui, sans-serif'
+    ctx.textAlign = 'center'
+    // X-axis ticks
+    const pctBound = (bound * 100).toFixed(1)
+    ctx.fillText(`-${pctBound}%`, padding, size - 16)
+    ctx.fillText(`${pctBound}%`, padding + plotW, size - 16)
+    // Y-axis ticks
+    ctx.textAlign = 'right'
+    ctx.fillText(`${pctBound}%`, padding - 3, padding + 3)
+    ctx.fillText(`-${pctBound}%`, padding - 3, padding + plotH + 3)
+
+    // R-squared label
+    const r = ssxx === 0 ? 0 : ssxy / Math.sqrt(ssxx * y.reduce((s, v) => s + (v - meanY) ** 2, 0))
+    ctx.fillStyle = 'rgba(52, 152, 219, 0.8)'
+    ctx.font = '9px system-ui, sans-serif'
+    ctx.textAlign = 'left'
+    ctx.fillText(`R\u00B2=${(r * r).toFixed(3)}`, padding + 2, padding + 12)
+    ctx.fillText(`n=${n}`, padding + 2, padding + 23)
+  }, [xReturns, yReturns, xLabel, yLabel, size, padding])
+
+  useEffect(() => {
+    draw()
+  }, [draw])
+
+  return (
+    <div className="correlation-scatter">
+      <div className="correlation-scatter-header">
+        <ScatterChart size={12} />
+        <span>Return Scatter Plot</span>
+      </div>
+      <canvas
+        ref={canvasRef}
+        style={{ width: size, height: size }}
+        aria-label={`Scatter plot of ${xLabel} vs ${yLabel} daily returns`}
+        role="img"
+      />
+      <div className="correlation-scatter-legend">
+        <span className="scatter-legend-item scatter-legend-green">Both +</span>
+        <span className="scatter-legend-item scatter-legend-red">Both &minus;</span>
+        <span className="scatter-legend-item scatter-legend-amber">Mixed</span>
+      </div>
+    </div>
+  )
+}
 
 /**
  * Portfolio Correlation Heatmap Component
  * Displays correlation matrix as an interactive heatmap
+ * with optional scatter plot for selected cell pairs
  */
 export default function CorrelationHeatmap({
   correlationMatrix,
   symbols = [],
+  returnData,
   title = 'Asset Correlation Matrix',
   height = 'auto',
 }) {
@@ -280,10 +473,26 @@ export default function CorrelationHeatmap({
                   'Some negative relationship'}
                 {cellInfo.correlation <= -0.6 && 'These assets tend to move opposite'}
               </div>
+
+              {/* Scatter plot for selected cell */}
+              {selectedCell &&
+                returnData &&
+                returnData[selectedCell.rowSymbol] &&
+                returnData[selectedCell.colSymbol] && (
+                  <ScatterPlotCanvas
+                    xReturns={returnData[selectedCell.rowSymbol]}
+                    yReturns={returnData[selectedCell.colSymbol]}
+                    xLabel={selectedCell.rowSymbol}
+                    yLabel={selectedCell.colSymbol}
+                  />
+                )}
             </div>
           ) : (
             <div className="cell-placeholder">
               <p>Hover over a cell to see details</p>
+              {returnData && (
+                <p className="scatter-hint">Click a cell to see return scatter plot</p>
+              )}
             </div>
           )}
 

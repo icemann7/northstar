@@ -1,4 +1,4 @@
-import { memo } from 'react'
+import { memo, useMemo } from 'react'
 import {
   LineChart,
   List,
@@ -30,146 +30,80 @@ export const ResultsTabs = memo(function ResultsTabs({
   riskParityAnalysis,
   efficientFrontier,
   blackLittermanAnalysis,
+  badges = {},
 }) {
+  // Build visible tabs array for keyboard shortcut mapping
+  const visibleTabs = useMemo(() => {
+    const tabs = [
+      { id: 'performance', label: 'Performance', icon: LineChart, visible: true },
+      { id: 'trades', label: 'Trades', icon: List, visible: true, badge: badges.trades },
+      { id: 'analysis', label: 'Analysis', icon: PieChart, visible: true },
+      {
+        id: 'validation',
+        label: 'Validation',
+        icon: GitBranch,
+        visible: !!validationResults,
+        badge: badges.warnings,
+        badgeVariant: 'warning',
+      },
+      { id: 'montecarlo', label: 'Monte Carlo', icon: Shuffle, visible: !!monteCarloResults },
+      { id: 'optimization', label: 'Optimization', icon: Sliders, visible: !!optimizationResults },
+      { id: 'regime', label: 'Regimes', icon: Layers, visible: !!regimeAnalysis },
+      { id: 'quality', label: 'Data Quality', icon: Database, visible: !!dataQuality },
+      {
+        id: 'comparison',
+        label: 'Compare',
+        icon: GitBranch,
+        visible: comparisonResults?.length >= 2,
+      },
+      { id: 'factors', label: 'Factors', icon: BarChart3, visible: !!factorAnalysis },
+      { id: 'riskparity', label: 'Risk Parity', icon: Shield, visible: !!riskParityAnalysis },
+      { id: 'frontier', label: 'Frontier', icon: Circle, visible: !!efficientFrontier },
+      {
+        id: 'blacklitterman',
+        label: 'Black-Litterman',
+        icon: Brain,
+        visible: !!blackLittermanAnalysis,
+      },
+    ]
+    return tabs.filter(t => t.visible)
+  }, [
+    validationResults,
+    monteCarloResults,
+    optimizationResults,
+    regimeAnalysis,
+    dataQuality,
+    comparisonResults,
+    factorAnalysis,
+    riskParityAnalysis,
+    efficientFrontier,
+    blackLittermanAnalysis,
+    badges,
+  ])
+
   return (
     <div className="results-tabs" role="tablist" aria-label="Backtest results">
-      <button
-        className={`results-tab ${resultsTab === 'performance' ? 'active' : ''}`}
-        onClick={() => setResultsTab('performance')}
-        role="tab"
-        aria-selected={resultsTab === 'performance'}
-      >
-        <LineChart size={14} />
-        Performance
-      </button>
-      <button
-        className={`results-tab ${resultsTab === 'trades' ? 'active' : ''}`}
-        onClick={() => setResultsTab('trades')}
-        role="tab"
-        aria-selected={resultsTab === 'trades'}
-      >
-        <List size={14} />
-        Trades
-      </button>
-      <button
-        className={`results-tab ${resultsTab === 'analysis' ? 'active' : ''}`}
-        onClick={() => setResultsTab('analysis')}
-        role="tab"
-        aria-selected={resultsTab === 'analysis'}
-      >
-        <PieChart size={14} />
-        Analysis
-      </button>
-      {validationResults && (
-        <button
-          className={`results-tab ${resultsTab === 'validation' ? 'active' : ''}`}
-          onClick={() => setResultsTab('validation')}
-          role="tab"
-          aria-selected={resultsTab === 'validation'}
-        >
-          <GitBranch size={14} />
-          Validation
-        </button>
-      )}
-      {monteCarloResults && (
-        <button
-          className={`results-tab ${resultsTab === 'montecarlo' ? 'active' : ''}`}
-          onClick={() => setResultsTab('montecarlo')}
-          role="tab"
-          aria-selected={resultsTab === 'montecarlo'}
-        >
-          <Shuffle size={14} />
-          Monte Carlo
-        </button>
-      )}
-      {optimizationResults && (
-        <button
-          className={`results-tab ${resultsTab === 'optimization' ? 'active' : ''}`}
-          onClick={() => setResultsTab('optimization')}
-          role="tab"
-          aria-selected={resultsTab === 'optimization'}
-        >
-          <Sliders size={14} />
-          Optimization
-        </button>
-      )}
-      {regimeAnalysis && (
-        <button
-          className={`results-tab ${resultsTab === 'regime' ? 'active' : ''}`}
-          onClick={() => setResultsTab('regime')}
-          role="tab"
-          aria-selected={resultsTab === 'regime'}
-        >
-          <Layers size={14} />
-          Regimes
-        </button>
-      )}
-      {dataQuality && (
-        <button
-          className={`results-tab ${resultsTab === 'quality' ? 'active' : ''}`}
-          onClick={() => setResultsTab('quality')}
-          role="tab"
-          aria-selected={resultsTab === 'quality'}
-        >
-          <Database size={14} />
-          Data Quality
-        </button>
-      )}
-      {comparisonResults?.length >= 2 && (
-        <button
-          className={`results-tab ${resultsTab === 'comparison' ? 'active' : ''}`}
-          onClick={() => setResultsTab('comparison')}
-          role="tab"
-          aria-selected={resultsTab === 'comparison'}
-        >
-          <GitBranch size={14} />
-          Compare
-        </button>
-      )}
-      {factorAnalysis && (
-        <button
-          className={`results-tab ${resultsTab === 'factors' ? 'active' : ''}`}
-          onClick={() => setResultsTab('factors')}
-          role="tab"
-          aria-selected={resultsTab === 'factors'}
-        >
-          <BarChart3 size={14} />
-          Factors
-        </button>
-      )}
-      {riskParityAnalysis && (
-        <button
-          className={`results-tab ${resultsTab === 'riskparity' ? 'active' : ''}`}
-          onClick={() => setResultsTab('riskparity')}
-          role="tab"
-          aria-selected={resultsTab === 'riskparity'}
-        >
-          <Shield size={14} />
-          Risk Parity
-        </button>
-      )}
-      {efficientFrontier && (
-        <button
-          className={`results-tab ${resultsTab === 'frontier' ? 'active' : ''}`}
-          onClick={() => setResultsTab('frontier')}
-          role="tab"
-          aria-selected={resultsTab === 'frontier'}
-        >
-          <Circle size={14} />
-          Frontier
-        </button>
-      )}
-      {blackLittermanAnalysis && (
-        <button
-          className={`results-tab ${resultsTab === 'blacklitterman' ? 'active' : ''}`}
-          onClick={() => setResultsTab('blacklitterman')}
-          role="tab"
-          aria-selected={resultsTab === 'blacklitterman'}
-        >
-          <Brain size={14} />
-          Black-Litterman
-        </button>
-      )}
+      {visibleTabs.map((tab, index) => {
+        const Icon = tab.icon
+        const shortcutNum = index < 9 ? index + 1 : null
+        return (
+          <button
+            key={tab.id}
+            className={`results-tab ${resultsTab === tab.id ? 'active' : ''}`}
+            onClick={() => setResultsTab(tab.id)}
+            role="tab"
+            aria-selected={resultsTab === tab.id}
+            data-tab-id={tab.id}
+          >
+            <Icon size={14} />
+            {tab.label}
+            {tab.badge != null && tab.badge > 0 && (
+              <span className={`tab-badge ${tab.badgeVariant || ''}`}>{tab.badge}</span>
+            )}
+            {shortcutNum && <kbd className="tab-kbd">{shortcutNum}</kbd>}
+          </button>
+        )
+      })}
     </div>
   )
 })

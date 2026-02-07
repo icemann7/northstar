@@ -1,5 +1,7 @@
 import { Suspense, lazy, memo, useMemo } from 'react'
 import { AlertTriangle } from 'lucide-react'
+import TabErrorBoundary from '../../../components/common/TabErrorBoundary'
+import ChartErrorFallback from '../../../components/common/ChartErrorFallback'
 import { formatCurrency } from '../../../utils/formatters'
 import { generateHistogram } from '../../../services/backtest/monteCarlo'
 
@@ -70,14 +72,19 @@ export const MonteCarloTab = memo(function MonteCarloTab({ monteCarloResults, re
 
       {/* Monte Carlo Fan Chart */}
       <div className="mc-section">
-        <Suspense fallback={<div className="chart-loading">Loading chart...</div>}>
-          <MonteCarloFanChart
-            monteCarloResults={monteCarloResults}
-            originalEquityCurve={results?.equityCurve}
-            initialCapital={parseFloat(capital) || 10000}
-            height={280}
-          />
-        </Suspense>
+        <TabErrorBoundary
+          tabName="Monte Carlo Fan Chart"
+          fallback={<ChartErrorFallback name="Monte Carlo Fan Chart" />}
+        >
+          <Suspense fallback={<div className="chart-loading">Loading chart...</div>}>
+            <MonteCarloFanChart
+              monteCarloResults={monteCarloResults}
+              originalEquityCurve={results?.equityCurve}
+              initialCapital={parseFloat(capital) || 10000}
+              height={280}
+            />
+          </Suspense>
+        </TabErrorBoundary>
       </div>
 
       <div className="mc-summary">

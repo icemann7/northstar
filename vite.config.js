@@ -55,20 +55,37 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
+        manualChunks: (id) => {
+          if (!id.includes('node_modules')) return undefined
+
           // Core React framework
-          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
-          // Heavy libraries - loaded on demand
-          'vendor-monaco': ['@monaco-editor/react'],
-          'vendor-charts': ['lightweight-charts'],
-          'vendor-supabase': ['@supabase/supabase-js'],
-          'vendor-pdf': ['jspdf', 'jspdf-autotable'],
+          if (id.includes('node_modules/react/') || id.includes('node_modules/react-dom/') || id.includes('node_modules/react-router-dom/') || id.includes('node_modules/react-router/')) {
+            return 'vendor-react'
+          }
+          // Supabase
+          if (id.includes('node_modules/@supabase/')) {
+            return 'vendor-supabase'
+          }
+          // Charting libraries
+          if (id.includes('node_modules/lightweight-charts') || id.includes('node_modules/recharts') || id.includes('node_modules/d3')) {
+            return 'vendor-charts'
+          }
+          // Monaco editor
+          if (id.includes('node_modules/@monaco-editor/') || id.includes('node_modules/monaco-editor/')) {
+            return 'vendor-monaco'
+          }
+          // PDF generation
+          if (id.includes('node_modules/jspdf') || id.includes('node_modules/jspdf-autotable')) {
+            return 'vendor-pdf'
+          }
           // UI utilities
-          'vendor-ui': ['lucide-react'],
+          if (id.includes('node_modules/lucide-react')) {
+            return 'vendor-ui'
+          }
         }
       }
     },
-    // Increase chunk size warning limit for vendor chunks
-    chunkSizeWarningLimit: 600,
+    // Warn if any chunk exceeds 250KB (helps catch bloat early)
+    chunkSizeWarningLimit: 250,
   },
 })

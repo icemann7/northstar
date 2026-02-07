@@ -71,6 +71,26 @@ export async function publishStrategy(strategy) {
     .single()
 
   if (error) throw error
+
+  // Initialize strategy_stats row for the new strategy
+  if (data) {
+    try {
+      await supabase.from('strategy_stats').insert({
+        strategy_id: data.id,
+        total_followers: 0,
+        total_copies: 0,
+        avg_rating: 0,
+        total_ratings: 0,
+        monthly_return: backtestResults?.totalReturn
+          ? parseFloat((backtestResults.totalReturn / 12).toFixed(4))
+          : 0,
+        total_return: backtestResults?.totalReturn || 0,
+      })
+    } catch (statsError) {
+      console.warn('[strategySharing] Failed to initialize strategy_stats:', statsError.message)
+    }
+  }
+
   return data
 }
 
@@ -161,7 +181,7 @@ export async function getStrategy(strategyId) {
     .select(
       `
       *,
-      user:users(id, username, avatar_url),
+      user:profiles!shared_strategies_profile_fkey(id, username, display_name, avatar_url),
       stats:strategy_stats(
         total_followers,
         total_copies,
@@ -204,7 +224,7 @@ export async function discoverStrategies(filters = {}) {
     .select(
       `
       *,
-      user:users(id, username, avatar_url),
+      user:profiles!shared_strategies_profile_fkey(id, username, display_name, avatar_url),
       stats:strategy_stats(
         total_followers,
         total_copies,
@@ -418,7 +438,7 @@ export async function getStrategyRatings(strategyId, limit = 10) {
     .select(
       `
       *,
-      user:users(id, username, avatar_url)
+      user:profiles!strategy_ratings_profile_fkey(id, username, display_name, avatar_url)
     `
     )
     .eq('strategy_id', strategyId)

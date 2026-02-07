@@ -26,10 +26,10 @@ export const ComparisonTab = memo(function ComparisonTab({ comparisonResults }) 
   return (
     <div className="comparison-tab">
       {/* Comparison Metrics Table */}
-      <div className="comparison-table-section">
+      <div className="strategy-comparison-section">
         <h4>Strategy Performance Comparison</h4>
-        <div className="comparison-table-wrapper">
-          <table className="comparison-table">
+        <div className="strategy-comparison-wrapper">
+          <table className="strategy-comparison-table">
             <thead>
               <tr>
                 <th>Metric</th>
@@ -146,7 +146,7 @@ export const ComparisonTab = memo(function ComparisonTab({ comparisonResults }) 
         <h4>Equity Curves Comparison</h4>
         <div className="comparison-chart">
           <svg
-            viewBox="0 0 600 300"
+            viewBox="0 0 800 350"
             className="comparison-equity-svg"
             role="img"
             aria-label="Equity curves comparison chart"
@@ -157,9 +157,9 @@ export const ComparisonTab = memo(function ComparisonTab({ comparisonResults }) 
                 <line
                   key={i}
                   x1="50"
-                  y1={50 + i * 50}
-                  x2="580"
-                  y2={50 + i * 50}
+                  y1={50 + i * 60}
+                  x2="770"
+                  y2={50 + i * 60}
                   stroke="var(--border-subtle)"
                   strokeDasharray="2,4"
                 />
@@ -174,8 +174,8 @@ export const ComparisonTab = memo(function ComparisonTab({ comparisonResults }) 
 
               const points = values
                 .map((val, i) => {
-                  const x = 50 + (i / (values.length - 1)) * 530
-                  const y = 250 - ((val - minVal) / range) * 200
+                  const x = 50 + (i / (values.length - 1)) * 720
+                  const y = 310 - ((val - minVal) / range) * 260
                   return `${x},${y}`
                 })
                 .join(' ')
@@ -196,14 +196,14 @@ export const ComparisonTab = memo(function ComparisonTab({ comparisonResults }) 
             {comparisonResults.map((res, idx) => (
               <g key={res.strategyId}>
                 <rect
-                  x={60 + idx * 150}
+                  x={60 + idx * 200}
                   y="10"
                   width="12"
                   height="12"
                   fill={COMPARISON_COLORS[idx]}
                   rx="2"
                 />
-                <text x={76 + idx * 150} y="20" fill="var(--text-secondary)" fontSize="11">
+                <text x={76 + idx * 200} y="20" fill="var(--text-secondary)" fontSize="11">
                   {res.strategyName}
                 </text>
               </g>

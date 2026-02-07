@@ -139,7 +139,6 @@ export function AdvancedSettings({ state, actions }) {
                   checked={enablePartialFills}
                   onChange={e => actions.setEnablePartialFills(e.target.checked)}
                 />
-                <span className="toggle-slider"></span>
                 Partial Fills
               </label>
             </div>
@@ -214,7 +213,6 @@ export function AdvancedSettings({ state, actions }) {
                 checked={enableStopLoss}
                 onChange={e => actions.setEnableStopLoss(e.target.checked)}
               />
-              <span className="toggle-slider"></span>
               Stop Loss
             </label>
           </div>
@@ -252,7 +250,6 @@ export function AdvancedSettings({ state, actions }) {
                 checked={enableTakeProfit}
                 onChange={e => actions.setEnableTakeProfit(e.target.checked)}
               />
-              <span className="toggle-slider"></span>
               Take Profit
             </label>
           </div>
@@ -278,7 +275,6 @@ export function AdvancedSettings({ state, actions }) {
                 checked={enableTrailingStop}
                 onChange={e => actions.setEnableTrailingStop(e.target.checked)}
               />
-              <span className="toggle-slider"></span>
               Trailing Stop
             </label>
           </div>
@@ -311,7 +307,6 @@ export function AdvancedSettings({ state, actions }) {
                 checked={enableShortSelling}
                 onChange={e => actions.setEnableShortSelling(e.target.checked)}
               />
-              <span className="toggle-slider"></span>
               Allow Short Positions
             </label>
           </div>
@@ -393,7 +388,6 @@ export function AdvancedSettings({ state, actions }) {
                 checked={enableMaxPositions}
                 onChange={e => actions.setEnableMaxPositions(e.target.checked)}
               />
-              <span className="toggle-slider"></span>
               Limit Open Positions
             </label>
           </div>
@@ -431,7 +425,6 @@ export function AdvancedSettings({ state, actions }) {
                 checked={enableRebalancing}
                 onChange={e => actions.setEnableRebalancing(e.target.checked)}
               />
-              <span className="toggle-slider"></span>
               Enable Rebalancing
             </label>
           </div>
@@ -485,7 +478,6 @@ export function AdvancedSettings({ state, actions }) {
                 checked={enableBenchmark}
                 onChange={e => actions.setEnableBenchmark(e.target.checked)}
               />
-              <span className="toggle-slider"></span>
               Compare to Benchmark
             </label>
           </div>
@@ -522,7 +514,6 @@ export function AdvancedSettings({ state, actions }) {
                 checked={enableWalkForward}
                 onChange={e => actions.setEnableWalkForward(e.target.checked)}
               />
-              <span className="toggle-slider"></span>
               Enable Validation
             </label>
           </div>
@@ -556,7 +547,6 @@ export function AdvancedSettings({ state, actions }) {
                 checked={enableMonteCarlo}
                 onChange={e => actions.setEnableMonteCarlo(e.target.checked)}
               />
-              <span className="toggle-slider"></span>
               Enable Monte Carlo
             </label>
           </div>
@@ -599,7 +589,6 @@ export function AdvancedSettings({ state, actions }) {
                 checked={enableOptimization}
                 onChange={e => actions.setEnableOptimization(e.target.checked)}
               />
-              <span className="toggle-slider"></span>
               Enable Optimization
             </label>
           </div>
@@ -647,7 +636,6 @@ export function AdvancedSettings({ state, actions }) {
                 checked={enableComparison}
                 onChange={e => actions.setEnableComparison(e.target.checked)}
               />
-              <span className="toggle-slider"></span>
               Compare Strategies
             </label>
           </div>

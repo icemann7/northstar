@@ -12,6 +12,7 @@ import {
   TrendingUp,
   User,
   Sparkles,
+  Mail,
 } from 'lucide-react'
 import NorthstarLogo from '../common/NorthstarLogo'
 import NorthstarWordmark from '../common/NorthstarWordmark'
@@ -89,6 +90,15 @@ function Sidebar() {
       </nav>
 
       <div className="sidebar-footer">
+        <a
+          href="mailto:teismann1@gmail.com?subject=NORTHSTAR%20Feedback"
+          className="sidebar-contact-link"
+          title="Contact here with suggestions for us to improve"
+          aria-label="Contact here with suggestions for us to improve"
+        >
+          <Mail size={16} aria-hidden="true" />
+          {!collapsed && <span>Contact here with suggestions for us to improve</span>}
+        </a>
         <button
           className="sidebar-collapse-btn"
           onClick={toggleCollapse}

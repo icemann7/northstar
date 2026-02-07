@@ -19,6 +19,7 @@ import {
   MoreVertical,
   TrendingUp,
   Clock,
+  Share2,
 } from 'lucide-react'
 import Card from '../components/common/Card'
 import NorthstarLogo from '../components/common/NorthstarLogo'
@@ -27,6 +28,7 @@ import { useUser } from '../hooks/useUser'
 import { useStrategies } from '../contexts/StrategyContext'
 import { formatRelativeTime } from '../utils/formatters'
 import { getLikedStrategies, getCopiedStrategies } from '../services/social/strategyEngagement'
+import { getUserStrategies } from '../services/social/strategySharing'
 
 function Profile() {
   const navigate = useNavigate()
@@ -41,6 +43,7 @@ function Profile() {
   const [activeTab, setActiveTab] = useState('strategies')
   const [likedStrategies, setLikedStrategies] = useState([])
   const [copiedStrategies, setCopiedStrategies] = useState([])
+  const [sharedStrategies, setSharedStrategies] = useState([])
   const [openMenuId, setOpenMenuId] = useState(null)
   // Load liked and copied strategies (from localStorage + Supabase sync)
   useEffect(() => {
@@ -49,13 +52,15 @@ function Profile() {
         const userId = user?.id || null
 
         // These functions handle localStorage + Supabase sync internally
-        const [liked, copied] = await Promise.all([
+        const [liked, copied, shared] = await Promise.all([
           getLikedStrategies(userId),
           getCopiedStrategies(userId),
+          userId ? getUserStrategies(userId, true) : Promise.resolve([]),
         ])
 
         setLikedStrategies(liked)
         setCopiedStrategies(copied)
+        setSharedStrategies(shared)
       } catch {
         // Failed to load profile data - using empty arrays
       }
@@ -64,8 +69,32 @@ function Profile() {
     loadEngagementData()
   }, [user?.id])
 
+  // Transform shared_strategies data to match local strategy card format
+  const transformSharedStrategy = s => ({
+    id: `shared-${s.id}`,
+    name: s.name,
+    description: s.description,
+    type: 'code',
+    isPublic: s.visibility === 'public',
+    isSharedStrategy: true,
+    updatedAt: s.updated_at,
+    performance: s.backtest_results
+      ? {
+          totalReturn: (s.backtest_results.totalReturn || 0) / 100,
+          winRate: (s.backtest_results.winRate || 0) / 100,
+          trades: s.backtest_results.totalTrades || 0,
+        }
+      : null,
+  })
+
+  // Combine local + shared strategies, avoiding duplicates by name
+  const sharedTransformed = sharedStrategies.map(transformSharedStrategy)
+  const localNames = new Set(userStrategies.map(s => s.name?.toLowerCase()))
+  const uniqueShared = sharedTransformed.filter(s => !localNames.has(s.name?.toLowerCase()))
+  const allStrategies = [...userStrategies, ...uniqueShared]
+
   const tabs = [
-    { id: 'strategies', label: 'My Strategies', icon: Code, count: userStrategies.length },
+    { id: 'strategies', label: 'My Strategies', icon: Code, count: allStrategies.length },
     { id: 'liked', label: 'Liked', icon: Heart, count: likedStrategies.length },
     { id: 'copied', label: 'Copied', icon: Copy, count: copiedStrategies.length },
   ]
@@ -108,7 +137,12 @@ function Profile() {
                 {strategy.type === 'code' ? <Code size={12} /> : <TrendingUp size={12} />}
                 {strategy.type === 'code' ? 'Code' : 'Visual'}
               </span>
-              {strategy.isPublic && (
+              {strategy.isSharedStrategy && (
+                <span className="strategy-shared">
+                  <Share2 size={12} /> Shared
+                </span>
+              )}
+              {strategy.isPublic && !strategy.isSharedStrategy && (
                 <span className="strategy-public">
                   <Eye size={12} /> Public
                 </span>
@@ -184,12 +218,12 @@ function Profile() {
         if (strategiesLoading) {
           return <div className="loading-state">Loading strategies...</div>
         }
-        if (userStrategies.length === 0) {
+        if (allStrategies.length === 0) {
           return (
             <div className="empty-state">
               <Code size={48} />
               <h3>No strategies yet</h3>
-              <p>Create your first strategy in the Backtest page</p>
+              <p>Create your first strategy in the Backtest page or share one to the community</p>
               <button className="btn btn-primary" onClick={() => navigate('/backtest')}>
                 Create Strategy
               </button>
@@ -198,7 +232,7 @@ function Profile() {
         }
         return (
           <div className="strategy-grid">
-            {userStrategies.map(strategy => renderStrategyCard(strategy))}
+            {allStrategies.map(strategy => renderStrategyCard(strategy))}
           </div>
         )
 

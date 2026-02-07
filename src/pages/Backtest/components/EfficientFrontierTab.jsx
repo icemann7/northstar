@@ -1,4 +1,6 @@
 import { Suspense, lazy, memo } from 'react'
+import TabErrorBoundary from '../../../components/common/TabErrorBoundary'
+import ChartErrorFallback from '../../../components/common/ChartErrorFallback'
 import { TrendingUp, Shield } from 'lucide-react'
 
 const EfficientFrontierChart = lazy(
@@ -14,13 +16,18 @@ export const EfficientFrontierTab = memo(function EfficientFrontierTab({
 }) {
   return (
     <div className="efficient-frontier-tab">
-      <Suspense fallback={<div className="chart-loading">Loading chart...</div>}>
-        <EfficientFrontierChart
-          frontierData={efficientFrontier}
-          assetNames={selectedSymbols}
-          height={400}
-        />
-      </Suspense>
+      <TabErrorBoundary
+        tabName="Efficient Frontier"
+        fallback={<ChartErrorFallback name="Efficient Frontier" />}
+      >
+        <Suspense fallback={<div className="chart-loading">Loading chart...</div>}>
+          <EfficientFrontierChart
+            frontierData={efficientFrontier}
+            assetNames={selectedSymbols}
+            height={400}
+          />
+        </Suspense>
+      </TabErrorBoundary>
 
       {/* Portfolio Recommendations */}
       {efficientFrontier?.tangencyPortfolio && (

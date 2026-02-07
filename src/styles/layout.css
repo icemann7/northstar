@@ -29,6 +29,36 @@
   justify-content: space-between;
 }
 
+/* Sidebar Contact Link */
+.sidebar-contact-link {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  width: 100%;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+  text-decoration: none;
+  transition: all var(--transition-fast);
+  margin-bottom: var(--spacing-sm);
+  line-height: 1.3;
+}
+
+.sidebar-contact-link:hover {
+  color: var(--accent-primary);
+  background: var(--bg-hover);
+}
+
+.sidebar.collapsed .sidebar-contact-link {
+  justify-content: center;
+  padding: var(--spacing-sm);
+}
+
+.sidebar.collapsed .sidebar-contact-link span {
+  display: none;
+}
+
 /* Sidebar Collapse Button */
 .sidebar-collapse-btn {
   display: flex;

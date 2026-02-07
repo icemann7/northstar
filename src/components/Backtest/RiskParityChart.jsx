@@ -172,17 +172,32 @@ export default function RiskParityChart({ riskParityAnalysis, assetNames = [] })
     )
   }
 
+  // Service returns allocations nested: { allocations: { inverseVolatility, ... }, assetVolatilities, ... }
+  // Support both flat (legacy) and nested structures
   const {
-    inverseVolatility,
-    equalRiskContribution,
-    // riskBudget kept for API compatibility
-    riskBudget: _riskBudget,
-    maximumDiversification,
-    minimumVariance,
+    allocations,
     assetVolatilities,
     // correlationMatrix kept for API compatibility
     correlationMatrix: _correlationMatrix,
   } = riskParityAnalysis
+
+  const {
+    inverseVolatility: ivRaw,
+    equalRiskContribution: ercRaw,
+    maximumDiversification: mdRaw,
+    minimumVariance: mvRaw,
+  } = allocations || riskParityAnalysis
+
+  // Convert weights from object → array (service returns {AAPL: 25.5, ...}, component expects [25.5, ...])
+  const toArrayWeights = alloc => {
+    if (!alloc) return null
+    const w = alloc.weights
+    return { ...alloc, weights: Array.isArray(w) ? w : Object.values(w) }
+  }
+  const inverseVolatility = toArrayWeights(ivRaw)
+  const equalRiskContribution = toArrayWeights(ercRaw)
+  const maximumDiversification = toArrayWeights(mdRaw)
+  const minimumVariance = toArrayWeights(mvRaw)
 
   // Use provided asset names or generate defaults
   const names =
@@ -211,6 +226,7 @@ export default function RiskParityChart({ riskParityAnalysis, assetNames = [] })
             <TrendingDown size={16} />
             Individual Asset Volatilities
           </h4>
+          <p className="method-description">Annualized standard deviation of returns</p>
           <div className="volatility-grid">
             {names.map((name, i) => (
               <div key={name} className="volatility-item">

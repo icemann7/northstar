@@ -16,7 +16,7 @@ export function FeedStrategy({ strategy }) {
     performance,
     likesCount = 0,
     copiesCount = 0,
-    createdAt
+    createdAt,
   } = strategy
 
   // Format performance metrics
@@ -39,14 +39,17 @@ export function FeedStrategy({ strategy }) {
       <div className="feed-strategy-main">
         <h4 className="feed-strategy-name">{name}</h4>
         <p className="feed-strategy-description">
-          {description?.slice(0, 120)}{description?.length > 120 ? '...' : ''}
+          {description?.slice(0, 120)}
+          {description?.length > 120 ? '...' : ''}
         </p>
 
         {performance && (
           <div className="feed-strategy-metrics">
             <div className="feed-strategy-metric">
               <span className="metric-label">Return</span>
-              <span className={`metric-value ${performance.totalReturn >= 0 ? 'positive' : 'negative'}`}>
+              <span
+                className={`metric-value ${performance.totalReturn >= 0 ? 'positive' : 'negative'}`}
+              >
                 {formatMetric(performance.totalReturn)}
               </span>
             </div>
@@ -56,9 +59,7 @@ export function FeedStrategy({ strategy }) {
             </div>
             <div className="feed-strategy-metric">
               <span className="metric-label">Sharpe</span>
-              <span className="metric-value">
-                {performance.sharpeRatio?.toFixed(2) || '-'}
-              </span>
+              <span className="metric-value">{performance.sharpeRatio?.toFixed(2) || '-'}</span>
             </div>
           </div>
         )}
@@ -69,7 +70,7 @@ export function FeedStrategy({ strategy }) {
           <div className="avatar-placeholder small">
             <User size={12} />
           </div>
-          <span>{author?.username || 'Anonymous'}</span>
+          <span>{author?.display_name || author?.username || 'Anonymous'}</span>
         </div>
 
         <div className="feed-strategy-stats">

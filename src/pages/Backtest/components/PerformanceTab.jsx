@@ -1,7 +1,9 @@
 import { Suspense, lazy, memo, useMemo } from 'react'
 import { BarChart2, X } from 'lucide-react'
 import { BENCHMARKS } from '../../../services/backtest/benchmark'
-import InteractiveEquityCurve from '../../../components/Backtest/InteractiveEquityCurve'
+import LightweightEquityCurve from '../../../components/Backtest/LightweightEquityCurve'
+import TabErrorBoundary from '../../../components/common/TabErrorBoundary'
+import ChartErrorFallback from '../../../components/common/ChartErrorFallback'
 import DrawdownChart from '../../../components/Backtest/DrawdownChart'
 import { ChartSyncProvider } from '../../../components/Backtest/ChartSyncProvider'
 import InfoTooltip from '../../../components/AIGuide/InfoTooltip'
@@ -28,9 +30,11 @@ export const PerformanceTab = memo(function PerformanceTab({
   const activeSymbol = selectedPriceChartSymbol || selectedSymbols[0]
 
   // Memoize filtered trades to prevent new array reference each render
+  // Use allTrades (full set) instead of trades (sliced to 100) for chart markers
   const filteredTrades = useMemo(
-    () => (rawResults?.trades || []).filter(t => t.symbol === activeSymbol),
-    [rawResults?.trades, activeSymbol]
+    () =>
+      (rawResults?.allTrades || rawResults?.trades || []).filter(t => t.symbol === activeSymbol),
+    [rawResults?.allTrades, rawResults?.trades, activeSymbol]
   )
 
   return (
@@ -65,17 +69,22 @@ export const PerformanceTab = memo(function PerformanceTab({
                 </button>
               </div>
             </div>
-            <Suspense fallback={<div className="chart-loading">Loading chart...</div>}>
-              <CandlestickChart
-                ohlcvData={rawResults.ohlcvData[activeSymbol] || []}
-                trades={filteredTrades}
-                symbol={activeSymbol}
-                height={350}
-                showVolume={true}
-                showTradeMarkers={true}
-                indicators={rawResults?.indicatorData?.[activeSymbol]}
-              />
-            </Suspense>
+            <TabErrorBoundary
+              tabName="Candlestick Chart"
+              fallback={<ChartErrorFallback name="Candlestick Chart" />}
+            >
+              <Suspense fallback={<div className="chart-loading">Loading chart...</div>}>
+                <CandlestickChart
+                  ohlcvData={rawResults.ohlcvData[activeSymbol] || []}
+                  trades={filteredTrades}
+                  symbol={activeSymbol}
+                  height={350}
+                  showVolume={true}
+                  showTradeMarkers={true}
+                  indicators={rawResults?.indicatorData?.[activeSymbol]}
+                />
+              </Suspense>
+            </TabErrorBoundary>
           </div>
         )}
 
@@ -89,28 +98,35 @@ export const PerformanceTab = memo(function PerformanceTab({
 
         {/* Interactive Equity Curve */}
         <div className="chart-section">
-          <InteractiveEquityCurve
-            equityCurve={results.equityCurve}
-            equityWithDates={results.equityWithDates}
-            trades={rawResults?.trades || []}
-            benchmarkEquity={benchmarkResults?.benchmarkEquity || null}
-            initialCapital={parseFloat(capital) || 10000}
-            showDrawdown={true}
-            showTradeMarkers={true}
-            showBenchmark={enableBenchmark && !!benchmarkResults}
-            height={320}
-          />
+          <TabErrorBoundary
+            tabName="Equity Curve"
+            fallback={<ChartErrorFallback name="Equity Curve" />}
+          >
+            <LightweightEquityCurve
+              equityCurve={results.equityCurve}
+              equityWithDates={results.equityWithDates}
+              benchmarkEquity={benchmarkResults?.benchmarkEquity || null}
+              initialCapital={parseFloat(capital) || 10000}
+              showBenchmark={enableBenchmark && !!benchmarkResults}
+              height={320}
+            />
+          </TabErrorBoundary>
         </div>
       </ChartSyncProvider>
 
       {/* Drawdown Duration Chart */}
       <div className="chart-section">
         <h4>Drawdown Analysis</h4>
-        <DrawdownChart
-          equityWithDates={results.equityWithDates}
-          initialCapital={parseFloat(capital) || 10000}
-          height={200}
-        />
+        <TabErrorBoundary
+          tabName="Drawdown Chart"
+          fallback={<ChartErrorFallback name="Drawdown Chart" />}
+        >
+          <DrawdownChart
+            equityWithDates={results.equityWithDates}
+            initialCapital={parseFloat(capital) || 10000}
+            height={200}
+          />
+        </TabErrorBoundary>
       </div>
 
       {/* Benchmark Comparison Card */}
@@ -166,17 +182,81 @@ export const PerformanceTab = memo(function PerformanceTab({
       <div className="chart-section">
         <h4>Monthly Returns</h4>
         <div className="monthly-returns">
-          {results.monthlyReturns.map((ret, i) => (
-            <div key={i} className="monthly-bar-container">
-              <div
-                className={`monthly-bar ${ret >= 0 ? 'positive' : 'negative'}`}
-                style={{ height: `${Math.abs(ret) * 8}px` }}
-              />
-              <span className="monthly-label">
-                {['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'][i]}
-              </span>
-            </div>
-          ))}
+          {/* Top half: positive bars grow up */}
+          <div className="monthly-bars-row monthly-bars-positive">
+            {results.monthlyReturns.map((ret, i) => {
+              const val = typeof ret === 'object' ? (ret.return ?? ret.value ?? 0) : ret
+              return (
+                <div key={i} className="monthly-bar-cell">
+                  {val > 0 && (
+                    <>
+                      <span className="monthly-bar-value positive">+{val.toFixed(1)}%</span>
+                      <div
+                        className="monthly-bar positive"
+                        style={{ height: `${Math.min(Math.abs(val) * 4, 60)}px` }}
+                      />
+                    </>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+          {/* Center baseline */}
+          <div className="monthly-bars-baseline" />
+          {/* Bottom half: negative bars grow down */}
+          <div className="monthly-bars-row monthly-bars-negative">
+            {results.monthlyReturns.map((ret, i) => {
+              const val = typeof ret === 'object' ? (ret.return ?? ret.value ?? 0) : ret
+              return (
+                <div key={i} className="monthly-bar-cell">
+                  {val < 0 && (
+                    <>
+                      <div
+                        className="monthly-bar negative"
+                        style={{ height: `${Math.min(Math.abs(val) * 4, 60)}px` }}
+                      />
+                      <span className="monthly-bar-value negative">{val.toFixed(1)}%</span>
+                    </>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+          {/* Month labels */}
+          <div className="monthly-labels-row">
+            {results.monthlyReturns.map((ret, i) => {
+              const monthStr =
+                typeof ret === 'object' && ret.month
+                  ? ret.month // "YYYY-MM" format
+                  : null
+              const SHORT_MONTHS = [
+                'Jan',
+                'Feb',
+                'Mar',
+                'Apr',
+                'May',
+                'Jun',
+                'Jul',
+                'Aug',
+                'Sep',
+                'Oct',
+                'Nov',
+                'Dec',
+              ]
+              let label = ''
+              if (monthStr) {
+                const [year, mo] = monthStr.split('-')
+                label = `${SHORT_MONTHS[parseInt(mo, 10) - 1]} '${year.slice(2)}`
+              } else {
+                label = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'][i % 12] || ''
+              }
+              return (
+                <span key={i} className="monthly-label">
+                  {label}
+                </span>
+              )
+            })}
+          </div>
         </div>
       </div>
     </div>

@@ -12,7 +12,9 @@ export default function DrawdownChart({
   height = 200,
 }) {
   const [hoveredIndex, setHoveredIndex] = useState(null)
+  const [ddPage, setDdPage] = useState(0)
   const svgRef = useRef(null)
+  const DD_PAGE_SIZE = 10
 
   // Calculate drawdown series and periods
   const drawdownAnalysis = useMemo(() => {
@@ -366,37 +368,64 @@ export default function DrawdownChart({
       )}
 
       {/* Drawdown Periods Table */}
-      {drawdownAnalysis.periods.length > 0 && (
-        <div className="drawdown-periods">
-          <h4>Drawdown Periods</h4>
-          <div className="periods-table">
-            <div className="periods-header">
-              <span>Start</span>
-              <span>End</span>
-              <span>Duration</span>
-              <span>Max DD</span>
-              <span>Recovery</span>
-            </div>
-            {drawdownAnalysis.periods.slice(0, 5).map((period, idx) => {
-              const maxDD = ((period.peakValue - period.troughValue) / period.peakValue) * 100
-              return (
-                <div key={idx} className={`periods-row ${period.ongoing ? 'ongoing' : ''}`}>
-                  <span>{period.startDate}</span>
-                  <span>{period.endDate}</span>
-                  <span>{period.duration} days</span>
-                  <span className="negative">-{maxDD.toFixed(1)}%</span>
-                  <span className={period.ongoing ? 'warning' : ''}>
-                    {period.ongoing ? 'Ongoing' : `${period.recoveryDays} days`}
-                  </span>
+      {drawdownAnalysis.periods.length > 0 &&
+        (() => {
+          const ddTotalPages = Math.ceil(drawdownAnalysis.periods.length / DD_PAGE_SIZE)
+          return (
+            <div className="drawdown-periods">
+              <h4>Drawdown Periods</h4>
+              <div className="periods-table">
+                <div className="periods-header">
+                  <span>Start</span>
+                  <span>End</span>
+                  <span>Duration</span>
+                  <span>Max DD</span>
+                  <span>Recovery</span>
                 </div>
-              )
-            })}
-          </div>
-          {drawdownAnalysis.periods.length > 5 && (
-            <div className="periods-more">+{drawdownAnalysis.periods.length - 5} more periods</div>
-          )}
-        </div>
-      )}
+                {drawdownAnalysis.periods
+                  .slice(ddPage * DD_PAGE_SIZE, (ddPage + 1) * DD_PAGE_SIZE)
+                  .map((period, idx) => {
+                    const maxDD = ((period.peakValue - period.troughValue) / period.peakValue) * 100
+                    return (
+                      <div
+                        key={ddPage * DD_PAGE_SIZE + idx}
+                        className={`periods-row ${period.ongoing ? 'ongoing' : ''}`}
+                      >
+                        <span>{period.startDate}</span>
+                        <span>{period.endDate}</span>
+                        <span>{period.duration} days</span>
+                        <span className="negative">-{maxDD.toFixed(1)}%</span>
+                        <span className={period.ongoing ? 'warning' : ''}>
+                          {period.ongoing ? 'Ongoing' : `${period.recoveryDays} days`}
+                        </span>
+                      </div>
+                    )
+                  })}
+              </div>
+              {ddTotalPages > 1 && (
+                <div className="periods-pagination">
+                  <button
+                    className="periods-page-btn"
+                    onClick={() => setDdPage(p => p - 1)}
+                    disabled={ddPage === 0}
+                  >
+                    ← Prev
+                  </button>
+                  <span className="periods-page-info">
+                    Page {ddPage + 1} of {ddTotalPages} ({drawdownAnalysis.periods.length} periods)
+                  </span>
+                  <button
+                    className="periods-page-btn"
+                    onClick={() => setDdPage(p => p + 1)}
+                    disabled={ddPage >= ddTotalPages - 1}
+                  >
+                    Next →
+                  </button>
+                </div>
+              )}
+            </div>
+          )
+        })()}
     </div>
   )
 }

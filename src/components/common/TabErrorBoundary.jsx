@@ -1,4 +1,4 @@
-import { Component } from 'react'
+import { Component, cloneElement } from 'react'
 import { AlertTriangle, RotateCcw } from 'lucide-react'
 
 /**
@@ -6,6 +6,9 @@ import { AlertTriangle, RotateCcw } from 'lucide-react'
  *
  * Catches JavaScript errors in individual tab components,
  * preventing one tab's error from crashing the entire results view.
+ *
+ * Accepts an optional `fallback` prop to render a custom fallback UI.
+ * If no fallback is provided, a default error message is shown.
  */
 class TabErrorBoundary extends Component {
   constructor(props) {
@@ -28,6 +31,16 @@ class TabErrorBoundary extends Component {
 
   render() {
     if (this.state.hasError) {
+      // If a custom fallback is provided, clone it with onRetry prop
+      if (this.props.fallback) {
+        const { fallback } = this.props
+        // If fallback is a React element, clone it to inject onRetry
+        if (typeof fallback === 'object' && fallback !== null) {
+          return cloneElement(fallback, { onRetry: this.handleRetry })
+        }
+        return fallback
+      }
+
       return (
         <div className="tab-error-fallback">
           <AlertTriangle size={32} />

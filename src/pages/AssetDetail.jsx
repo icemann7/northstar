@@ -86,6 +86,7 @@ function AssetDetail() {
   const [chartPeriod, setChartPeriod] = useState('1Y')
   const [isInWatchlist, setIsInWatchlist] = useState(false)
   const [error, setError] = useState(null)
+  const [chartType, setChartType] = useState('candlestick')
 
   const chartContainerRef = useRef(null)
   const chartRef = useRef(null)
@@ -286,19 +287,12 @@ function AssetDetail() {
         horzTouchDrag: true,
         vertTouchDrag: false,
       },
+      watermark: {
+        visible: false,
+      },
     })
 
-    // Add candlestick series
-    const candlestickSeries = chart.addCandlestickSeries({
-      upColor: '#3fb950',
-      downColor: '#f85149',
-      borderUpColor: '#3fb950',
-      borderDownColor: '#f85149',
-      wickUpColor: '#3fb950',
-      wickDownColor: '#f85149',
-    })
-
-    // Format and set data
+    // Format chart data
     const chartData = historicalData
       .map(bar => ({
         time: bar.date,
@@ -309,7 +303,26 @@ function AssetDetail() {
       }))
       .sort((a, b) => a.time.localeCompare(b.time))
 
-    candlestickSeries.setData(chartData)
+    // Add main series (candlestick or line based on chartType)
+    if (chartType === 'line') {
+      const lineSeries = chart.addLineSeries({
+        color: '#58a6ff',
+        lineWidth: 2,
+        crosshairMarkerVisible: true,
+        crosshairMarkerRadius: 4,
+      })
+      lineSeries.setData(chartData.map(d => ({ time: d.time, value: d.close })))
+    } else {
+      const candlestickSeries = chart.addCandlestickSeries({
+        upColor: '#3fb950',
+        downColor: '#f85149',
+        borderUpColor: '#3fb950',
+        borderDownColor: '#f85149',
+        wickUpColor: '#3fb950',
+        wickDownColor: '#f85149',
+      })
+      candlestickSeries.setData(chartData)
+    }
 
     // Add volume series
     const volumeSeries = chart.addHistogramSeries({
@@ -357,7 +370,7 @@ function AssetDetail() {
         chartRef.current = null
       }
     }
-  }, [historicalData])
+  }, [historicalData, chartType])
 
   // Calculate stats from historical data
   const stats = (() => {
@@ -489,6 +502,24 @@ function AssetDetail() {
                   {period}
                 </button>
               ))}
+            </div>
+            <div className="chart-type-toggle">
+              <button
+                className={`period-btn ${chartType === 'candlestick' ? 'active' : ''}`}
+                onClick={() => setChartType('candlestick')}
+                title="Candlestick"
+                aria-label="Candlestick chart view"
+              >
+                <BarChart3 size={14} />
+              </button>
+              <button
+                className={`period-btn ${chartType === 'line' ? 'active' : ''}`}
+                onClick={() => setChartType('line')}
+                title="Line"
+                aria-label="Line chart view"
+              >
+                <Activity size={14} />
+              </button>
             </div>
           </div>
 
@@ -623,15 +654,6 @@ function AssetDetail() {
                       <ExternalLink size={14} />
                     </a>
                     <a
-                      href={`https://www.tradingview.com/symbols/${symbol}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="external-link"
-                    >
-                      TradingView
-                      <ExternalLink size={14} />
-                    </a>
-                    <a
                       href={`https://seekingalpha.com/symbol/${symbol}`}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -659,15 +681,6 @@ function AssetDetail() {
                       className="external-link"
                     >
                       CoinMarketCap
-                      <ExternalLink size={14} />
-                    </a>
-                    <a
-                      href={`https://www.tradingview.com/symbols/${symbol}USD`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="external-link"
-                    >
-                      TradingView
                       <ExternalLink size={14} />
                     </a>
                   </>

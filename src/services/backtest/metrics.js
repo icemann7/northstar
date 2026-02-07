@@ -45,8 +45,12 @@ export function totalReturn(initialCapital, finalValue) {
  */
 export function cagr(initialCapital, finalValue, tradingDays) {
   if (initialCapital <= 0 || tradingDays <= 0) return 0
+  if (tradingDays < 5) return 0 // Too few days for meaningful annualization
   const years = tradingDays / TRADING_DAYS_PER_YEAR
-  return (Math.pow(finalValue / initialCapital, 1 / years) - 1) * 100
+  const result = (Math.pow(finalValue / initialCapital, 1 / years) - 1) * 100
+  // Cap at reasonable bounds to prevent display overflow
+  if (!isFinite(result)) return 0
+  return Math.max(-100, Math.min(result, 100000))
 }
 
 /**
@@ -153,6 +157,9 @@ export function maxDrawdown(equityCurve) {
       troughIndex = i
     }
   }
+
+  // Clamp drawdown — cannot exceed 100% (total loss)
+  maxDD = Math.min(maxDD, 1.0)
 
   return {
     maxDrawdown: Number((maxDD * 100).toFixed(2)),

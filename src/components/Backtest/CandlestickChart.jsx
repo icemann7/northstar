@@ -14,6 +14,8 @@ import {
   ChevronDown,
   X,
   Activity,
+  BarChart2,
+  Map as MapIcon,
 } from 'lucide-react'
 
 // Alias TrendingUp as TrendLine for annotation tool
@@ -170,6 +172,233 @@ function getChartLayoutColors() {
 }
 
 /**
+ * ChartMinimap - Small overview navigator for large datasets
+ * Shows full price range as area chart with draggable viewport
+ */
+const MINIMAP_HEIGHT = 48
+
+function ChartMinimap({ data, totalBars, visibleRange, onRangeChange }) {
+  const canvasRef = useRef(null)
+  const isDragging = useRef(false)
+  const dragStartX = useRef(0)
+  const dragStartRange = useRef(null)
+
+  // Draw the minimap
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas || !data || data.length === 0) return
+
+    const ctx = canvas.getContext('2d')
+    const rect = canvas.getBoundingClientRect()
+    const dpr = window.devicePixelRatio || 1
+    canvas.width = rect.width * dpr
+    canvas.height = MINIMAP_HEIGHT * dpr
+    ctx.scale(dpr, dpr)
+
+    const w = rect.width
+    const h = MINIMAP_HEIGHT
+
+    // Clear
+    ctx.clearRect(0, 0, w, h)
+
+    // Get colors from CSS
+    const style = getComputedStyle(document.documentElement)
+    const bgColor = style.getPropertyValue('--bg-tertiary').trim() || '#1f2937'
+    const lineColor = style.getPropertyValue('--accent-primary').trim() || '#3b82f6'
+    const areaColor = lineColor
+    const viewportBg = style.getPropertyValue('--accent-primary').trim() || '#3b82f6'
+    const borderColor = style.getPropertyValue('--border-color').trim() || '#374151'
+
+    // Background
+    ctx.fillStyle = bgColor
+    ctx.fillRect(0, 0, w, h)
+
+    // Draw border
+    ctx.strokeStyle = borderColor
+    ctx.lineWidth = 1
+    ctx.strokeRect(0.5, 0.5, w - 1, h - 1)
+
+    // Extract close prices
+    const closes = data.map(d => d.close || d.value || 0)
+    const minPrice = Math.min(...closes)
+    const maxPrice = Math.max(...closes)
+    const priceRange = maxPrice - minPrice || 1
+
+    // Draw area chart
+    const padding = 4
+    const chartH = h - padding * 2
+
+    ctx.beginPath()
+    ctx.moveTo(0, h - padding)
+
+    for (let i = 0; i < closes.length; i++) {
+      const x = (i / (closes.length - 1)) * w
+      const y = padding + chartH - ((closes[i] - minPrice) / priceRange) * chartH
+      if (i === 0) {
+        ctx.lineTo(x, y)
+      } else {
+        ctx.lineTo(x, y)
+      }
+    }
+
+    ctx.lineTo(w, h - padding)
+    ctx.closePath()
+
+    // Area fill
+    const gradient = ctx.createLinearGradient(0, 0, 0, h)
+    gradient.addColorStop(0, `${areaColor}30`)
+    gradient.addColorStop(1, `${areaColor}05`)
+    ctx.fillStyle = gradient
+    ctx.fill()
+
+    // Line
+    ctx.beginPath()
+    for (let i = 0; i < closes.length; i++) {
+      const x = (i / (closes.length - 1)) * w
+      const y = padding + chartH - ((closes[i] - minPrice) / priceRange) * chartH
+      if (i === 0) ctx.moveTo(x, y)
+      else ctx.lineTo(x, y)
+    }
+    ctx.strokeStyle = lineColor
+    ctx.lineWidth = 1.5
+    ctx.stroke()
+
+    // Draw viewport rectangle
+    if (visibleRange && totalBars > 0) {
+      const vpLeft = Math.max(0, (visibleRange.from / totalBars) * w)
+      const vpRight = Math.min(w, (visibleRange.to / totalBars) * w)
+      const vpWidth = Math.max(vpRight - vpLeft, 8) // min 8px width
+
+      // Dim areas outside viewport
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)'
+      ctx.fillRect(0, 0, vpLeft, h)
+      ctx.fillRect(vpLeft + vpWidth, 0, w - vpLeft - vpWidth, h)
+
+      // Viewport border
+      ctx.strokeStyle = `${viewportBg}aa`
+      ctx.lineWidth = 1.5
+      ctx.strokeRect(vpLeft + 0.5, 1, vpWidth - 1, h - 2)
+
+      // Viewport handles (left + right edges)
+      ctx.fillStyle = `${viewportBg}cc`
+      const handleW = 3
+      ctx.fillRect(vpLeft, 0, handleW, h)
+      ctx.fillRect(vpLeft + vpWidth - handleW, 0, handleW, h)
+    }
+  }, [data, totalBars, visibleRange])
+
+  // Handle mouse events for dragging
+  const handleMouseDown = useCallback(
+    e => {
+      if (!canvasRef.current || !visibleRange || !totalBars) return
+      isDragging.current = true
+      dragStartX.current = e.clientX
+      dragStartRange.current = { ...visibleRange }
+      e.preventDefault()
+    },
+    [visibleRange, totalBars]
+  )
+
+  const handleMouseMove = useCallback(
+    e => {
+      if (!isDragging.current || !canvasRef.current || !dragStartRange.current) return
+
+      const rect = canvasRef.current.getBoundingClientRect()
+      const dx = e.clientX - dragStartX.current
+      const barsDelta = (dx / rect.width) * totalBars
+      const rangeSize = dragStartRange.current.to - dragStartRange.current.from
+
+      let newFrom = dragStartRange.current.from + barsDelta
+      let newTo = dragStartRange.current.to + barsDelta
+
+      // Clamp to bounds
+      if (newFrom < 0) {
+        newFrom = 0
+        newTo = rangeSize
+      }
+      if (newTo > totalBars) {
+        newTo = totalBars
+        newFrom = totalBars - rangeSize
+      }
+
+      onRangeChange({ from: newFrom, to: newTo })
+    },
+    [totalBars, onRangeChange]
+  )
+
+  const handleMouseUp = useCallback(() => {
+    isDragging.current = false
+    dragStartRange.current = null
+  }, [])
+
+  // Click to jump
+  const handleClick = useCallback(
+    e => {
+      if (!canvasRef.current || !visibleRange || !totalBars) return
+      // Only handle click (not drag end)
+      if (isDragging.current) return
+
+      const rect = canvasRef.current.getBoundingClientRect()
+      const clickX = e.clientX - rect.left
+      const clickBar = (clickX / rect.width) * totalBars
+      const rangeSize = visibleRange.to - visibleRange.from
+
+      let newFrom = clickBar - rangeSize / 2
+      let newTo = clickBar + rangeSize / 2
+
+      // Clamp
+      if (newFrom < 0) {
+        newFrom = 0
+        newTo = rangeSize
+      }
+      if (newTo > totalBars) {
+        newTo = totalBars
+        newFrom = totalBars - rangeSize
+      }
+
+      onRangeChange({ from: newFrom, to: newTo })
+    },
+    [visibleRange, totalBars, onRangeChange]
+  )
+
+  // Global mouse up listener for drag release
+  useEffect(() => {
+    const handleGlobalMouseUp = () => {
+      isDragging.current = false
+      dragStartRange.current = null
+    }
+    const handleGlobalMouseMove = e => {
+      handleMouseMove(e)
+    }
+
+    document.addEventListener('mouseup', handleGlobalMouseUp)
+    document.addEventListener('mousemove', handleGlobalMouseMove)
+    return () => {
+      document.removeEventListener('mouseup', handleGlobalMouseUp)
+      document.removeEventListener('mousemove', handleGlobalMouseMove)
+    }
+  }, [handleMouseMove])
+
+  if (!data || data.length < 10) return null
+
+  return (
+    <div className="chart-minimap">
+      <div className="minimap-label">
+        <MapIcon size={10} />
+        <span>Navigator</span>
+      </div>
+      <canvas
+        ref={canvasRef}
+        className="minimap-canvas"
+        style={{ height: MINIMAP_HEIGHT }}
+        onMouseDown={handleMouseDown}
+        onClick={handleClick}
+      />
+    </div>
+  )
+}
+
+/**
  * Interactive Candlestick Chart Component
  * Uses TradingView Lightweight Charts for professional OHLC visualization
  * with trade markers and crosshair sync capability
@@ -198,6 +427,7 @@ export default function CandlestickChart({
   const oscillatorPanelsRef = useRef({}) // { indicatorId: { container, chart, series } }
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [hoveredData, setHoveredData] = useState(null)
+  const [hoveredTrade, setHoveredTrade] = useState(null)
   const [hoveredOscillatorData, setHoveredOscillatorData] = useState({}) // { indicatorId: value }
   // Overlay indicator visibility state (on main chart)
   const [visibleOverlays, setVisibleOverlays] = useState({
@@ -210,6 +440,10 @@ export default function CandlestickChart({
   // Indicator menu dropdown state
   const [showIndicatorMenu, setShowIndicatorMenu] = useState(false)
 
+  // Minimap state
+  const [showMinimap, setShowMinimap] = useState(true)
+  const [minimapVisibleRange, setMinimapVisibleRange] = useState(null)
+
   // Annotation state
   const [activeTool, setActiveTool] = useState(ANNOTATION_TOOLS.NONE)
   const [annotations, setAnnotations] = useState(() => {
@@ -221,6 +455,9 @@ export default function CandlestickChart({
 
   // Timeframe state
   const [selectedTimeframe, setSelectedTimeframe] = useState('ALL')
+
+  // Chart type state: 'candlestick' or 'line'
+  const [chartType, setChartType] = useState('candlestick')
 
   // Filter data by timeframe
   const filteredData = useMemo(() => {
@@ -281,6 +518,19 @@ export default function CandlestickChart({
       .sort((a, b) => a.time.localeCompare(b.time))
   }, [])
 
+  // Trade lookup by date for tooltip display
+  const tradesByDate = useMemo(() => {
+    const map = new Map()
+    const tradesList = filteredTrades.length > 0 ? filteredTrades : trades
+    tradesList.forEach(trade => {
+      const tradeDate = trade.executionDate || trade.date
+      if (!tradeDate) return
+      if (!map.has(tradeDate)) map.set(tradeDate, [])
+      map.get(tradeDate).push(trade)
+    })
+    return map
+  }, [filteredTrades, trades])
+
   // Create trade markers
   const createTradeMarkers = useCallback((tradesList, priceData, colors) => {
     const buyMarkers = []
@@ -298,6 +548,13 @@ export default function CandlestickChart({
       const tradePrice = trade.price || trade.executionPrice || priceBar?.close || 0
       const tradeQty = trade.quantity || trade.shares || 0
 
+      // Enrich SELL markers with P&L info
+      let markerText = `${trade.type} ${tradeQty > 0 ? tradeQty.toFixed(0) : ''} @ $${tradePrice.toFixed(2)}`
+      if (trade.type === 'SELL' && trade.pnl !== undefined) {
+        const pnlSign = trade.pnl >= 0 ? '+' : ''
+        markerText += ` (${pnlSign}$${trade.pnl.toFixed(2)})`
+      }
+
       const marker = {
         time: tradeDate,
         position: trade.type === 'BUY' ? 'belowBar' : 'aboveBar',
@@ -305,7 +562,7 @@ export default function CandlestickChart({
         color: trade.type === 'BUY' ? colors.buyMarker : colors.sellMarker,
         shape: trade.type === 'BUY' ? 'arrowUp' : 'arrowDown',
         size: 2, // Larger markers for visibility
-        text: `${trade.type} ${tradeQty > 0 ? tradeQty.toFixed(0) : ''} @ $${tradePrice.toFixed(2)}`,
+        text: markerText,
       }
 
       if (trade.type === 'BUY') {
@@ -390,6 +647,9 @@ export default function CandlestickChart({
         mouseWheel: true,
         pinch: true,
       },
+      watermark: {
+        visible: false,
+      },
     })
 
     chartRef.current = chart
@@ -397,19 +657,29 @@ export default function CandlestickChart({
     // Get colors from CSS variables (supports colorblind mode)
     const colors = getChartColors()
 
-    // Add candlestick series
-    const candlestickSeries = chart.addCandlestickSeries({
-      upColor: colors.candleUp,
-      downColor: colors.candleDown,
-      borderDownColor: colors.candleDown,
-      borderUpColor: colors.candleUp,
-      wickDownColor: colors.candleDown,
-      wickUpColor: colors.candleUp,
-    })
-
+    // Add main series (candlestick or line based on chartType)
     const formattedCandles = formatCandlestickData(filteredData)
-    candlestickSeries.setData(formattedCandles)
-    candlestickSeriesRef.current = candlestickSeries
+    let mainSeries
+    if (chartType === 'line') {
+      mainSeries = chart.addLineSeries({
+        color: colors.candleUp,
+        lineWidth: 2,
+        crosshairMarkerVisible: true,
+        crosshairMarkerRadius: 4,
+      })
+      mainSeries.setData(formattedCandles.map(d => ({ time: d.time, value: d.close })))
+    } else {
+      mainSeries = chart.addCandlestickSeries({
+        upColor: colors.candleUp,
+        downColor: colors.candleDown,
+        borderDownColor: colors.candleDown,
+        borderUpColor: colors.candleUp,
+        wickDownColor: colors.candleDown,
+        wickUpColor: colors.candleUp,
+      })
+      mainSeries.setData(formattedCandles)
+    }
+    candlestickSeriesRef.current = mainSeries
 
     // Add volume series if enabled
     if (showVolume) {
@@ -442,7 +712,7 @@ export default function CandlestickChart({
       const allMarkers = [...buyMarkers, ...sellMarkers].sort((a, b) =>
         a.time.localeCompare(b.time)
       )
-      candlestickSeries.setMarkers(allMarkers)
+      mainSeries.setMarkers(allMarkers)
     }
 
     // Add indicator overlay series
@@ -528,26 +798,47 @@ export default function CandlestickChart({
       }
     }
 
-    // Handle crosshair move for sync
+    // Handle crosshair move for sync + trade tooltip
     chart.subscribeCrosshairMove(param => {
       if (param.time && onCrosshairMove) {
         onCrosshairMove(param.time)
       }
 
       if (param.point && param.seriesData) {
-        const candleData = param.seriesData.get(candlestickSeries)
+        const candleData = param.seriesData.get(mainSeries)
         if (candleData) {
+          const closeVal = candleData.close ?? candleData.value
+          const openVal = candleData.open ?? candleData.value
           setHoveredData({
             time: param.time,
-            open: candleData.open,
-            high: candleData.high,
-            low: candleData.low,
-            close: candleData.close,
-            change: (((candleData.close - candleData.open) / candleData.open) * 100).toFixed(2),
+            open: openVal,
+            high: candleData.high ?? closeVal,
+            low: candleData.low ?? closeVal,
+            close: closeVal,
+            change: (((closeVal - openVal) / openVal) * 100).toFixed(2),
           })
+        }
+
+        // Check for trade on this date for tooltip
+        if (param.time && showTradeMarkers) {
+          const dateStr =
+            typeof param.time === 'string'
+              ? param.time
+              : `${param.time.year}-${String(param.time.month).padStart(2, '0')}-${String(param.time.day).padStart(2, '0')}`
+          const tradesOnDate = tradesByDate.get(dateStr)
+          if (tradesOnDate && tradesOnDate.length > 0) {
+            setHoveredTrade({
+              trades: tradesOnDate,
+              x: param.point.x,
+              y: param.point.y,
+            })
+          } else {
+            setHoveredTrade(null)
+          }
         }
       } else {
         setHoveredData(null)
+        setHoveredTrade(null)
       }
     })
 
@@ -565,8 +856,20 @@ export default function CandlestickChart({
     // Fit content
     chart.timeScale().fitContent()
 
+    // Sync minimap visible range with main chart
+    const updateMinimapRange = () => {
+      const range = chart.timeScale().getVisibleLogicalRange()
+      if (range) {
+        setMinimapVisibleRange(range)
+      }
+    }
+    chart.timeScale().subscribeVisibleLogicalRangeChange(updateMinimapRange)
+    // Initial sync
+    requestAnimationFrame(updateMinimapRange)
+
     return () => {
       window.removeEventListener('resize', handleResize)
+      chart.timeScale().unsubscribeVisibleLogicalRangeChange(updateMinimapRange)
       if (chartRef.current) {
         chartRef.current.remove()
         chartRef.current = null
@@ -584,6 +887,7 @@ export default function CandlestickChart({
     onCrosshairMove,
     indicators,
     visibleOverlays,
+    chartType,
   ])
 
   // Handle synced time from external source
@@ -849,6 +1153,13 @@ export default function CandlestickChart({
   const handleFullscreen = () => {
     setIsFullscreen(!isFullscreen)
   }
+
+  // Handle minimap range change (user drags/clicks on minimap)
+  const handleMinimapRangeChange = useCallback(range => {
+    if (chartRef.current) {
+      chartRef.current.timeScale().setVisibleLogicalRange(range)
+    }
+  }, [])
 
   // Save annotations to localStorage
   useEffect(() => {
@@ -1141,13 +1452,55 @@ export default function CandlestickChart({
           </div>
         )}
 
+        {/* Trade Tooltip on Hover */}
+        {hoveredTrade && hoveredTrade.trades.length > 0 && (
+          <div
+            className="trade-tooltip"
+            style={{
+              left: Math.min(
+                hoveredTrade.x + 12,
+                (chartContainerRef.current?.clientWidth || 800) - 200
+              ),
+              top: Math.max(hoveredTrade.y - 10, 0),
+            }}
+          >
+            {hoveredTrade.trades.map((trade, i) => {
+              const tradePrice = trade.price || trade.executionPrice || 0
+              const tradeQty = trade.quantity || trade.shares || 0
+              return (
+                <div key={i} className={`trade-tooltip-row ${trade.type.toLowerCase()}`}>
+                  <span className="trade-tooltip-type">{trade.type}</span>
+                  <span className="trade-tooltip-detail">
+                    {tradeQty > 0 && `${tradeQty} shares @ `}${tradePrice.toFixed(2)}
+                  </span>
+                  {trade.type === 'SELL' && trade.pnl !== undefined && (
+                    <span
+                      className={`trade-tooltip-pnl ${trade.pnl >= 0 ? 'positive' : 'negative'}`}
+                    >
+                      {trade.pnl >= 0 ? '+' : ''}
+                      {trade.pnl.toFixed(2)}
+                      {trade.pnlPercent !== undefined && (
+                        <small>
+                          {' '}
+                          ({trade.pnlPercent >= 0 ? '+' : ''}
+                          {Number(trade.pnlPercent).toFixed(1)}%)
+                        </small>
+                      )}
+                    </span>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        )}
+
         <div className="chart-controls">
           {/* Annotation Tools */}
           <div className="annotation-tools">
             <button
               onClick={() => setActiveTool(ANNOTATION_TOOLS.NONE)}
               className={activeTool === ANNOTATION_TOOLS.NONE ? 'active' : ''}
-              title="Select (Cancel drawing)"
+              data-tooltip="Select"
               aria-label="Select tool - cancel drawing"
             >
               <MousePointer size={16} />
@@ -1155,7 +1508,7 @@ export default function CandlestickChart({
             <button
               onClick={() => setActiveTool(ANNOTATION_TOOLS.HORIZONTAL_LINE)}
               className={activeTool === ANNOTATION_TOOLS.HORIZONTAL_LINE ? 'active' : ''}
-              title="Add Horizontal Line"
+              data-tooltip="Horizontal Line"
               aria-label="Add Horizontal Line"
             >
               <Minus size={16} />
@@ -1163,7 +1516,7 @@ export default function CandlestickChart({
             <button
               onClick={() => setActiveTool(ANNOTATION_TOOLS.TREND_LINE)}
               className={activeTool === ANNOTATION_TOOLS.TREND_LINE ? 'active' : ''}
-              title="Add Trend Line (click twice)"
+              data-tooltip="Trend Line"
               aria-label="Add Trend Line - click twice to draw"
             >
               <TrendLine size={16} />
@@ -1171,7 +1524,7 @@ export default function CandlestickChart({
             <button
               onClick={() => setActiveTool(ANNOTATION_TOOLS.TEXT)}
               className={activeTool === ANNOTATION_TOOLS.TEXT ? 'active' : ''}
-              title="Add Text Annotation"
+              data-tooltip="Text"
               aria-label="Add Text Annotation"
             >
               <Type size={16} />
@@ -1180,7 +1533,7 @@ export default function CandlestickChart({
               <button
                 onClick={handleClearAnnotations}
                 className="clear-annotations"
-                title="Clear All Annotations"
+                data-tooltip="Clear All"
                 aria-label="Clear All Annotations"
               >
                 <Trash2 size={16} />
@@ -1188,18 +1541,48 @@ export default function CandlestickChart({
             )}
           </div>
           <div className="control-divider" />
+          {/* Chart Type Toggle */}
+          <button
+            onClick={() => setChartType('candlestick')}
+            className={chartType === 'candlestick' ? 'active' : ''}
+            data-tooltip="Candlestick"
+            aria-label="Candlestick Chart"
+          >
+            <BarChart2 size={16} />
+          </button>
+          <button
+            onClick={() => setChartType('line')}
+            className={chartType === 'line' ? 'active' : ''}
+            data-tooltip="Line"
+            aria-label="Line Chart"
+          >
+            <Activity size={16} />
+          </button>
+          <div className="control-divider" />
           {/* Zoom Controls */}
-          <button onClick={handleZoomIn} title="Zoom In" aria-label="Zoom In">
+          <button onClick={handleZoomIn} data-tooltip="Zoom In" aria-label="Zoom In">
             <ZoomIn size={16} />
           </button>
-          <button onClick={handleZoomOut} title="Zoom Out" aria-label="Zoom Out">
+          <button onClick={handleZoomOut} data-tooltip="Zoom Out" aria-label="Zoom Out">
             <ZoomOut size={16} />
           </button>
-          <button onClick={handleReset} title="Reset View" aria-label="Reset View">
+          <button onClick={handleReset} data-tooltip="Reset" aria-label="Reset View">
             <RotateCcw size={16} />
           </button>
-          <button onClick={handleFullscreen} title="Fullscreen" aria-label="Toggle Fullscreen">
+          <button
+            onClick={handleFullscreen}
+            data-tooltip="Fullscreen"
+            aria-label="Toggle Fullscreen"
+          >
             <Maximize2 size={16} />
+          </button>
+          <button
+            onClick={() => setShowMinimap(prev => !prev)}
+            data-tooltip={showMinimap ? 'Hide Navigator' : 'Show Navigator'}
+            aria-label="Toggle chart navigator"
+            className={showMinimap ? 'active' : ''}
+          >
+            <MapIcon size={16} />
           </button>
         </div>
       </div>
@@ -1227,14 +1610,18 @@ export default function CandlestickChart({
 
         {/* Legend (Overlay) */}
         <div className="candlestick-legend">
-          <span className="legend-item">
-            <span className="legend-candle bullish"></span>
-            Bullish
-          </span>
-          <span className="legend-item">
-            <span className="legend-candle bearish"></span>
-            Bearish
-          </span>
+          {chartType === 'candlestick' && (
+            <>
+              <span className="legend-item">
+                <span className="legend-candle bullish"></span>
+                Bullish
+              </span>
+              <span className="legend-item">
+                <span className="legend-candle bearish"></span>
+                Bearish
+              </span>
+            </>
+          )}
           {showTradeMarkers && trades.length > 0 && (
             <>
               <span className="legend-item">
@@ -1249,6 +1636,16 @@ export default function CandlestickChart({
           )}
         </div>
       </div>
+
+      {/* Chart Minimap Navigator */}
+      {showMinimap && filteredData.length >= 10 && (
+        <ChartMinimap
+          data={filteredData}
+          totalBars={filteredData.length}
+          visibleRange={minimapVisibleRange}
+          onRangeChange={handleMinimapRangeChange}
+        />
+      )}
 
       {/* Oscillator Panels */}
       {activeOscillators.map(indicatorId => {

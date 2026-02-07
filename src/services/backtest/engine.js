@@ -127,6 +127,7 @@ export async function runBacktest(config) {
     leverage: leverage || MARGIN_CONFIG[marginAccountType]?.maxLeverage || 1,
     status: 'running',
     progress: 0,
+    trades: [],
   }
 
   try {
@@ -222,7 +223,8 @@ export async function runBacktest(config) {
     results.status = 'complete'
     results.progress = 100
     results.metrics = metrics
-    results.trades = trades.slice(0, 100) // Limit trades for UI
+    results.allTrades = trades // Full trade list for export/analysis
+    results.trades = trades.slice(0, 100) // Limit trades for UI display
     results.equityCurve = downsampleEquityCurve(equityCurve, 50) // For charting
     results.equityWithDates = equityWithDates
     results.monthlyReturns = calculateMonthlyReturns(equityWithDates)
@@ -1581,7 +1583,7 @@ function calculateMonthlyReturns(equityWithDates) {
     const currValue = monthlyData.get(months[i]).last
     const ret = ((currValue - prevValue) / prevValue) * 100
 
-    returns.push(Number(ret.toFixed(2)))
+    returns.push({ month: months[i], return: Number(ret.toFixed(2)) })
   }
 
   return returns

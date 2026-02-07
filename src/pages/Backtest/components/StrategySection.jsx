@@ -1,8 +1,20 @@
 import { useState } from 'react'
-import { ChevronDown, Crosshair, Sliders, Plus, X, Edit2, RotateCcw } from 'lucide-react'
+import {
+  ChevronDown,
+  Crosshair,
+  Sliders,
+  Plus,
+  X,
+  Edit2,
+  RotateCcw,
+  Shield,
+  TrendingUp,
+  RefreshCw,
+} from 'lucide-react'
 import Card from '../../../components/common/Card'
 import {
   STRATEGIES,
+  STRATEGY_TEMPLATES,
   getStrategyParameters,
   saveStrategyParameters,
   resetStrategyParameters,
@@ -123,6 +135,30 @@ export function StrategySection({
           </span>
         </div>
       )}
+
+      {/* Strategy Templates */}
+      <div className="strategy-templates">
+        <span className="strategy-templates-label">Quick Presets:</span>
+        <div className="strategy-templates-row">
+          {STRATEGY_TEMPLATES.map(template => (
+            <button
+              key={template.id}
+              className="strategy-template-btn"
+              onClick={() => {
+                setStrategy(template.strategyId)
+                saveStrategyParameters(template.strategyId, template.params)
+                setShowParamEditor(false)
+              }}
+              title={template.description}
+            >
+              {template.icon === 'Shield' && <Shield size={12} />}
+              {template.icon === 'TrendingUp' && <TrendingUp size={12} />}
+              {template.icon === 'RefreshCw' && <RefreshCw size={12} />}
+              {template.name}
+            </button>
+          ))}
+        </div>
+      </div>
 
       {/* Inline Parameter Preview */}
       {strategyConfig?.parameters && Object.keys(strategyConfig.parameters).length > 0 && (
